@@ -36,6 +36,18 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;min
 #stage{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 #stage:active{cursor:grabbing}
 .overlayCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* impact flash: visual fallback where vibrate is unsupported (iOS Safari) */
+.impactFlash{position:absolute;left:50%;top:56%;width:190px;height:190px;z-index:8;pointer-events:none;
+  transform:translate(-50%,-50%) scale(.4);opacity:0;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,246,200,.95) 0%,rgba(201,241,111,.55) 34%,rgba(201,241,111,0) 68%)}
+.impactFlash::after{content:"";position:absolute;inset:26%;border-radius:50%;
+  border:3px solid rgba(255,240,180,.9)}
+.impactFlash.go{animation:impactFlash .42s ease-out forwards}
+.impactFlash.strong.go{animation-duration:.55s}
+@keyframes impactFlash{
+  0%{opacity:var(--fo,.9);transform:translate(-50%,-50%) scale(calc(.35*var(--fp,1)))}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(calc(1.25*var(--fp,1)))}
+}
 .hud{position:absolute;pointer-events:none;z-index:5}
 .hudTL{top:12px;left:12px;display:flex;flex-direction:column;gap:8px;max-width:72%}
 .pill{display:inline-flex;align-items:center;gap:7px;background:rgba(8,14,9,.62);backdrop-filter:blur(10px);
@@ -81,7 +93,6 @@ body[data-scene="address"] .phaseSub{display:none}
 .sensorAlert b{color:var(--acc2);font-size:15px}
 .sensorAlert p{margin:6px 0 0;font-size:13.5px;line-height:1.65;color:#f4e8cf}
 .sensorAlert .btnRow{margin-top:10px}
-body[data-scene="address"] .sensorAlert{display:none!important}
 /* ===== action bar ===== */
 .actionBar{flex:none;margin-top:10px;background:var(--panel);border:1px solid var(--line);
   border-radius:20px;padding:10px 12px;backdrop-filter:blur(8px)}
@@ -100,15 +111,30 @@ body[data-scene="address"] .sensorAlert{display:none!important}
 .btn.amber{background:var(--acc2);color:#2a1c05;box-shadow:0 8px 24px rgba(233,180,76,.25)}
 .btn:disabled{opacity:.45}
 #calibBtn{flex:none;max-width:46%;white-space:nowrap}
-.actionBtns{display:grid;grid-template-columns:1fr 1.4fr .82fr;gap:8px;margin-top:10px}
+.actionBtns{display:grid;grid-template-columns:1.25fr 1.4fr .82fr;gap:8px;margin-top:10px}
 .actionBtns .btn{min-width:0;padding:10px 6px;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-body[data-scene="panorama"] #demoBtn{display:none}
 body[data-scene="address"] #settingsBtn{display:none}
+body[data-scene="address"] .actionBtns{grid-template-columns:1fr 1.4fr}
 body[data-swinging="1"] .actionBtns,body[data-swinging="1"] .tabBar,
 body[data-swinging="1"] .topbar,body[data-swinging="1"] .quickBar{pointer-events:none;opacity:.55}
-.diagLine{margin-top:8px;font-size:11.5px;color:var(--mut);font-variant-numeric:tabular-nums;
+.diagLine{display:block;width:100%;text-align:left;margin-top:8px;padding:2px 0;min-height:28px;
+  font-size:11.5px;color:var(--mut);font-variant-numeric:tabular-nums;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .diagLine b{color:var(--acc)}
+.testPanel{position:fixed;left:12px;right:12px;z-index:60;max-width:720px;margin:0 auto;
+  bottom:calc(252px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  max-height:58dvh;overflow-y:auto;
+  border:1px solid rgba(201,241,111,.4);background:rgba(13,22,15,.97);backdrop-filter:blur(14px);
+  border-radius:18px;padding:12px 14px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.testHead{display:flex;align-items:baseline;gap:10px}
+.testHead b{font-size:13.5px;color:var(--acc)}
+.testHead span{font-size:11.5px;color:var(--mut)}
+.testGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.testCell{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:7px 9px;min-width:0}
+.testCell .k{font-size:10.5px;color:var(--mut);letter-spacing:.04em}
+.testCell .v{font-size:13.5px;font-weight:900;margin-top:2px;font-variant-numeric:tabular-nums;word-break:break-word}
+.testCell .v.ok{color:var(--good)} .testCell .v.warn{color:var(--acc2)} .testCell .v.bad{color:var(--bad)}
+.testHint{margin:8px 0 0;font-size:11.5px;line-height:1.55;color:var(--mut)}
 .safetyLine{margin-top:3px;font-size:11.5px;color:#e9c98a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* ===== bottom tabs: three pages ===== */
 .tabBar{flex:none;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px;
@@ -261,6 +287,7 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
   #calibBtn{padding:12px 12px;font-size:14.5px}
   .twoCol{grid-template-columns:1fr 1fr;gap:10px}
   .diagGrid{grid-template-columns:1fr 1fr}
+  .testGrid{grid-template-columns:1fr 1fr}
 }
 @media(max-height:560px){
   .brand small,.safetyLine,.diagLine{display:none}
@@ -286,10 +313,11 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
       <canvas id="stage"></canvas>
       <canvas class="overlayCanvas hidden" id="greenCanvas" aria-label="果嶺判讀全景"></canvas>
       <canvas class="overlayCanvas hidden" id="courseCanvas" aria-label="球道全景俯視圖"></canvas>
+      <div class="impactFlash" id="impactFlash" aria-hidden="true"></div>
       <div class="hud hudTL">
         <span class="pill warn" id="sensorPill"><span class="dot"></span><span id="sensorTxt">未啟用感測器</span></span>
         <button class="pill" id="contextPill" aria-label="開啟目前模式調整">7I · 球道 · 目標 150y</button>
-        <button class="pill" id="countChip" aria-label="揮桿次數與重播上一桿">Count 0</button>
+        <button class="pill" id="countChip" aria-label="揮桿次數與歷史紀錄">Count 0</button>
       </div>
       <div class="hud hudTR"><div class="big" id="hudScore">—</div><div class="lab" id="hudScoreLab">上一桿分數</div></div>
       <div class="hud hudBL">
@@ -305,14 +333,13 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
         <button id="quickClub">球桿 7I ▾</button>
         <button id="quickContext">球道 · 150y ▾</button>
         <button id="quickBall">球色 ▾</button>
-        <button id="quickDemo">示範揮桿</button>
       </div>
       <div class="sensorAlert hidden" id="sensorAlert" role="alert">
         <b id="alertTitle">還沒收到感測器訊號</b>
         <p id="alertText">若你是在 App 內建瀏覽器裡開啟，可能不支援動作感測器。建議改用 Safari 開啟 HTTPS 網址，點擊「啟用感測器」並允許「動作與方向」權限，再輕輕晃動手機確認診斷面板有事件進來。</p>
         <div class="btnRow">
           <button class="btn amber" id="alertRetry">重新啟用感測器</button>
-          <button class="btn ghost" id="alertDemo">先用示範模式</button>
+          <button class="btn ghost" id="alertDrag">改用拖曳桿頭（非感測器）</button>
           <button class="btn ghost" id="alertClose">關閉</button>
         </div>
       </div>
@@ -369,10 +396,9 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
     <div class="actionBtns">
       <button class="btn amber" id="sensorBtn">啟用感測器</button>
       <button class="btn ghost" id="sceneBtn">放下 · Address</button>
-      <button class="btn ghost" id="demoBtn">示範揮桿</button>
       <button class="btn ghost" id="settingsBtn">⚙ 調整</button>
     </div>
-    <div class="diagLine" id="diagLine">感測器：未啟用 · 先按「啟用感測器」並允許動作與方向權限</div>
+    <button class="diagLine" id="diagLine" aria-expanded="false" aria-controls="testPanel">感測器測試 ▸ 未啟用 · ①啟用感測器 ②放下校正 ③揮桿</button>
     <div class="safetyLine"><b>開始前：</b>腕繩牢固握持 · 清空周圍 · 先慢速 · 不要真的擊球</div>
   </section>
 
@@ -383,6 +409,20 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
   </nav>
 </div>
 
+  <div class="testPanel hidden" id="testPanel" aria-label="感測器測試即時讀數">
+    <div class="testHead"><b>感測器測試</b><span>即時讀數 · 截圖可判斷卡在哪一步</span></div>
+    <div class="testGrid">
+      <div class="testCell"><div class="k">事件頻率</div><div class="v" id="testHz">0 Hz</div></div>
+      <div class="testCell"><div class="k">已收到事件</div><div class="v" id="testEvents">0 筆</div></div>
+      <div class="testCell"><div class="k">rotationRate α/β/γ °/s</div><div class="v" id="testGyro">—</div></div>
+      <div class="testCell"><div class="k">orientation α/β/γ °</div><div class="v" id="testOrient">—</div></div>
+      <div class="testCell"><div class="k">加速度 x/y/z m/s²</div><div class="v" id="testAccel">—</div></div>
+      <div class="testCell"><div class="k">模式 / 狀態</div><div class="v" id="testState">感測器模式（未啟用）</div></div>
+      <div class="testCell"><div class="k">桿頭位置 / 桿面</div><div class="v" id="testClub">0° / 0°</div></div>
+      <div class="testCell"><div class="k">權限</div><div class="v" id="testPerm">未請求</div></div>
+    </div>
+    <p class="testHint">感測器模式下桿頭只由手機 IMU 即時驅動：手機不動，桿頭不動；沒有事件時請用 Safari 開 HTTPS 網址並允許「動作與方向」。示範動畫只在調整抽屜內，且會明確標示。</p>
+  </div>
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-hidden="true" aria-label="調整抽屜">
   <div class="drawerHandle" id="drawerHandle" aria-hidden="true"><i></i></div>
@@ -457,7 +497,7 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
           <p class="sub" id="puttReadLine" style="margin-top:12px"></p>
           <div class="btnRow">
             <button class="btn ghost" id="revealBtn">顯示建議瞄準點</button>
-            <button class="btn amber" id="demoPuttBtn">示範推桿</button>
+            <button class="btn amber" id="demoPuttBtn">示範推桿（動畫，非感測器）</button>
           </div>
         </section>
       </div>
@@ -474,7 +514,7 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
           </div>
           <p class="sub" id="holeStatus" style="margin-top:8px"></p>
           <div class="btnRow">
-            <button class="btn amber" id="courseDemoBtn">示範擊球（依目前球桿）</button>
+            <button class="btn amber" id="courseDemoBtn">示範擊球（動畫，非感測器）</button>
             <button class="btn ghost" id="courseRestartBtn">重新開始 18 洞</button>
           </div>
           <p class="note">每一桿：抬起看球道全景選桿，放下回 Address 校正後揮桿，揮完抬起看落點與結果。方向、距離與桿面皆為遊戲推估，不是 launch monitor 數據。進度自動保存在此裝置，可中斷後繼續。</p>
@@ -497,7 +537,7 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
     </details>
 
     <details class="fold" id="foldBall">
-      <summary>球色與握持 <small>球色 · 慣用手 · 音效</small></summary>
+      <summary>球色與握持 <small>球色 · 慣用手 · 音效與震動</small></summary>
       <div class="foldBody">
         <section class="card">
           <p class="sub">球色即時換上 Address 畫面並保存偏好；握持設定影響感測器軸向對應。</p>
@@ -508,7 +548,18 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
             <div><label class="f" for="gripSel">握持方向</label>
               <select id="gripSel"><option value="vertical">直握（螢幕朝向自己）</option><option value="horizontal">橫握（螢幕朝上）</option></select></div>
           </div>
-          <label class="f"><input type="checkbox" id="soundChk" checked style="width:20px;height:20px;vertical-align:-4px;accent-color:var(--acc)"> 擊球聲、提示音與震動</label>
+          <label class="f"><input type="checkbox" id="dirFlipChk" style="width:20px;height:20px;vertical-align:-4px;accent-color:var(--acc)"> 揮桿方向翻轉（桿頭與上桿方向相反時開啟）</label>
+          <p class="note" id="dirNote" style="margin-top:4px"></p>
+          <div class="groupLab">擊球回饋</div>
+          <label class="f"><input type="checkbox" id="soundChk" checked style="width:20px;height:20px;vertical-align:-4px;accent-color:var(--acc)"> 擊球音效與提示音（依球桿種類合成）</label>
+          <label class="f"><input type="checkbox" id="vibrateChk" checked style="width:20px;height:20px;vertical-align:-4px;accent-color:var(--acc)"> 擊球震動</label>
+          <label class="f" for="volumeRange">音效音量</label>
+          <div class="rangeRow"><input type="range" id="volumeRange" aria-label="音效音量" min="0" max="100" step="5" value="80">
+            <output id="volumeOut">80%</output></div>
+          <div class="btnRow">
+            <button class="btn ghost" id="testImpactBtn">試聽目前球桿擊球回饋</button>
+          </div>
+          <p class="note" id="vibNote">擊球瞬間同時給音效與震動，強度隨揮桿速度變化。</p>
           <label class="f"><input type="checkbox" id="ambientChk" style="width:20px;height:20px;vertical-align:-4px;accent-color:var(--acc)"> 練習場環境音（微風與遠方擊球聲）</label>
         </section>
       </div>
@@ -527,11 +578,16 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
           <div class="diagCell"><div class="k">是否收到事件</div><div class="v" id="diagEvent">尚無</div></div>
           <div class="diagCell"><div class="k">事件頻率</div><div class="v" id="diagHz">0 Hz</div></div>
           <div class="diagCell"><div class="k">三軸角速度 °/s（α/β/γ）</div><div class="v" id="diagGyro">—</div></div>
+          <div class="diagCell"><div class="k">orientation °（α/β/γ）</div><div class="v" id="diagOrient">—</div></div>
+          <div class="diagCell"><div class="k">模式 / 場景 / 階段</div><div class="v" id="diagState">—</div></div>
           <div class="diagCell"><div class="k">三軸加速度 m/s²（x/y/z）</div><div class="v" id="diagAccel">—</div></div>
           <div class="diagCell"><div class="k">最後事件時間</div><div class="v" id="diagLast">—</div></div>
           <div class="diagCell"><div class="k">手機姿態（抬起／放下）</div><div class="v" id="diagPosture">未知</div></div>
         </div>
-        <p class="note" id="sensorNote">感測器需在 HTTPS 下、經你點擊授權後啟用（iOS 會跳出「動作與方向」權限）。若 2 秒內沒有任何事件，可能是 App 內建瀏覽器不支援動作感測器：請改用 Safari 開啟 HTTPS 網址並允許權限。沒有感測器也可以用示範模式，或在 Address 畫面拖曳桿頭試玩；畫面上方標籤會清楚顯示目前是感測器、示範還是拖曳模式。球位是虛擬球位，依校正時的桿面方向與目標線決定，不是偵測真實球。</p>
+        <div class="btnRow">
+          <button class="btn ghost" id="diagDemoBtn">示範揮桿（動畫，非感測器）</button>
+        </div>
+        <p class="note" id="sensorNote">感測器需在 HTTPS 下、經你點擊授權後啟用（iOS 會跳出「動作與方向」權限）。若 2 秒內沒有任何事件，可能是 App 內建瀏覽器不支援動作感測器：請改用 Safari 開啟 HTTPS 網址並允許權限。感測器模式下桿頭逐幀由手機 IMU 驅動，手機不動桿頭不動，沒有訊號就顯示等待，不會自己播放動畫。示範動畫只在這個抽屜的明確按鈕裡；沒有感測器時也可以改用拖曳桿頭備援，畫面上方標籤會清楚標示目前是感測器、示範動畫還是拖曳模式。球位是虛擬球位，依校正時的桿面方向與目標線決定，不是偵測真實球。</p>
       </div>
     </details>
 
@@ -546,7 +602,7 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
         <div class="groupLab">最近分數趨勢</div>
         <canvas class="mini" id="trendCanvas" height="110" aria-label="分數趨勢圖"></canvas>
         <div class="groupLab">最近練習</div>
-        <div id="histList"><p class="sub">還沒有紀錄。放下手機完成 Address 校正後揮一桿，或按「示範揮桿」試玩。</p></div>
+        <div id="histList"><p class="sub">還沒有紀錄。放下手機完成 Address 校正後揮一桿，或在調整抽屜按「示範揮桿（動畫）」試玩。</p></div>
         <div class="btnRow"><button class="btn ghost" id="clearHistBtn">清除練習紀錄</button></div>
       </div>
     </details>
@@ -655,13 +711,23 @@ var prefs=load("prefs",{});
 var S={
   mode:"swing", club:prefs.club||"7I", ball:prefs.ball||"white",
   handed:prefs.handed||"R", grip:prefs.grip||"vertical", sound:prefs.sound!==false,
+  vibrate:prefs.vibrate!==false,
+  volume:typeof prefs.volume==="number"?clamp(prefs.volume,0,1):.8,
+  /* Swing-direction sign. Base mapping below is set so a right-handed
+     takeaway drives pos negative (clubhead to the right-rear); dirFlip=-1
+     reverses it for grips/phones that report the opposite sign. The
+     Takeaway check after calibration verifies and saves this per
+     handedness+grip combination. */
+  dirFlip:prefs.dirFlip===-1?-1:1, dirVerifiedKey:prefs.dirVerifiedKey||"",
+  dirCheckPending:false,
   scenario:"fw-clean", focus:"tempo", target:150, wind:0, ballPosAdj:0,
   putt:{dist:3,slope:1.5,dir:"ltr",grain:"cross",stimp:10,aim:0,power:3,reveal:false,lastPath:null},
   course:load("course",null),
   sensorOn:false, sensorSeen:false, demo:false,
   calibrated:false, calibrating:false, calibStart:0, calibSamples:[],
   bias:{a:0,b:0,g:0}, gravity:{x:0,y:0,z:0},
-  pos:0, hinge:0, vel:0, hingeVel:0, lat:0, phase:"address",
+  pos:0, hinge:0, hingeImu:0, face:0, vel:0, hingeVel:0, lat:0, phase:"address",
+  postureLatch:null, sensorSuppressed:false, orientRef:null, orientDelta:{a:0,b:0,g:0},
   samples:[], swingStart:0, topTime:0, impactTime:0, topPos:0, impacted:false,
   trail:[], ballAnim:null, lastScore:null, streak:load("streak",0),
   history:load("history",[]), drag:null, demoAnim:null, settleSince:0,
@@ -671,27 +737,40 @@ var S={
   clubByMode:{swing:prefs.club||null,putt:"Putter",course:null},
   sessionCount:0,lastReplay:null,pathTrail:[],replayAnim:null,
   diag:{permMotion:"未請求",permOrient:"未請求",events:0,times:[],lastT:0,lastType:"",lastClock:"",
-    gyro:null,accel:null,posture:"未知",nz:null,beta:null,gamma:null,alert:false}
+    gyro:null,accel:null,orient:null,source:"",posture:"未知",nz:null,beta:null,gamma:null,alert:false}
 };
 if(!S.course||!S.course.scores) S.course=freshCourse();
 function freshCourse(){return {hole:0,strokes:0,scores:[],bx:0,by:0,lie:"發球台",shots:[],done:false,started:false};}
-function persistPrefs(){save("prefs",{club:S.club,ball:S.ball,handed:S.handed,grip:S.grip,sound:S.sound});}
+function persistPrefs(){save("prefs",{club:S.club,ball:S.ball,handed:S.handed,grip:S.grip,
+  sound:S.sound,vibrate:S.vibrate,volume:S.volume,
+  dirFlip:S.dirFlip,dirVerifiedKey:S.dirVerifiedKey});}
+function dirKey(){return S.handed+"|"+S.grip;}
+function dirNeedsCheck(){return S.dirVerifiedKey!==dirKey();}
 function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");
   clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove("show");},2600);}
-var audioCtx=null;
+var audioCtx=null,masterGain=null;
+/* Audio is created/resumed only from a user gesture (pointerdown / button),
+   so browsers never block it as autoplay. Playback functions gate on S.sound. */
 function primeAudio(){
-  if(!S.sound||audioCtx)return;
-  try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();
-    if(audioCtx.resume)audioCtx.resume();}catch(e){audioCtx=null;}
+  try{
+    if(!audioCtx){
+      audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+      masterGain=audioCtx.createGain();
+      masterGain.gain.value=S.volume;
+      masterGain.connect(audioCtx.destination);
+    }
+    if(audioCtx.state==="suspended"&&audioCtx.resume)audioCtx.resume();
+  }catch(e){audioCtx=null;masterGain=null;}
 }
+function audioOut(){return masterGain||(audioCtx&&audioCtx.destination);}
 function beep(freq,dur){ if(!S.sound||!audioCtx)return;
   try{
     var o=audioCtx.createOscillator(),g=audioCtx.createGain();
     o.frequency.value=freq||880;o.type="sine";g.gain.setValueAtTime(.12,audioCtx.currentTime);
     g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+(dur||.15));
-    o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+(dur||.15));
+    o.connect(g);g.connect(audioOut());o.start();o.stop(audioCtx.currentTime+(dur||.15));
   }catch(e){}
-  if(navigator.vibrate)try{navigator.vibrate(35);}catch(e){}
+  if(S.vibrate&&navigator.vibrate)try{navigator.vibrate(35);}catch(e){}
 }
 function setPhase(txt,sub){$("phaseTxt").textContent=txt;$("phaseSub").textContent=sub||"";}
 function isPuttContext(){return S.mode==="putt"||(S.mode==="course"&&courseOnGreen());}
@@ -776,12 +855,12 @@ function updateContextPill(){
   $("quickContext").textContent=S.mode==="swing"?(scenario().g+" · "+S.target+"y ▾"):
     S.mode==="putt"?(S.putt.dist.toFixed(1)+"m · S"+S.putt.stimp+" ▾"):
     ("第"+(S.course.hole+1)+"洞 · "+Math.round(courseRemaining())+"y ▾");
-  $("quickDemo").textContent=S.mode==="putt"?"示範推桿":S.mode==="course"?"示範擊球":"示範揮桿";
 }
 function setMode(m){
   var prev=S.mode;
   if(prev&&prev!==m)S.clubByMode[prev]=S.club;
-  S.mode=m;S.demoAnim=null;S.awaitingNext=false;S.resultPending=false;
+  S.mode=m;S.demoAnim=null;S.awaitingNext=false;S.resultPending=false;S.postureLatch=null;
+  if(S.phase==="replay")S.phase="ready";
   $("resultCard").classList.remove("show");
   document.querySelectorAll(".modes button").forEach(function(b){b.classList.toggle("on",b.dataset.mode===m);});
   $("swingPanel").classList.toggle("hidden",m!=="swing");
@@ -790,7 +869,6 @@ function setMode(m){
   $("foldSwing").classList.toggle("hidden",m!=="swing");
   $("foldPutt").classList.toggle("hidden",m!=="putt");
   $("foldCourse").classList.toggle("hidden",m!=="course");
-  $("demoBtn").textContent=m==="putt"?"示範推桿":m==="course"?"示範擊球":"示範揮桿";
   $("pageTitle").textContent=m==="swing"?"揮桿練習 · 練習場全景":
     m==="putt"?"推桿練習 · 果嶺判讀全景":"球場 · 18 洞球道全景";
   $("drawerTitle").textContent=(m==="swing"?"揮桿練習":m==="putt"?"推桿練習":"球場")+" · 調整";
@@ -829,8 +907,8 @@ function setSensorPill(state,txt){
   $("sensorTxt").textContent=txt;
 }
 function inputModeLabel(){
-  return {none:"未啟用",wait:"等待感測器訊號",sensor:"感測器模式",demo:"示範模式（非感測器）",
-    drag:"拖曳模式（非感測器）"}[S.inputMode]||S.inputMode;
+  return {none:"感測器模式（未啟用）",wait:"等待感測器訊號",sensor:"感測器模式（IMU 直驅）",
+    demo:"示範動畫（非感測器）",drag:"拖曳模式（非感測器）"}[S.inputMode]||S.inputMode;
 }
 function refreshSensorPill(){
   if(S.inputMode==="sensor")
@@ -840,7 +918,7 @@ function setInputMode(mode){
   S.inputMode=mode;
   if(mode==="sensor")refreshSensorPill();
   else if(mode==="wait")setSensorPill("warn","等待感測器訊號…");
-  else if(mode==="demo")setSensorPill("warn","示範模式 · 合成訊號（非感測器）");
+  else if(mode==="demo")setSensorPill("warn","示範動畫中 · 非感測器");
   else if(mode==="drag")setSensorPill("warn","拖曳模式 · 非感測器");
   else setSensorPill("warn","未啟用感測器");
   var btn=$("sensorBtn");
@@ -858,10 +936,16 @@ function diagHz(){
 function updateDiag(){
   var d=S.diag;if(!d||!$("diagMode"))return;
   var hz=diagHz();
+  var phaseZh={address:"Address 待命",ready:"已校正待揮",backswing:"上桿中",top:"頂點",
+    downswing:"下桿中",follow:"送桿中",finish:"收桿",replay:"重播動畫"}[S.phase]||S.phase;
+  var stateTxt=inputModeLabel()+" · "+(S.scene==="address"?"Address":"全景")+" · "+phaseZh+
+    (S.calibrating?" · 校正中":S.calibrated?" · 已校正":" · 未校正");
   var sig=[S.inputMode,d.permMotion,d.permOrient,d.events,hz,
     d.gyro?d.gyro.map(Math.round).join(","):"",
+    d.orient?d.orient.map(Math.round).join(","):"",
     d.accel?d.accel.map(function(v){return v.toFixed(1);}).join(","):"",
-    d.lastClock,d.posture,S.scene,Math.round(S.rawGyroMag||0)].join("|");
+    d.lastClock,d.posture,stateTxt,Math.round(S.pos),Math.round(S.face),
+    Math.round(S.rawGyroMag||0),$("testPanel").classList.contains("hidden")?0:1].join("|");
   if(sig===updateDiag._sig)return;
   updateDiag._sig=sig;
   $("diagMode").textContent=inputModeLabel();
@@ -872,44 +956,99 @@ function updateDiag(){
   $("diagHz").textContent=hz+" Hz";
   $("diagHz").className="v "+(hz>=15?"ok":hz>0?"warn":"bad");
   $("diagGyro").textContent=d.gyro?fmt3(d.gyro):"—（無 rotationRate）";
+  $("diagOrient").textContent=d.orient?fmt3(d.orient):"—（無 orientation）";
+  $("diagState").textContent=stateTxt;
   $("diagAccel").textContent=d.accel?d.accel.map(function(v){return v.toFixed(1);}).join(" / "):"—";
   $("diagLast").textContent=d.lastClock||"—";
   $("diagPosture").textContent=d.posture+(d.nz!==null&&d.nz!==undefined?
     "（螢幕法線 z="+d.nz.toFixed(2)+"，β="+Math.round(d.beta||0)+"° γ="+Math.round(d.gamma||0)+"°）":"");
-  var line=$("diagLine");
+  /* main-screen sensor test panel (collapsible, screenshot-friendly) */
+  $("testHz").textContent=hz+" Hz";
+  $("testHz").className="v "+(hz>=15?"ok":hz>0?"warn":"bad");
+  $("testEvents").textContent=d.events+" 筆"+(d.lastType?"（"+d.lastType+"）":"");
+  $("testEvents").className="v "+(d.events?"ok":"bad");
+  $("testGyro").textContent=d.gyro?fmt3(d.gyro):"— 無 rotationRate";
+  $("testOrient").textContent=d.orient?fmt3(d.orient):"— 無 orientation";
+  $("testAccel").textContent=d.accel?d.accel.map(function(v){return v.toFixed(1);}).join(" / "):"—";
+  $("testState").textContent=stateTxt;
+  $("testState").className="v "+(S.inputMode==="sensor"?"ok":S.inputMode==="none"?"bad":"warn");
+  $("testClub").textContent=Math.round(S.pos)+"° / 桿面 "+Math.round(S.face)+"°";
+  $("testPerm").textContent="Motion "+d.permMotion+" · Orient "+d.permOrient;
+  var open=!$("testPanel").classList.contains("hidden");
+  var line=$("diagLine"),pre="感測器測試 "+(open?"▾ ":"▸ ");
   if(S.inputMode==="sensor")
-    line.innerHTML="感測器 <b>"+hz+"Hz</b> · 角速度 "+Math.round(S.rawGyroMag||0)+"°/s · "+
-      d.posture.split("（")[0]+(S.scene==="panorama"?" · 放下校正":" · 抬起看全景");
+    line.innerHTML=pre+"感測器 <b>"+hz+"Hz</b> · 角速度 "+Math.round(S.rawGyroMag||0)+"°/s · 桿頭 "+Math.round(S.pos)+"° · "+
+      d.posture.split("（")[0];
   else if(S.inputMode==="wait")
-    line.textContent="已授權，等待第一筆感測器事件…請輕輕晃動手機；2 秒無訊號會顯示解法。";
-  else if(S.inputMode==="demo"||S.inputMode==="drag")
-    line.textContent=inputModeLabel()+" · 揮桿不會被感測";
+    line.textContent=pre+"已授權，等待第一筆感測器事件…請輕輕晃動手機；2 秒無訊號會顯示解法與拖曳備援。";
+  else if(S.inputMode==="demo")
+    line.textContent=pre+"示範動畫中（非感測器）· 揮桿不會被感測";
+  else if(S.inputMode==="drag")
+    line.textContent=pre+"拖曳模式（非感測器）· 揮桿不會被感測";
   else
-    line.textContent="① 啟用感測器 → ② 放下手機靜止校正 → ③ 揮桿";
+    line.textContent=pre+"未啟用 · ①啟用感測器 ②放下校正 ③揮桿";
 }
-function recordDiag(type){
+function recordDiag(type,usable){
   var d=S.diag,now=performance.now();
   d.events++;d.lastType=type;d.lastT=now;d.times.push(now);
+  if(d.times.length>240)d.times.splice(0,d.times.length-240);
   var dt=new Date();
   d.lastClock=String(dt.getHours()).padStart(2,"0")+":"+String(dt.getMinutes()).padStart(2,"0")+":"+
     String(dt.getSeconds()).padStart(2,"0");
-  if(S.inputMode==="wait"){setInputMode("sensor");hideSensorAlert();
-    toast("感測器訊號進來了：放下手機回 Address 靜止即可校正");}
+  /* Events actually arriving is proof of permission (e.g. previously granted,
+     or a browser that needs no prompt): go live immediately, unless the user
+     explicitly chose demo/drag which suppresses sensor driving. */
+  if(usable!==false&&!S.sensorSuppressed&&(S.inputMode==="wait"||S.inputMode==="none")){
+    S.sensorOn=true;S.demo=false;S.demoAnim=null;
+    if(S.calibrating){S.calibStart=now;S.calibSamples=[];}
+    setInputMode("sensor");hideSensorAlert();
+    toast("感測器訊號進來了：放下手機回 Address 靜止即可校正");
+  }
 }
 function showSensorAlert(title,text){
   $("alertTitle").textContent=title;$("alertText").textContent=text;
   $("sensorAlert").classList.remove("hidden");S.diag.alert=true;
 }
 function hideSensorAlert(){$("sensorAlert").classList.add("hidden");S.diag.alert=false;}
-var NO_SIGNAL_TEXT="2 秒內沒有收到任何感測器事件。若你是在 App 內建瀏覽器裡開啟，它可能不支援動作感測器：請改用 Safari 開啟 HTTPS 網址，點擊「啟用感測器」並允許「動作與方向」權限，再輕輕晃動手機，看診斷面板的事件數與 Hz 是否跳動。桌機瀏覽器通常沒有陀螺儀，請用手機開啟，或先用示範模式。";
+var NO_SIGNAL_TEXT="2 秒內沒有收到任何感測器事件，桿頭不會自己動。若你是在 App 內建瀏覽器裡開啟，它可能不支援動作感測器：請改用 Safari 開啟 HTTPS 網址，點擊「啟用感測器」並允許「動作與方向」權限，再輕輕晃動手機，看「感測器測試」的事件數與 Hz 是否跳動。若 Safari 不再跳出詢問，請到 Safari 網站設定把「動作與方向」改為允許。桌機通常沒有陀螺儀，請用手機開啟；也可以先改用拖曳桿頭備援（非感測器，會明確標示）。";
+var sensorAttached=false,lastMotionT=0,lastOrientT=0,lastMotionUsableT=0,sensorWatchdog=null;
+var prevAcc=null,prevAccT=0;
+function attachSensorListeners(){
+  if(sensorAttached)return;
+  sensorAttached=true;
+  window.addEventListener("devicemotion",onMotion);
+  window.addEventListener("deviceorientation",onOrientation);
+}
+function activateSensor(){
+  attachSensorListeners();
+  S.sensorOn=true;S.demo=false;S.demoAnim=null;S.sensorSuppressed=false;
+  if(S.calibrating){S.calibStart=performance.now();S.calibSamples=[];}
+  setInputMode(S.diag.events?"sensor":"wait");
+  toast(S.diag.events?"感測器就緒：放下手機回 Address 靜止校正":"感測器啟用：輕輕晃動確認訊號，再放下手機校正");
+  clearTimeout(sensorWatchdog);
+  var eventsAtAttach=S.diag.events;
+  sensorWatchdog=setTimeout(function(){
+    if(S.sensorOn&&!S.sensorSuppressed&&S.diag.events===eventsAtAttach){
+      setSensorPill("warn","未收到感測器訊號");
+      showSensorAlert("還沒收到感測器訊號",NO_SIGNAL_TEXT);
+      updateDiag();
+    }
+  },2000);
+  updateDiag();
+}
 function enableSensor(){
-  /* Must run inside the tap gesture: request Motion, then Orientation, in order. */
+  /* iOS: BOTH requestPermission() calls must be invoked synchronously inside
+     this click handler. Chaining the second one after the first Promise
+     resolves loses the user gesture and it gets rejected, which used to
+     block attachSensor() entirely. Either one granted is enough to drive. */
+  primeAudio();
   hideSensorAlert();
+  S.sensorSuppressed=false;
   if(!window.isSecureContext){
     S.diag.permMotion="非 HTTPS";S.diag.permOrient="非 HTTPS";updateDiag();
     setSensorPill("warn","非 HTTPS，感測器不可用");
     showSensorAlert("目前不是 HTTPS，瀏覽器不允許感測器",
-      "請改用 Safari 開啟 HTTPS 網址，再點擊「啟用感測器」並允許「動作與方向」權限。App 內建瀏覽器也可能不支援動作感測器。");
+      "請改用 Safari 開啟 HTTPS 網址，再點擊「啟用感測器」並允許「動作與方向」權限。App 內建瀏覽器也可能不支援動作感測器。也可以先改用拖曳桿頭備援（非感測器）。");
     toast("非 HTTPS：請用 Safari 開 HTTPS 網址");return;
   }
   if(typeof DeviceMotionEvent==="undefined"&&typeof DeviceOrientationEvent==="undefined"){
@@ -917,123 +1056,181 @@ function enableSensor(){
     showSensorAlert("此瀏覽器不支援動作感測器",NO_SIGNAL_TEXT);
     toast("此瀏覽器不支援感測器");return;
   }
+  attachSensorListeners(); /* listen first so no event is missed after grant */
   setInputMode("wait");
-  var chain=Promise.resolve();
+  var reqs=[];
   if(typeof DeviceMotionEvent!=="undefined"&&typeof DeviceMotionEvent.requestPermission==="function"){
-    chain=chain.then(function(){return DeviceMotionEvent.requestPermission();})
-      .then(function(r){S.diag.permMotion=r;updateDiag();
-        if(r!=="granted")throw new Error("motion-denied");});
+    S.diag.permMotion="請求中";
+    try{reqs.push({k:"permMotion",p:DeviceMotionEvent.requestPermission()});}
+    catch(e){reqs.push({k:"permMotion",p:Promise.reject(e)});}
   }else S.diag.permMotion="不需請求（直接監聽）";
   if(typeof DeviceOrientationEvent!=="undefined"&&typeof DeviceOrientationEvent.requestPermission==="function"){
-    chain=chain.then(function(){return DeviceOrientationEvent.requestPermission();})
-      .then(function(r){S.diag.permOrient=r;updateDiag();
-        if(r!=="granted")throw new Error("orientation-denied");});
+    S.diag.permOrient="請求中";
+    try{reqs.push({k:"permOrient",p:DeviceOrientationEvent.requestPermission()});}
+    catch(e){reqs.push({k:"permOrient",p:Promise.reject(e)});}
   }else S.diag.permOrient="不需請求（直接監聽）";
-  chain.then(function(){
-    attachSensor();
-  }).catch(function(err){
-    setInputMode("none");updateDiag();
+  updateDiag();
+  if(!reqs.length){activateSensor();return;}
+  Promise.all(reqs.map(function(r){
+    return Promise.resolve(r.p).then(
+      function(v){return {k:r.k,ok:true,v:v};},
+      function(e){return {k:r.k,ok:false,v:String(e&&e.message||e||"rejected")};});
+  })).then(function(results){
+    var granted=false;
+    results.forEach(function(r){
+      S.diag[r.k]=r.ok?r.v:("失敗："+r.v);
+      if(r.ok&&r.v==="granted")granted=true;
+    });
+    updateDiag();
+    if(granted){activateSensor();return;}
+    S.sensorOn=false;setInputMode("none");updateDiag();
     showSensorAlert("感測器權限被拒絕",
-      "你拒絕了「動作與方向」權限，揮桿不會被感測。請重新點擊「啟用感測器」並允許；若不再跳出詢問，請到 Safari 網站設定把「動作與方向」改為允許，或改用 Safari 開啟 HTTPS 網址（App 內建瀏覽器可能不支援）。");
+      "「動作與方向」權限沒有通過，揮桿不會被感測，桿頭不會自己動。請重新點擊「啟用感測器」並允許；若不再跳出詢問，請到 Safari 網站設定把「動作與方向」改為允許，或改用 Safari 開啟 HTTPS 網址（App 內建瀏覽器可能不支援）。也可以先改用拖曳桿頭備援（非感測器）。");
     toast("權限被拒絕：揮桿不會被感測");
   });
 }
-var sensorAttached=false,lastMotionT=0,lastOrientT=0,sensorWatchdog=null;
-function attachSensor(){
-  if(!sensorAttached){
-    sensorAttached=true;
-    window.addEventListener("devicemotion",onMotion);
-    window.addEventListener("deviceorientation",onOrientation);
-  }
-  S.sensorOn=true;S.demo=false;S.demoAnim=null;
-  setInputMode(S.diag.events?"sensor":"wait");
-  toast("感測器啟用：輕輕晃動確認訊號，再放下手機校正");
-  clearTimeout(sensorWatchdog);
-  var eventsAtAttach=S.diag.events;
-  sensorWatchdog=setTimeout(function(){
-    if(S.sensorOn&&S.diag.events===eventsAtAttach){
-      setSensorPill("warn","未收到感測器訊號");
-      showSensorAlert("還沒收到感測器訊號",NO_SIGNAL_TEXT);
-      updateDiag();
-    }
-  },2000);
+function enableDragFallback(){
+  hideSensorAlert();closeDrawer();
+  S.sensorSuppressed=true;S.sensorOn=false;S.demo=false;S.demoAnim=null;
+  setInputMode("drag");
+  setScene("address");
+  finishCalibration({a:0,b:0,g:0});
+  $("addrTitle").textContent="拖曳模式（非感測器）";
+  $("addrDesc").textContent="虛擬球位已固定。拖曳桿頭上桿再送桿；要真揮桿請按「啟用感測器」。";
+  setPhase("拖曳模式（非感測器）","拖曳桿頭上桿再送桿；要真揮桿請按「啟用感測器」");
+  toast("拖曳模式（非感測器）：拖曳桿頭開始");
 }
 var orient={a:0,b:0,g:0};
+function wrapDeg(d){while(d>180)d-=360;while(d<-180)d+=360;return d;}
 function postureFromOrientation(beta,gamma){
-  /* nz = screen-normal z component: ~1 screen facing up (lowered grip),
-     ~0 screen facing the user (raised). Hysteresis band in between. */
   var nz=Math.abs(Math.cos(beta*Math.PI/180)*Math.cos(gamma*Math.PI/180));
   S.diag.nz=nz;S.diag.beta=beta;S.diag.gamma=gamma;
   var cls=nz>.62?"down":nz<.34?"up":"mid";
   S.diag.posture=cls==="down"?"放下（Address 姿勢）":cls==="up"?"抬起（看全景）":"中間姿態";
   return cls;
 }
+function calibBiasEstimate(){
+  var arr=S.calibSamples.filter(function(x){
+    return Math.hypot(x.raw.a,x.raw.b,x.raw.g)<70;});
+  if(arr.length<5)return {a:S.bias.a,b:S.bias.b,g:S.bias.g};
+  var m={a:0,b:0,g:0};
+  arr.forEach(function(x){m.a+=x.raw.a;m.b+=x.raw.b;m.g+=x.raw.g;});
+  m.a/=arr.length;m.b/=arr.length;m.g/=arr.length;
+  return m;
+}
+function cancelReplayForSensor(){
+  if(S.phase==="replay"){S.replayAnim=null;S.phase="ready";}
+}
 function onOrientation(e){
   if(e.alpha===null&&e.beta===null&&e.gamma===null)return;
   var now=performance.now();
-  var beta=e.beta||0,gamma=e.gamma||0;
+  var alpha=e.alpha||0,beta=e.beta||0,gamma=e.gamma||0;
+  S.diag.orient=[alpha,beta,gamma];
   recordDiag("deviceorientation");
-  var cls=postureFromOrientation(beta,gamma);
-  S.postureCls=cls;
-  /* orientation-only fallback: derive swing velocity if no motion events */
+  S.postureCls=postureFromOrientation(beta,gamma);
   var dt=lastOrientT?clamp((now-lastOrientT)/1000,.004,.08):.016;
-  var dBeta=beta-orient.b,dGamma=gamma-orient.g;
-  if(dBeta>180)dBeta-=360;if(dBeta<-180)dBeta+=360;
-  if(dGamma>180)dGamma-=360;if(dGamma<-180)dGamma+=360;
+  var dAlpha=wrapDeg(alpha-orient.a),dBeta=wrapDeg(beta-orient.b),dGamma=wrapDeg(gamma-orient.g);
   S.orientVel=Math.hypot(dBeta,dGamma)/dt;
-  var prevOrient={b:orient.b,g:orient.g};
-  orient={a:e.alpha||0,b:beta,g:gamma};
+  orient={a:alpha,b:beta,g:gamma};
   lastOrientT=now;
-  if(!S.sensorOn)return;
-  if(S.calibrating&&now-lastMotionT>400){
-    S.calibSamples.push({raw:{a:0,b:dBeta/dt,g:dGamma/dt},acc:null});
-    return;
+  if(!S.orientRef)S.orientRef={a:alpha,b:beta,g:gamma};
+  S.orientDelta={a:wrapDeg(alpha-S.orientRef.a),b:wrapDeg(beta-S.orientRef.b),
+    g:wrapDeg(gamma-S.orientRef.g)};
+  if(!S.sensorOn||S.sensorSuppressed)return;
+  if(S.orientVel>40)cancelReplayForSensor();
+  if(S.calibrating&&now-lastMotionUsableT>400){
+    S.calibSamples.push({raw:{a:dAlpha/dt,b:dBeta/dt,g:dGamma/dt},acc:null});
+    if(S.calibSamples.length>240)S.calibSamples.shift();
   }
-  if(now-lastMotionT<350)return; /* motion events are driving; avoid double feed */
-  if(S.scene!=="address")return;
-  var main=(dBeta/dt)*.85+(dGamma/dt)*.45;
   var sign=S.handed==="R"?1:-1;
-  var posVel=clamp(-main*sign,-1400,1400);
-  if(isPuttContext())posVel*=.55;
-  feedSample(posVel,0,clamp((dGamma/dt)*.3,-200,200),dt,"sensor");
+  if(now-lastMotionUsableT<350)return;
+  /* Gyro is driving. No orientation interpolation/anchoring: when the
+     phone stops, measured angular velocity is zero and the clubhead
+     stops in the same frame. */
+  /* Orientation-only fallback: angle differences are the angular velocity.
+     No scene/calibration gate: any real movement moves the clubhead. */
+  var main=(dBeta/dt)*.85+(dGamma/dt)*.45;
+  /* Coordinate convention: target = top of screen, ball centre, clubhead
+     behind the ball. pos<0 = backswing (RH: clubhead arcs right-rear),
+     pos>0 = follow-through toward target; LH mirrors via sign. */
+  var posVel=clamp(main*sign*S.dirFlip,-1400,1400);
+  var hingeVel=clamp((dAlpha/dt)*sign,-900,900);
+  var latVel=clamp((dGamma/dt)*.3,-200,200);
+  if(isPuttContext()){posVel*=.55;hingeVel*=.3;}
+  feedSample(posVel,hingeVel,latVel,dt,"sensor",hingeVel);
 }
 function onMotion(e){
   var now=performance.now();
-  recordDiag("devicemotion");
   var rr=e.rotationRate;
-  var raw={a:rr&&rr.alpha?rr.alpha:0,b:rr&&rr.beta?rr.beta:0,g:rr&&rr.gamma?rr.gamma:0};
-  S.diag.gyro=[raw.a,raw.b,raw.g];
+  var rrUsable=!!rr&&(rr.alpha!==null&&rr.alpha!==undefined||
+    rr.beta!==null&&rr.beta!==undefined||rr.gamma!==null&&rr.gamma!==undefined);
   var acc=e.accelerationIncludingGravity;
-  if(acc)S.diag.accel=[acc.x||0,acc.y||0,acc.z||0];
-  S.rawGyroMag=Math.hypot(raw.a,raw.b,raw.g);
-  S.rawAccel=acc;
+  var accUsable=!!acc&&(acc.x!==null&&acc.x!==undefined||
+    acc.y!==null&&acc.y!==undefined||acc.z!==null&&acc.z!==undefined);
+  if(!rrUsable&&!accUsable)return; /* all-null event: not a real signal */
+  recordDiag("devicemotion",true);
+  if(accUsable)S.diag.accel=[acc.x||0,acc.y||0,acc.z||0];
   var dt=lastMotionT?clamp((now-lastMotionT)/1000,.004,.05):.016;
+  var raw=null;
+  if(rrUsable){
+    raw={a:rr.alpha||0,b:rr.beta||0,g:rr.gamma||0};
+  }else if(acc&&prevAcc&&now-prevAccT>0&&now-prevAccT<200){
+    /* rotationRate is null on some devices: derive angular velocity from
+       the gravity vector rotating in the phone frame (cross product). */
+    var px=prevAcc.x||0,py=prevAcc.y||0,pz=prevAcc.z||0;
+    var cx=acc.x||0,cy=acc.y||0,cz=acc.z||0;
+    var pm=Math.hypot(px,py,pz),cm=Math.hypot(cx,cy,cz);
+    if(pm>3&&cm>3){
+      /* gravity rotates opposite the device in the device frame: negate */
+      var k=-57.2958/(pm*cm*dt);
+      raw={a:clamp((px*cy-py*cx)*k,-1600,1600),
+           b:clamp((py*cz-pz*cy)*k,-1600,1600),
+           g:clamp((pz*cx-px*cz)*k,-1600,1600)};
+    }
+  }
+  if(acc){prevAcc={x:acc.x||0,y:acc.y||0,z:acc.z||0};prevAccT=now;}
+  if(raw){S.diag.gyro=[raw.a,raw.b,raw.g];lastMotionUsableT=now;}
+  else S.diag.gyro=null;
+  S.rawGyroMag=raw?Math.hypot(raw.a,raw.b,raw.g):0;
+  S.rawAccel=acc;
   lastMotionT=now;
-  if(!S.sensorOn)return;
-  if(S.calibrating){S.calibSamples.push({raw:raw,acc:acc});return;}
+  if(!S.sensorOn||S.sensorSuppressed||!raw)return;
+  if(S.rawGyroMag>40)cancelReplayForSensor();
+  if(S.calibrating){
+    S.calibSamples.push({raw:raw,acc:acc});
+    if(S.calibSamples.length>240)S.calibSamples.shift();
+    /* calibration only sets the zero point; movement still drives the
+       clubhead below, and a real swing accepts calibration in feedSample */
+  }
   var a=raw.a-S.bias.a,b=raw.b-S.bias.b,g=raw.g-S.bias.g;
   var main=S.grip==="vertical"?(b*.85+g*.45):(g*.85+b*.45);
   var mag=Math.hypot(a,b,g);
-  /* guarantee visible clubhead movement for any real rotation, even if the
-     grip puts the swing mostly on an unexpected axis */
   if(Math.abs(main)<mag*.38)main=(main<0?-1:1)*mag*.74;
   var hingeAxis=a*.7+(S.grip==="vertical"?g*.3:b*.3);
   var sign=S.handed==="R"?1:-1;
-  var posVel=clamp(-main*sign,-1400,1400);
+  /* Same convention as onOrientation: RH takeaway must drive pos negative
+     (clubhead right-rear), downswing returns through 0, follow-through
+     positive toward target; LH mirrored by sign, grip sign by dirFlip. */
+  var posVel=clamp(main*sign*S.dirFlip,-1400,1400);
   var hingeVel=clamp(hingeAxis*sign,-900,900);
+  var faceVel=clamp(a*sign*S.dirFlip,-900,900);
   var latVel=clamp((S.grip==="vertical"?g:b)*.4,-300,300);
-  if(isPuttContext()){posVel*=.55;hingeVel*=.3;}
-  if(S.scene!=="address"&&!S.awaitingNext)return; /* panorama: settings, no swing */
-  feedSample(posVel,hingeVel,latVel,dt,"sensor");
+  if(isPuttContext()){posVel*=.55;hingeVel*=.3;faceVel*=.3;}
+  /* No scene gate: panorama, Address, calibrating, uncalibrated — any real
+     IMU movement moves the clubhead immediately. */
+  feedSample(posVel,hingeVel,latVel,dt,"sensor",faceVel);
 }
 function startDemo(msg){
-  S.demo=true;S.sensorOn=false;
+  /* Explicit drawer-only animation; sensor driving is suppressed and the
+     pill labels it as animation so it can never pass for a real swing. */
+  S.demo=true;S.sensorOn=false;S.sensorSuppressed=true;
   setInputMode("demo");
   if(msg)toast(msg);
 }
 /* ---- posture-driven scene switching (hysteresis + stillness) ---- */
 function tickPosture(now){
   if(!S.sensorOn||S.demoAnim)return;
+  if(document.body.classList.contains("drawer-open"))return;
   if(now<(S.postureSnooze||0))return;
   var active=["backswing","top","downswing","follow","finish"].indexOf(S.phase)>=0;
   if(active){S.postureSince=0;return;}
@@ -1042,11 +1239,19 @@ function tickPosture(now){
   if(S.postureClsHeld!==cls){S.postureClsHeld=cls;S.postureSince=now;return;}
   var held=now-S.postureSince;
   var still=(S.rawGyroMag||0)<26&&(S.orientVel||0)<55;
+  var resultShown=$("resultCard").classList.contains("show");
   if(cls==="down"&&S.scene==="panorama"&&held>650&&still){
+    /* A manual "raise" latch wins over auto-Address, except for next ball. */
+    if(S.postureLatch==="panorama"&&!(S.awaitingNext&&resultShown))return;
     S.postureSince=0;
-    if(S.awaitingNext&&$("resultCard").classList.contains("show"))nextBall(true);
+    if(S.awaitingNext&&resultShown)nextBall(true);
     else enterAddress(true);
-  }else if(cls==="up"&&S.scene==="address"&&held>480){
+  }else if(cls==="up"&&S.scene==="address"&&held>700&&still){
+    /* Never bounce out of Address while calibrating or when the user
+       manually entered Address holding the phone like a grip (screen
+       facing them reads as "up"). Only a pending result auto-raises. */
+    if(S.calibrating&&!S.resultPending)return;
+    if(S.postureLatch==="address"&&!S.resultPending&&!S.awaitingNext)return;
     S.postureSince=0;
     raiseToPanorama(true);
   }
@@ -1064,6 +1269,7 @@ function setScene(scene){
 }
 function enterAddress(auto){
   closeDrawer();
+  if(!auto)S.postureLatch="address";
   S.postureSnooze=performance.now()+1600;
   if(S.awaitingNext&&$("resultCard").classList.contains("show")){nextBall(auto);return;}
   setScene("address");
@@ -1072,6 +1278,7 @@ function enterAddress(auto){
   if(auto)toast("偵測到 Address 姿勢，自動校正");
 }
 function raiseToPanorama(auto){
+  if(!auto)S.postureLatch="panorama";
   S.postureSnooze=performance.now()+1600;
   if(S.calibrating){S.calibrating=false;S.calibrated=false;setAddr("idle");}
   setScene("panorama");
@@ -1104,7 +1311,7 @@ function updateActionUI(){
     $("addrDesc").textContent="選好設定，放下手機靜止自動校正。";
     $("calibBtn").textContent="放下 · Address 校正";
   }else if(S.calibrating){
-    $("calibBtn").textContent="校正中…";
+    $("calibBtn").textContent=S.sensorOn?"校正中…":"等待感測器";
   }else if(S.calibrated){
     $("addrTitle").textContent=isPuttContext()?"已校正，可以推桿":"已校正，可以揮桿";
     $("addrDesc").textContent="陀螺儀漂移校正完成，虛擬球位已固定。慢速揮也會即時移動桿頭。";
@@ -1159,43 +1366,54 @@ function setAddr(state,pct){
   if(typeof updateActionUI==="function")updateActionUI();
 }
 function startCalibration(){
-  if(S.calibrating)return;
+  if(S.calibrating&&S.sensorOn)return;
   closeDrawer();
   if(S.scene!=="address")setScene("address");
-  if(!S.sensorOn&&S.inputMode!=="demo"&&S.inputMode!=="drag"){
-    setInputMode("demo");
-    toast("未啟用感測器：目前是示範模式，揮桿不會被感測");
-  }
-  S.calibrating=true;S.calibrated=false;S.calibSamples=[];S.calibPct=0;
-  S.calibStart=performance.now();S.pos=0;S.hinge=0;S.vel=0;S.trail=[];S.ballAnim=null;
+  S.calibSamples=[];S.calibPct=0;
+  S.calibStart=performance.now();S.pos=0;S.hinge=0;S.hingeImu=0;S.face=0;S.vel=0;S.lat=0;
+  S.trail=[];S.ballAnim=null;
   S.phase="address";S.samples=[];S.impacted=false;S.resultPending=false;
+  if(S.inputMode==="drag"&&!S.sensorOn){
+    S.calibrating=false;finishCalibration({a:0,b:0,g:0});
+    $("addrTitle").textContent="拖曳模式（非感測器）";
+    $("addrDesc").textContent="虛擬球位已固定。拖曳桿頭上桿再送桿；要真揮桿請按「啟用感測器」。";
+    setPhase("拖曳模式（非感測器）","拖曳桿頭上桿再送桿；要真揮桿請按「啟用感測器」");
+    return;
+  }
+  S.calibrating=true;S.calibrated=false;
   setAddr("calibrating",0);
-  setPhase("Address 校正中","保持靜止，球與桿頭對齊中…");
-  if(!S.sensorOn){
-    var t0=performance.now();
-    var iv=setInterval(function(){
-      if(!S.calibrating){clearInterval(iv);return;}
-      var p=(performance.now()-t0)/1100*100;
-      if(p>=100){clearInterval(iv);finishCalibration({a:0,b:0,g:0});}
-      else setAddr("calibrating",p);
-    },50);
+  if(S.sensorOn){
+    setPhase("Address 校正中","保持靜止，球與桿頭對齊中…");
+  }else{
+    /* Honest waiting state: no demo animation, clubhead stays still until
+       real IMU events arrive (or the user explicitly drags). */
+    if(S.inputMode!=="wait")setInputMode("none");
+    setPhase("等待感測器","按「啟用感測器」允許動作與方向，或拖曳桿頭備援（非感測器）");
+    $("addrTitle").textContent="等待感測器";
+    $("addrDesc").textContent="尚未收到感測器訊號，桿頭不會自己動。按「啟用感測器」並允許「動作與方向」，靜止 1–2 秒完成校正；或拖曳桿頭備援。";
+    toast("尚未啟用感測器：揮桿不會被感測");
   }
 }
 function tickCalibration(now){
-  if(!S.calibrating||!S.sensorOn)return;
+  if(!S.calibrating)return;
   var elapsed=(now-S.calibStart)/1000;
+  if(!S.sensorOn){
+    if(elapsed>1.4&&!S.diag.alert&&S.inputMode!=="wait")
+      showSensorAlert("等待感測器訊號",NO_SIGNAL_TEXT);
+    return;
+  }
   var arr=S.calibSamples;
   var still=(S.rawGyroMag||0)<30&&(S.orientVel||0)<70;
   if(arr.length>8){
-    var mean={a:0,b:0,g:0};
-    arr.forEach(function(x){mean.a+=x.raw.a;mean.b+=x.raw.b;mean.g+=x.raw.g;});
-    mean.a/=arr.length;mean.b/=arr.length;mean.g/=arr.length;
+    var mean=calibBiasEstimate();
     var varSum=0;
     arr.forEach(function(x){varSum+=Math.pow(x.raw.b-mean.b,2)+Math.pow(x.raw.g-mean.g,2);});
     var sd=Math.sqrt(varSum/arr.length);
-    if(sd>26&&elapsed>.45){
+    if(sd>26&&elapsed>.45&&!still){
+      /* Movement resets the stillness accumulation, but the clubhead has
+         been following the phone the whole time (see onMotion). */
       S.calibSamples=[];S.calibStart=now;setAddr("shaky",0);
-      setPhase("保持靜止","晃動過大，漂移校正重新累積");return;
+      setPhase("保持靜止","晃動過大，漂移校正重新累積；桿頭仍跟著手機");return;
     }
     setAddr("calibrating",clamp(elapsed/1.25*100,0,100));
     if(elapsed>=1.25&&still){
@@ -1204,21 +1422,38 @@ function tickCalibration(now){
       finishCalibration(mean);
     }
   }else if(elapsed>=1.5&&S.diag.events&&now-S.diag.lastT<600&&still){
-    /* orientation-only signal: stillness confirmed, zero-bias fallback */
     finishCalibration({a:0,b:0,g:0});
-  }else if(elapsed>2.6){
+  }else if(elapsed>2.6&&now-S.diag.lastT>900){
     S.calibrating=false;setAddr("idle");
     showSensorAlert("校正收不到感測器訊號",NO_SIGNAL_TEXT);
-    setPhase("Address 準備","感測器訊號不足，請看上方解法或改用示範模式");
+    setPhase("Address 準備","感測器訊號不足，請看上方解法或改用拖曳備援");
     toast("未收到感測器訊號，無法校正");
   }
 }
-function finishCalibration(bias){
+function finishCalibration(bias,preserve){
   S.bias=bias;S.calibrating=false;S.calibrated=true;
-  S.pos=0;S.hinge=0;S.vel=0;S.lat=0;S.phase="ready";S.samples=[];S.impacted=false;S.trail=[];
+  if(!preserve){
+    S.pos=0;S.hinge=0;S.hingeImu=0;S.face=0;S.vel=0;S.lat=0;S.trail=[];
+  }
+  S.phase="ready";S.samples=[];S.impacted=false;
+  S.orientRef={a:orient.a,b:orient.b,g:orient.g};
+  S.orientDelta={a:0,b:0,g:0};
   setAddr("done");
-  setPhase(isPuttContext()?"已校正，可以推桿":"已校正，可以揮桿",
-    isPuttContext()?"肩膀帶動，後擺—前推，手腕保持安靜":"上桿開始，畫面桿頭會即時跟著手機移動");
+  /* First calibration for this handedness+grip: ask for a small Takeaway
+     so the swing-direction sign can be verified (and auto-flipped+saved
+     if reversed) before the first real swing. */
+  S.dirCheckPending=S.sensorOn&&dirNeedsCheck();
+  if(S.dirCheckPending){
+    var side=S.handed==="R"?"右後方":"左後方";
+    setPhase("方向確認：往上桿方向輕移一小段",
+      "桿頭應往"+side+"移動；若方向相反，系統會自動修正並記住");
+    $("addrTitle").textContent="方向確認（只需一次）";
+    $("addrDesc").textContent="往上桿方向輕移一小段：桿頭應往"+side+
+      "弧線移動。若感測器正負號相反，系統會自動翻轉並保存，之後不用再確認。";
+  }else{
+    setPhase(isPuttContext()?"已校正，可以推桿":"已校正，可以揮桿",
+      isPuttContext()?"肩膀帶動，後擺—前推，手腕保持安靜":"上桿開始，桿頭即時跟著手機移動，手機停桿頭就停");
+  }
   beep(1180,.18);
   S.ballPulse=performance.now();
   refreshSensorPill();
@@ -1228,42 +1463,86 @@ function finishCalibration(bias){
 /* ================= swing engine =================
    pos: 0=address, 負=上桿方向, 正=送桿方向（度，推桿為等效角度）
    hinge: 手腕 hinge 推估角度 0..115 */
-function feedSample(posVel,hingeVel,latVel,dt,source){
-  S.lastSource=source;
-  if(S.calibrating||S.phase==="replay")return;
+function feedSample(posVel,hingeVel,latVel,dt,source,faceVel){
+  S.lastSource=source;S.diag.source=source;
+  if(S.phase==="replay"){
+    if(source!=="sensor")return;
+    cancelReplayForSensor();
+  }
   var now=performance.now();
   var prevPos=S.pos;
-  /* small deadband for noise, gain boost so a slow swing visibly moves the clubhead */
-  var eff=Math.abs(posVel)<5?0:posVel*(Math.abs(posVel)<150?1.32:1.12);
-  S.vel=lerp(S.vel,eff,.55);
+  /* 1:1 integration of measured angular velocity: slow phone = slow
+     clubhead, stopped phone = stopped clubhead. No gain boost, no
+     drift-return, no interpolation anywhere in the sensor path. */
+  var eff=Math.abs(posVel)<2?0:posVel;
+  S.vel=eff;
   S.pos=clamp(S.pos+eff*dt,-135,125);
-  if((S.phase==="ready"||S.phase==="address")&&Math.abs(eff)<20&&Math.abs(S.pos)<9)
-    S.pos=lerp(S.pos,0,.06); /* gentle drift return before takeaway */
-  var hingeTarget=null;
-  if(S.pos<0&&eff<0)hingeTarget=clamp(-S.pos*.82,0,105);
-  if(hingeTarget!==null)S.hinge=lerp(S.hinge,hingeTarget,.35);
-  S.hinge=clamp(S.hinge+hingeVel*dt*.35,0,115);
-  if(S.phase==="downswing"&&S.pos>-30){
-    var releaseRate=clamp(Math.abs(eff)*.16,60,420);
-    S.hinge=Math.max(0,S.hinge-releaseRate*dt);
-  }
-  if(S.phase==="follow"||S.phase==="finish")S.hinge=Math.max(8,S.hinge-90*dt);
+  S.hingeImu=clamp(S.hingeImu+hingeVel*dt,-140,140);
+  if(source==="sensor"&&faceVel!==undefined)
+    S.face=clamp(S.face+faceVel*dt,-95,95);
+  var hingeFromPos=S.pos<0?clamp(-S.pos*.82,0,105):clamp(S.hinge,0,105);
+  if(source==="sensor")
+    S.hinge=clamp(Math.abs(S.hingeImu)*.45+hingeFromPos*.55,0,115);
+  else
+    S.hinge=clamp(hingeFromPos,0,115);
   S.lat=clamp(S.lat+latVel*dt,-60,60);
+  if(S.calibrating){
+    /* Preview-follow while calibrating; a real swing excursion accepts
+       calibration (zero point only) and continues into scoring. */
+    if(Math.abs(S.pos)>20||Math.abs(eff)>210)
+      finishCalibration(calibBiasEstimate(),true);
+    else return;
+  }
   var putt=isPuttContext();
+  /* Takeaway direction check: from Address the first real movement is by
+     definition the takeaway, so it must drive pos negative. If it drives
+     pos positive instead, the axis sign is reversed for this grip: flip
+     dirFlip, mirror the accumulated position so the clubhead jumps to the
+     correct side, save, and let the same motion continue as the backswing. */
+  if(source==="sensor"&&S.dirCheckPending&&S.calibrated&&S.scene==="address"&&
+     (S.phase==="ready"||S.phase==="address")){
+    var chkThresh=putt?3:6; /* below the backswing-start threshold */
+    if(S.pos<=-chkThresh){
+      S.dirCheckPending=false;S.dirVerifiedKey=dirKey();persistPrefs();
+      updateDirUI();toast("揮桿方向確認正確，已記住");
+    }else if(S.pos>=chkThresh){
+      S.dirFlip*=-1;S.pos=-S.pos;prevPos=-prevPos;eff=-eff;S.vel=eff;S.face=-S.face;
+      S.dirCheckPending=false;S.dirVerifiedKey=dirKey();persistPrefs();
+      updateDirUI();toast("偵測到方向相反，已自動修正並記住");
+      setPhase(putt?"後擺":"上桿中","方向已修正，桿頭跟著你的上桿移動");
+    }
+  }
   var backThresh=putt?-3.5:-8;
-  if((S.phase==="ready"||S.phase==="address")&&S.calibrated&&S.pos<backThresh&&eff<0){
-    S.phase="backswing";S.swingStart=now;S.samples=[];S.pathTrail=[];S.impacted=false;S.topPos=S.pos;S.topTime=0;
+  var resultShown=$("resultCard").classList.contains("show");
+  var active=["backswing","top","downswing","follow","finish"].indexOf(S.phase)>=0;
+  /* Clubhead always moves; scoring starts in Address, or on a large real
+     backswing from panorama (which switches to the Address view). */
+  var canScore=!S.awaitingNext&&!resultShown&&
+    (S.scene==="address"||active||(!putt&&S.pos<-38));
+  if((S.phase==="ready"||S.phase==="address")&&canScore&&
+     S.pos<backThresh&&(eff<0||Math.abs(eff)>30)){
+    if(!S.calibrated){S.calibrated=true;setAddr("done");}
+    if(S.scene!=="address"){closeDrawer();setScene("address");}
+    S.phase="backswing";S.swingStart=eff<0?now:now-600;
+    S.samples=[];S.pathTrail=[];S.impacted=false;S.topPos=S.pos;S.topTime=eff<0?0:now-300;
     setPhase(putt?"後擺":"上桿中",putt?"手腕安靜，肩膀帶動":"手腕自然 hinge，保持寬度");
+  }
+  if(S.phase==="top"&&eff>18&&S.pos>S.topPos+25){
+    /* fast downswing: don't let the 80ms top pause swallow the impact */
+    S.phase="downswing";
+    setPhase(putt?"前推":"下桿中",putt?"加速通過球，不要減速":"保持 hinge，晚一點 release");
   }
   if(S.phase==="backswing"){
     S.topPos=Math.min(S.topPos,S.pos);
-    if(S.topPos<-30&&eff>18&&S.pos>S.topPos+5){
+    if(putt&&S.topPos<-5&&eff>12&&S.pos>S.topPos+2){
+      S.phase="downswing";S.topTime=now;
+      setPhase("前推","加速通過球，不要減速");
+    }else if(S.topPos<-30&&eff>18&&S.pos>S.topPos+5){
       S.phase="top";S.topTime=now;
       setPhase(putt?"後擺頂點":"頂點","轉換方向，下半身先行");
       setTimeout(function(){if(S.phase==="top"){S.phase="downswing";
         setPhase(putt?"前推":"下桿中",putt?"加速通過球，不要減速":"保持 hinge，晚一點 release");}},80);
     }else if(S.topPos<-16&&S.pos>-6&&eff>30){
-      /* short / slow swing: straight into downswing */
       S.phase="downswing";S.topTime=S.topTime||now-120;
       setPhase(putt?"前推":"下桿中",putt?"加速通過球，不要減速":"保持 hinge，晚一點 release");
     }else if(S.pos>-3&&Math.abs(eff)<25&&now-S.swingStart>1500){
@@ -1274,7 +1553,8 @@ function feedSample(posVel,hingeVel,latVel,dt,source){
     S.impacted=true;S.impactTime=now;S.phase="follow";
     onImpact();
   }
-  if(S.phase==="follow"&&S.pos>(putt?7:36)){
+  if(S.phase==="follow"&&(S.pos>(putt?4:36)||
+     (now-(S.impactTime||now)>950&&Math.abs(eff)<45))){
     S.phase="finish";S.settleSince=now;
     setPhase(putt?"送桿":"收桿","保持平衡，停住看結果");
   }
@@ -1293,11 +1573,16 @@ function feedSample(posVel,hingeVel,latVel,dt,source){
   }
 }
 function onImpact(){
-  thwack(isPuttContext());
-  if(navigator.vibrate&&S.sound)try{navigator.vibrate(isPuttContext()?25:60);}catch(e){}
-  setPhase(isPuttContext()?"觸球":"擊球瞬間（推定）","送桿繼續往目標方向");
-  S.ballAnim={t0:performance.now(),putt:isPuttContext(),
-    power:clamp(Math.abs(S.vel)/(isPuttContext()?260:950),.15,1.15),
+  var putt=isPuttContext();
+  var power=clamp(Math.abs(S.vel)/(putt?260:950),.12,1);
+  /* strike quality proxy: path centredness at impact (lat~0 = sweet spot),
+     plus a sane hinge for full swings; off-centre -> duller sound */
+  var quality=clamp(1-Math.abs(S.lat)/26,0,1);
+  if(!putt)quality=clamp(quality*.75+(S.hinge>=35&&S.hinge<=115?.25:.05),0,1);
+  impactFeedback(power,quality);
+  setPhase(putt?"觸球":"擊球瞬間（推定）","送桿繼續往目標方向");
+  S.ballAnim={t0:performance.now(),putt:putt,
+    power:clamp(Math.abs(S.vel)/(putt?260:950),.15,1.15),
     dir:clamp(S.lat/40,-1,1)};
 }
 
@@ -1340,7 +1625,7 @@ function finalizeSwing(){
   if(!m){setPhase("待命","訊號太短，回到 Address 重來");return;}
   if(isPuttContext())finalizePutt(m);else finalizeFullSwing(m);
   S.calibrated=false;S.calibPct=0;setAddr("idle");
-  S.pos=0;S.hinge=0;S.lat=0;
+  S.pos=0;S.hinge=0;S.hingeImu=0;S.face=0;S.lat=0;
   updateActionUI();
 }
 function releaseClass(m){
@@ -1551,6 +1836,7 @@ function confidenceLevel(m){
 }
 function showResult(score,verdict,sub,tips,groups,flight){
   S.lastScore=score;S.awaitingNext=true;S.stillSince=0;S.autoCountdown=0;
+  S.postureLatch=null; /* raising the phone may now reveal the result */
   $("hudScore").textContent=score;$("hudScoreLab").textContent="上一桿分數";
   $("resScore").textContent=score;$("resVerdict").textContent=verdict;$("resSub").textContent=sub;
   $("resCarry").textContent=flight.carryTxt;
@@ -1600,7 +1886,7 @@ function revealResult(){
   S.resultPending=false;
   if(S.lastScore>=75){beep(1180,.14);setTimeout(function(){beep(1560,.18);},130);}
   else beep(660,.16);
-  if(navigator.vibrate&&S.sound)try{navigator.vibrate(S.lastScore>=75?[30,40,30]:45);}catch(e){}
+  if(navigator.vibrate&&S.vibrate)try{navigator.vibrate(S.lastScore>=75?[30,40,30]:45);}catch(e){}
   $("resultCard").classList.add("show");
   S.flightAnim={t0:performance.now()};S.flightDone=false;
   drawFlight(performance.now());
@@ -1727,7 +2013,7 @@ function recordHistory(mode,score,label,tempo){
 }
 function renderHistory(){
   var list=$("histList");
-  if(!S.history.length){list.innerHTML='<p class="sub" style="margin-top:10px">還沒有紀錄。完成 Address 校正後揮一桿，或按「示範揮桿」試玩。</p>';}
+  if(!S.history.length){list.innerHTML='<p class="sub" style="margin-top:10px">還沒有紀錄。完成 Address 校正後揮一桿，或在調整抽屜按「示範揮桿（動畫）」試玩。</p>';}
   else{
     list.innerHTML="";
     S.history.slice(0,8).forEach(function(h){
@@ -2148,8 +2434,28 @@ function drawStage(now){
       sceneCache={key:key,cv:cv};
     }
     ctx.drawImage(sceneCache.cv,0,0,w,h);
+    drawLiveClubPreview(ctx,w,h);
   }
   else drawCleanAddress(ctx,w,h,now);
+}
+/* Live clubhead on the panorama mat: even while choosing settings, any
+   real IMU movement is immediately visible here (and in the test panel). */
+function drawLiveClubPreview(ctx,w,h){
+  var dirSign=S.handed==="R"?1:-1,cx=w/2;
+  var ballX=cx,ballY=h*.815,br=clamp(Math.min(w,h)*.03,13,20);
+  var posRad=S.pos*Math.PI/180,R=Math.min(w*.34,280);
+  var headX=ballX-Math.sin(posRad)*R*dirSign;
+  var headY=ballY+br+12-Math.abs(Math.sin(posRad))*h*.2;
+  ctx.strokeStyle="rgba(255,255,255,.3)";ctx.setLineDash([2,7]);ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(ballX,ballY-br-4);ctx.lineTo(ballX,h*.55);ctx.stroke();
+  ctx.setLineDash([]);
+  var shaftLen=86,handX=headX+dirSign*shaftLen*.34,handY=headY+shaftLen*.94;
+  var sg=ctx.createLinearGradient(headX,headY,handX,handY);
+  sg.addColorStop(0,"rgba(215,222,230,.95)");sg.addColorStop(1,"rgba(90,102,116,0)");
+  ctx.strokeStyle=sg;ctx.lineWidth=4;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(headX,headY-3);ctx.lineTo(handX,handY);ctx.stroke();
+  drawBall(ctx,ballX,ballY,br);
+  drawClubHead(ctx,headX,headY,.82,dirSign);
 }
 /* Raised phone, swing mode: practice-range panorama (settings scene). */
 function drawRangePanorama(ctx,w,h,now){
@@ -2290,15 +2596,22 @@ function drawCleanAddress(ctx,w,h,now){
   var dirSign=S.handed==="R"?1:-1;
   var posRad=S.pos*Math.PI/180;
   var R=Math.min(w*.44,330);
+  /* Top-down arc: target is up-screen. Backswing (pos<0) arcs to the
+     rear (down-screen) on the trail side — right for RH, left for LH;
+     follow-through (pos>0) arcs up-screen toward the target. */
+  function arcY(pd){
+    var s=Math.sin(pd*Math.PI/180);
+    return ballY+br+30-(s>=0?s*h*.34:s*h*.17);
+  }
   var headX=ballX-Math.sin(posRad)*R*dirSign;
-  var headY=ballY+br+30-Math.abs(Math.sin(posRad))*h*.36;
+  var headY=arcY(S.pos);
   if(putt){headX=ballX-Math.sin(posRad)*R*1.6*dirSign;headY=ballY+br+30-Math.abs(S.pos)*.55;}
   var headScale=clamp(1.55-Math.abs(Math.sin(posRad))*.35,1.05,1.6)*(w<520?.92:1.05);
   /* ---- ground guide: arc + three points (Takeaway / Top / Impact) ---- */
   function headPosFor(pd,latOff){
     var pr=pd*Math.PI/180;
     var hx=ballX-Math.sin(pr)*R*dirSign+(latOff||0)*1.1;
-    var hy=ballY+br+30-Math.abs(Math.sin(pr))*h*.36;
+    var hy=arcY(pd);
     if(putt){hx=ballX-Math.sin(pr)*R*1.6*dirSign+(latOff||0)*1.1;
       hy=ballY+br+30-Math.abs(pd)*.55;}
     return {x:hx,y:hy};
@@ -2346,7 +2659,9 @@ function drawCleanAddress(ctx,w,h,now){
     }
   }
   /* faint clubhead trail while moving */
-  S.trail.push({x:headX,y:headY,t:now});
+  var lastTrail=S.trail[S.trail.length-1];
+  if(!lastTrail||Math.hypot(headX-lastTrail.x,headY-lastTrail.y)>1.2)
+    S.trail.push({x:headX,y:headY,t:now});
   while(S.trail.length&&now-S.trail[0].t>560)S.trail.shift();
   if(S.trail.length>2&&Math.abs(S.vel)>36){
     ctx.lineCap="round";
@@ -2427,34 +2742,85 @@ function drawCleanAddress(ctx,w,h,now){
 }
 
 
-/* ================= sound: impact + ambience ================= */
-function thwack(putt){
+/* ================= sound: impact + ambience =================
+   Impact sound is synthesized live with WebAudio (no audio files) and
+   voiced per club type. power (0..1, from swing speed) drives loudness;
+   quality (0..1, centredness of the strike) drives brightness: a solid
+   strike rings crisp, a mishit sounds dull and thuddy. */
+var IMPACT_VOICES={
+  driver:{bp:3300,q:1.1,dur:.13,gain:.85,partials:[[2630,.16,.28],[3950,.10,.16],[5270,.06,.08]],thump:[150,58,.30]},
+  wood:  {bp:2600,q:1.0,dur:.11,gain:.75,partials:[[2100,.11,.18],[3150,.07,.10]],thump:[165,64,.30]},
+  hybrid:{bp:2400,q:1.0,dur:.10,gain:.70,partials:[[1950,.09,.14],[2900,.06,.08]],thump:[175,68,.28]},
+  iron:  {bp:3800,q:.9, dur:.06,gain:.80,partials:[[4800,.045,.10]],thump:[195,76,.32]},
+  wedge: {bp:1750,q:.8, dur:.10,gain:.68,partials:[],thump:[170,70,.34]},
+  putter:{bp:1350,q:.9, dur:.05,gain:.42,partials:[[640,.05,.10]],thump:[320,175,.12]}
+};
+function thwack(type,power,quality){
   if(!S.sound||!audioCtx)return;
+  var v=IMPACT_VOICES[type]||IMPACT_VOICES.iron;
+  var p=clamp(power==null?.7:power,.05,1), q=clamp(quality==null?.8:quality,0,1);
   try{
-    var t=audioCtx.currentTime;
-    var dur=putt?.06:.14,buf=audioCtx.createBuffer(1,audioCtx.sampleRate*dur,audioCtx.sampleRate);
+    if(audioCtx.state==="suspended"&&audioCtx.resume)audioCtx.resume();
+    var t=audioCtx.currentTime,out=audioOut();
+    var bright=.5+.55*q;                 /* mishit -> duller */
+    var amp=v.gain*(.3+.7*p);            /* faster swing -> louder */
+    /* strike transient: filtered noise burst */
+    var dur=v.dur*(1.25-.35*q);
+    var buf=audioCtx.createBuffer(1,Math.max(1,audioCtx.sampleRate*dur),audioCtx.sampleRate);
     var d=buf.getChannelData(0);
-    for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2.2);
+    for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2.4);
     var src=audioCtx.createBufferSource();src.buffer=buf;
     var bp=audioCtx.createBiquadFilter();bp.type="bandpass";
-    bp.frequency.value=putt?2400:1500;bp.Q.value=.8;
-    var g=audioCtx.createGain();g.gain.setValueAtTime(putt?.25:.6,t);
+    bp.frequency.value=v.bp*bright*(.92+.16*p);bp.Q.value=v.q;
+    var g=audioCtx.createGain();g.gain.setValueAtTime(amp,t);
     g.gain.exponentialRampToValueAtTime(.001,t+dur);
-    src.connect(bp);bp.connect(g);g.connect(audioCtx.destination);src.start();
-    if(!putt){
+    src.connect(bp);bp.connect(g);g.connect(out);src.start();
+    /* metallic partials (driver/wood ring; absent on wedge) */
+    v.partials.forEach(function(part){
       var o=audioCtx.createOscillator(),og=audioCtx.createGain();
-      o.type="sine";o.frequency.setValueAtTime(190,t);
-      o.frequency.exponentialRampToValueAtTime(68,t+.16);
-      og.gain.setValueAtTime(.35,t);og.gain.exponentialRampToValueAtTime(.001,t+.18);
-      o.connect(og);og.connect(audioCtx.destination);o.start();o.stop(t+.2);
-    }
+      o.type="sine";o.frequency.value=part[0]*(.94+.1*q);
+      og.gain.setValueAtTime(part[2]*amp*(.25+.75*q),t);
+      og.gain.exponentialRampToValueAtTime(.001,t+part[1]*(0.7+.5*q));
+      o.connect(og);og.connect(out);o.start();o.stop(t+part[1]+.05);
+    });
+    /* body thump; relatively stronger on a mishit */
+    var th=audioCtx.createOscillator(),tg=audioCtx.createGain();
+    th.type="sine";th.frequency.setValueAtTime(v.thump[0],t);
+    th.frequency.exponentialRampToValueAtTime(v.thump[1],t+.15);
+    tg.gain.setValueAtTime(v.thump[2]*amp*(1.15-.45*q),t);
+    tg.gain.exponentialRampToValueAtTime(.001,t+.17);
+    th.connect(tg);tg.connect(out);th.start();th.stop(t+.19);
   }catch(e){}
+}
+/* One call at the inferred impact instant: sound + vibration + flash,
+   identical across swing / putt / course modes. iOS Safari has no
+   navigator.vibrate, so the flash (plus the ball flying out) is the
+   tactile substitute there and is strengthened when vibrate is absent. */
+function impactFeedback(power,quality){
+  var putt=isPuttContext();
+  var type=putt?"putter":club().type;
+  var p=clamp(power,.05,1),q=clamp(quality,0,1);
+  thwack(type,p,q);
+  if(S.vibrate&&navigator.vibrate){
+    try{
+      if(putt)navigator.vibrate(Math.round(10+20*p));            /* light tap */
+      else if(q>.72&&p>.55)navigator.vibrate([Math.round(42+38*p),32,34]); /* solid strike */
+      else navigator.vibrate(Math.round(38+52*p));                 /* clear short buzz */
+    }catch(e){}
+  }
+  var fl=$("impactFlash");
+  if(fl){
+    fl.style.setProperty("--fp",(putt?.55:.8+.55*p).toFixed(2));
+    fl.style.setProperty("--fo",navigator.vibrate?.75:.95);
+    fl.classList.toggle("strong",!navigator.vibrate);
+    fl.classList.remove("go");void fl.offsetWidth;fl.classList.add("go");
+  }
 }
 var ambientNodes=null,ambientTimer=null;
 function setAmbient(on){
   if(on&&!ambientNodes){
     try{
-      audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+      primeAudio();if(!audioCtx)throw new Error("no audio");
       var len=audioCtx.sampleRate*3,buf=audioCtx.createBuffer(1,len,audioCtx.sampleRate);
       var d=buf.getChannelData(0),last=0;
       for(var i=0;i<len;i++){var white=Math.random()*2-1;
@@ -2465,10 +2831,10 @@ function setAmbient(on){
       var lfo=audioCtx.createOscillator(),lg=audioCtx.createGain();
       lfo.frequency.value=.07;lg.gain.value=.022;
       lfo.connect(lg);lg.connect(g.gain);
-      src.connect(lp);lp.connect(g);g.connect(audioCtx.destination);
+      src.connect(lp);lp.connect(g);g.connect(audioOut());
       src.start();lfo.start();
       ambientNodes={src:src,g:g,lfo:lfo};
-      ambientTimer=setInterval(function(){if(Math.random()<.55)thwack(false);},9000);
+      ambientTimer=setInterval(function(){if(Math.random()<.55)thwack("iron",.22,.7);},9000);
       toast("練習場環境音開啟：微風與遠方擊球聲");
     }catch(e){toast("此瀏覽器無法播放環境音");}
   }else if(!on&&ambientNodes){
@@ -2477,7 +2843,11 @@ function setAmbient(on){
   }
 }
 
-/* ================= demo swing generator ================= */
+/* ================= demo animation (drawer-only, labelled) =================
+   This is the ONLY prerecorded swing path in the app. It is reachable
+   solely from explicit "示範（動畫，非感測器）" buttons inside the settings
+   drawer; no main-flow button, calibration, posture switch, or next-ball
+   path calls runDemo(). Sensor mode never touches stepDemo(). */
 function easeInOut(t){return t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;}
 function easeIn(t){return t*t;}
 function easeOut(t){return 1-Math.pow(1-t,2.4);}
@@ -2510,11 +2880,11 @@ function runDemo(putt){
     var latBias=(Math.random()*2-1)*(putt?3:13);
     S.demoAnim={segs:segs,t0:performance.now(),prevPos:0,prevT:performance.now(),
       latBias:latBias,putt:putt};
-    setPhase(putt?"示範推桿中":"示範揮桿中","示範模式（非感測器）· 合成訊號走同一套手腕評估流程");
+    setPhase(putt?"示範推桿動畫中":"示範揮桿動畫中","這是預錄動畫（非感測器）· 真揮桿請按「啟用感測器」");
   };
   if(!S.calibrated){
     S.calibrating=true;setAddr("calibrating",0);
-    setPhase("Address 校正中","示範模式快速校正陀螺儀漂移與球位");
+    setPhase("示範動畫準備中","這是預錄動畫（非感測器）");
     var t0=performance.now();
     var iv=setInterval(function(){
       var p=(performance.now()-t0)/650*100;
@@ -2544,16 +2914,23 @@ function stepDemo(now){
   feedSample(clamp(vel,-1400,1400),(Math.random()*2-1)*14,latVel,dt,"demo");
 }
 
-/* ================= drag control ================= */
+/* ================= drag control (explicit fallback) ================= */
 var dragState=null;
 stage.addEventListener("pointerdown",function(e){
-  if(S.demoAnim||S.sensorOn)return;
-  if(S.scene!=="address"){toast("全景是選設定畫面：按「放下 · Address」或示範揮桿");return;}
-  if(!S.calibrated){S.demo=true;S.sensorOn=false;setInputMode("drag");
+  if(S.demoAnim)return;
+  var sensorLive=S.sensorOn&&S.diag.events&&performance.now()-S.diag.lastT<2000;
+  if(sensorLive){toast("感測器直驅中：桿頭跟著手機，不需拖曳");return;}
+  if(S.scene!=="address"||S.inputMode!=="drag"||!S.calibrated){
+    S.sensorSuppressed=true;S.sensorOn=false;S.demo=false;
+    setInputMode("drag");setScene("address");
     finishCalibration({a:0,b:0,g:0});
-    toast("拖曳模式（非感測器）：已快速 Address 校正，拖曳桿頭開始");}
+    $("addrTitle").textContent="拖曳模式（非感測器）";
+    $("addrDesc").textContent="虛擬球位已固定。拖曳桿頭上桿再送桿；要真揮桿請按「啟用感測器」。";
+    setPhase("拖曳模式（非感測器）","拖曳桿頭上桿再送桿；要真揮桿請按「啟用感測器」");
+    toast("拖曳模式（非感測器）：拖曳桿頭開始");
+  }
   dragState={x:e.clientX,y:e.clientY,pos:S.pos,t:performance.now()};
-  stage.setPointerCapture(e.pointerId);
+  try{stage.setPointerCapture(e.pointerId);}catch(err){}
 });
 stage.addEventListener("pointermove",function(e){
   if(!dragState)return;
@@ -2566,8 +2943,8 @@ stage.addEventListener("pointermove",function(e){
   feedSample(clamp(vel,-1400,1400),0,latVel*.12,dt,"drag");
 });
 function endDrag(){
-  if(!dragState)return;dragState=null;
-  S.momentum=S.vel;
+  /* No momentum: finger stops, clubhead stops. */
+  dragState=null;S.vel=0;
 }
 stage.addEventListener("pointerup",endDrag);
 stage.addEventListener("pointercancel",endDrag);
@@ -2575,6 +2952,7 @@ stage.addEventListener("pointercancel",endDrag);
 /* ================= next ball ================= */
 function nextBall(auto){
   S.awaitingNext=false;S.autoCountdown=0;S.resultPending=false;
+  S.postureLatch=auto?null:"address";
   $("cancelAutoBtn").classList.add("hidden");
   $("resultCard").classList.remove("show");
   S.postureSnooze=performance.now()+1600;
@@ -2614,7 +2992,7 @@ function tickAutoNext(now){
 /* ================= replay last swing ================= */
 function startReplay(){
   if(!S.lastReplay||!S.lastReplay.samples.length){
-    toast("還沒有上一桿：先揮一桿或按示範揮桿");return;
+    toast("還沒有上一桿：先揮一桿，或在抽屜看示範動畫");return;
   }
   closeDrawer();
   $("resultCard").classList.remove("show");
@@ -2625,7 +3003,7 @@ function startReplay(){
   S.replayAnim={t0:performance.now(),samples:samples,
     dur:clamp(span,1300,3400)};
   S.phase="replay";S.ballAnim=null;
-  setPhase("重播上一桿","看軌跡有沒有貼著三點引導線");
+  setPhase("重播上一桿（動畫）","看軌跡有沒有貼著三點引導線；揮動手機可隨時接管");
   updateActionUI();
 }
 function stepReplay(now){
@@ -2650,7 +3028,7 @@ $("sensorBtn").onclick=function(){
 };
 $("diagEnableBtn").onclick=enableSensor;
 $("alertRetry").onclick=enableSensor;
-$("alertDemo").onclick=function(){hideSensorAlert();runDemo(isPuttContext());};
+$("alertDrag").onclick=enableDragFallback;
 $("alertClose").onclick=hideSensorAlert;
 $("calibBtn").onclick=function(){
   if(S.resultPending&&S.scene!=="panorama"){raiseToPanorama(false);return;}
@@ -2663,10 +3041,16 @@ $("sceneBtn").onclick=function(){
   else raiseToPanorama(false);
 };
 $("recalibBtn").onclick=function(){closeDrawer();enterAddress(false);};
-$("demoBtn").onclick=function(){runDemo(isPuttContext());};
-$("quickDemo").onclick=function(){runDemo(isPuttContext());};
+/* Demo animation is reachable ONLY from these drawer buttons. */
+$("diagDemoBtn").onclick=function(){runDemo(isPuttContext());};
 $("demoPuttBtn").onclick=function(){runDemo(true);};
 $("courseDemoBtn").onclick=function(){runDemo(courseOnGreen());};
+$("diagLine").onclick=function(){
+  var panel=$("testPanel"),open=panel.classList.toggle("hidden")===false;
+  this.setAttribute("aria-expanded",open?"true":"false");
+  updateDiag._sig="";updateDiag();
+};
+document.addEventListener("pointerdown",function(){primeAudio();});
 $("settingsBtn").onclick=function(){openDrawer();};
 $("topSettingsBtn").onclick=function(){openDrawer();};
 $("contextPill").onclick=function(){openDrawer();};
@@ -2677,7 +3061,7 @@ $("drawerClose").onclick=closeDrawer;
 $("scrim").onclick=closeDrawer;
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeDrawer();});
 $("replayBtn").onclick=startReplay;
-$("countChip").onclick=startReplay;
+$("countChip").onclick=function(){openDrawer("foldHistory");};
 $("resultAltBtn").onclick=function(){
   $("resultCard").classList.remove("show");
   S.autoSnooze=performance.now()+8000;
@@ -2725,11 +3109,29 @@ $("clearHistBtn").onclick=function(){
   S.history=[];S.streak=0;save("history",[]);save("streak",0);renderHistory();
   toast("練習紀錄已清除");
 };
-$("handSel").onchange=function(){S.handed=this.value;persistPrefs();
+function updateDirUI(){
+  var chk=$("dirFlipChk");if(!chk)return;
+  chk.checked=S.dirFlip===-1;
+  $("dirNote").textContent=(S.handed==="R"?"右手":"左手")+"球員：上桿桿頭往"+
+    (S.handed==="R"?"右後方":"左後方")+"、送桿往目標方向。"+
+    (dirNeedsCheck()?"下次 Address 校正後會做一次 Takeaway 方向確認，不正確會自動翻轉並保存。":
+      "方向已確認並保存（"+(S.dirFlip===-1?"已翻轉":"標準")+"映射）。");
+}
+$("handSel").onchange=function(){S.handed=this.value;persistPrefs();updateDirUI();
   S.calibrated=false;setAddr("idle");toast("慣用手已切換，請重新 Address 校正");};
-$("gripSel").onchange=function(){S.grip=this.value;persistPrefs();
+$("gripSel").onchange=function(){S.grip=this.value;persistPrefs();updateDirUI();
   S.calibrated=false;setAddr("idle");toast("握持方向已切換，請重新 Address 校正");};
+$("dirFlipChk").onchange=function(){S.dirFlip=this.checked?-1:1;
+  S.dirVerifiedKey=dirKey();S.dirCheckPending=false;persistPrefs();updateDirUI();
+  S.pos=-S.pos;toast(this.checked?"揮桿方向已翻轉並保存":"揮桿方向已恢復標準映射並保存");};
 $("soundChk").onchange=function(){S.sound=this.checked;persistPrefs();if(this.checked)primeAudio();};
+$("vibrateChk").onchange=function(){S.vibrate=this.checked;persistPrefs();
+  if(this.checked&&navigator.vibrate)try{navigator.vibrate(30);}catch(e){}};
+$("volumeRange").oninput=function(){S.volume=parseInt(this.value,10)/100;
+  $("volumeOut").textContent=this.value+"%";
+  if(masterGain)masterGain.gain.value=S.volume;persistPrefs();};
+$("testImpactBtn").onclick=function(){primeAudio();impactFeedback(.82,.92);
+  toast("試聽："+club().id+" 擊球回饋（音效"+(S.sound?"開":"關")+" · 震動"+(S.vibrate?"開":"關")+"）");};
 $("ambientChk").onchange=function(){setAmbient(this.checked);};
 $("ballPosRange").oninput=function(){
   S.ballPosAdj=parseFloat(this.value);
@@ -2779,12 +3181,8 @@ function logicTick(now){
   stepReplay(now);
   stepDemo(now);
   tickAutoNext(now);
-  if(S.momentum&&Math.abs(S.momentum)>36&&
-     (S.phase==="downswing"||S.phase==="follow"||S.phase==="backswing")){
-    feedSample(S.momentum,0,0,.016,"drag");
-    S.momentum*=.94;
-  }else if(S.momentum)S.momentum=0;
-  if(S.phase==="finish"&&now-S.settleSince>720)finalizeSwing();
+  if(S.phase==="finish"&&now-S.settleSince>720&&
+     (Math.abs(S.vel)<170||now-S.settleSince>2600))finalizeSwing();
   if(S.flightAnim&&!S.flightDone&&now-S.flightAnim.t0>=1600){
     S.flightDone=true;drawFlight(now);}
 }
@@ -2792,14 +3190,7 @@ setInterval(function(){logicTick(performance.now());},50);
 function loop(now){
   requestAnimationFrame(loop);
   logicTick(now);
-  if(S.scene==="address"||S.mode==="swing"){
-    var drawKey=[S.scene,S.mode,S.club,S.ball,groundType(),Math.round(S.pos*2),
-      Math.round(S.hinge),S.calibrated?1:0,Math.round(S.calibPct||0),
-      S.ballAnim?Math.round(now/16):0,
-      (S.ballPulse&&now-S.ballPulse<900)?Math.round(now/16):0,
-      Math.round(stage.clientWidth/4),Math.round(stage.clientHeight/4)].join("|");
-    if(drawKey!==loop._drawKey){loop._drawKey=drawKey;drawStage(now);}
-  }
+  if(S.scene==="address"||S.mode==="swing")drawStage(now);
   if(S.mode==="course"&&S.courseAnim&&S.scene==="panorama")drawCourse();
   if(S.flightAnim&&now-S.flightAnim.t0<1600)drawFlight(now);
   if(now-lastHud>90){
@@ -2823,11 +3214,20 @@ function loop(now){
 /* ================= init ================= */
 (function init(){
   $("handSel").value=S.handed;$("gripSel").value=S.grip;$("soundChk").checked=S.sound;
+  $("vibrateChk").checked=S.vibrate;
+  $("volumeRange").value=Math.round(S.volume*100);
+  $("volumeOut").textContent=Math.round(S.volume*100)+"%";
+  $("vibNote").textContent=navigator.vibrate?
+    "擊球瞬間同時給音效與震動：全揮桿明顯短震、推桿輕震，強度隨揮桿速度變化；打得扎實聲音更清脆，偏離甜蜜點較悶。":
+    "此瀏覽器不支援震動（iOS Safari 不支援 navigator.vibrate），擊球回饋改以音效＋畫面擊球閃光＋球飛出動畫呈現，強度隨揮桿速度變化。";
+  if(!navigator.vibrate)$("vibrateChk").disabled=true;
+  updateDirUI();
   buildBalls();buildScenarios();buildPuttPresets();
   selectScenario("fw-clean");
   if(prefs.club&&prefs.club!=="Putter")selectClub(prefs.club,false);
   syncPuttUI();renderHistory();updateStreakLine();
   setMode("swing");
+  attachSensorListeners();
   setInputMode("none");
   updateCountChip();
   setScene("panorama");
@@ -2859,7 +3259,8 @@ function drawBall(ctx,x,y,r){
 }
 function drawClubHead(ctx,x,y,scale,dirSign){
   var c=club(),type=c.type,s=scale*c.size;
-  var faceAng=clamp((S.hinge-18)/90,0,1)*.5*dirSign+clamp(S.lat/160,-.25,.25);
+  var faceAng=clamp((S.hinge-18)/90,0,1)*.22*dirSign+
+    clamp(S.face/110,-.55,.55)*dirSign+clamp(S.lat/160,-.25,.25);
   ctx.save();ctx.translate(x,y);ctx.scale(dirSign*s,s);ctx.rotate(faceAng*.55);
   /* shadow */
   ctx.fillStyle="rgba(0,0,0,.3)";
