@@ -66,7 +66,9 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;min
   100%{opacity:0;transform:translate(-50%,-50%) scale(calc(1.25*var(--fp,1)))}
 }
 .hud{position:absolute;pointer-events:none;z-index:5}
-.hudRow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hudRow{display:flex;gap:8px;flex-wrap:nowrap;align-items:center}
+.hudRow .pill{white-space:nowrap;flex:none}
+#sensorTxt{max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #posturePill{font-size:12px;padding:6px 11px;font-variant-numeric:tabular-nums}
 body[data-scene="address"] #posturePill{font-size:11px;padding:5px 9px;opacity:.92;backdrop-filter:none}
 /* first-use raise/lower angle learning */
@@ -220,7 +222,8 @@ body[data-scene="address"] #sensorPill{font-size:11.5px;padding:5px 10px;opacity
 body[data-scene="address"] .hudBR{display:block;left:10px;right:auto;bottom:10px;text-align:left;max-width:70%;
   background:rgba(8,14,9,.55);border:1px solid rgba(255,255,255,.12);
   border-radius:999px;padding:6px 12px}
-body[data-scene="address"] .phaseBig{font-size:14px;text-shadow:none}
+body[data-scene="address"] .phaseBig{font-size:14px;text-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body[data-handed="L"][data-scene="address"] .hudBR{left:auto;right:10px;text-align:right;max-width:62%}
 body[data-scene="address"] .phaseSub{display:none}
 /* sensor alert */
 .sensorAlert{position:absolute;top:56px;left:12px;right:12px;z-index:20;background:rgba(38,28,8,.94);
@@ -251,7 +254,8 @@ body[data-scene="address"] .phaseSub{display:none}
 .actionBtns .btn{min-width:0;padding:10px 6px;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body[data-scene="address"] #settingsBtn{display:none}
 body[data-scene="address"] .actionBtns{grid-template-columns:1fr 1.4fr}
-body[data-swinging="1"] .actionBtns,body[data-swinging="1"] .tabBar,
+/* mode tabs + action buttons stay tappable even mid-swing: they are
+   the escape hatch if a phantom swing ever locks the state machine */
 body[data-swinging="1"] .topbar,body[data-swinging="1"] .quickBar,
 body[data-swinging="1"] .bagDock,body[data-swinging="1"] .clubPicker{pointer-events:none;opacity:.55}
 .diagLine{display:block;width:100%;text-align:left;margin-top:8px;padding:2px 0;min-height:28px;
@@ -518,7 +522,7 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
 .diagCell .k{font-size:11.5px;color:var(--mut);letter-spacing:.06em}
 .diagCell .v{font-size:15.5px;font-weight:900;margin-top:3px;font-variant-numeric:tabular-nums;word-break:break-word}
 .diagCell .v.ok{color:var(--good)} .diagCell .v.warn{color:var(--acc2)} .diagCell .v.bad{color:var(--bad)}
-.toast{position:fixed;left:50%;top:calc(60px + env(safe-area-inset-top,0px));
+.toast{position:fixed;left:50%;top:calc(138px + env(safe-area-inset-top,0px));
   transform:translate(-50%,-16px);background:rgba(10,18,11,.94);border:1px solid rgba(201,241,111,.4);color:var(--ink);
   padding:13px 20px;border-radius:999px;font-size:15px;font-weight:800;opacity:0;pointer-events:none;transition:.3s;z-index:100;
   max-width:92vw;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.5)}
@@ -1612,13 +1616,12 @@ function updateContextPill(){
   updateBagDock();
 }
 function setMode(m){
+  /* mode tabs always work, even from a stuck swing/result state */
   var prev=S.mode;
   if(prev&&prev!==m)S.clubByMode[prev]=S.club;
-  S.mode=m;S.demoAnim=null;S.awaitingNext=false;S.resultPending=false;S.postureLatch=null;S.shotSnapshot=null;
-  if(typeof hideImpactOverlay==="function")hideImpactOverlay();
-  if(["replay","backswing","top","downswing","follow","finish"].indexOf(S.phase)>=0){
-    S.phase="ready";S.swingStart=0;S.impacted=false;}
-  $("resultCard").classList.remove("show");hideSensorAlert();
+  resetFlowState();
+  S.mode=m;S.postureLatch=null;S.shotSnapshot=null;
+  hideSensorAlert();
   document.querySelectorAll(".modes button").forEach(function(b){b.classList.toggle("on",b.dataset.mode===m);});
   $("swingPanel").classList.toggle("hidden",m!=="swing");
   $("puttPanel").classList.toggle("hidden",m!=="putt");
@@ -1922,6 +1925,12 @@ function postureClassify(tilt){
   return tilt>=th.up?"up":tilt<=th.down?"down":"mid";
 }
 function setTilt(tilt,source){
+  var nowT=performance.now();
+  if(S.tilt!=null&&S.tiltT&&nowT>S.tiltT){
+    var tv=(tilt-S.tilt)/((nowT-S.tiltT)/1000);
+    S.tiltVel=(S.tiltVel||0)*.55+clamp(tv,-220,220)*.45;
+  }
+  S.tiltT=nowT;
   S.tilt=tilt;
   S.tiltSmooth=S.tiltSmooth==null?tilt:S.tiltSmooth*.5+tilt*.5;
   S.nzSmooth=Math.cos(S.tiltSmooth*Math.PI/180); /* legacy diag value */
@@ -2148,6 +2157,24 @@ function flowLocked(){
   return swingActive()||S.resultPending||S.awaitingNext||
     !!S.impactOverlay||$("resultCard").classList.contains("show");
 }
+/* Hard reset of the swing state machine — the escape hatch behind
+   重新校正 and the mode tabs. Whatever phantom phase/result/overlay
+   is stuck, this returns to a clean ready state. Course progress,
+   history and preferences are preserved. */
+function resetFlowState(){
+  if(S.impactTimer){clearTimeout(S.impactTimer);S.impactTimer=0;}
+  hideImpactOverlay();closeClubPicker();closeHolePicker();closeHolePreview();
+  S.phase="address";S.swingStart=0;S.topTime=0;S.impactTime=0;S.topPos=0;
+  S.impacted=false;S.resultPending=false;S.awaitingNext=false;
+  S.ballAnim=null;S.hitStop=null;S.shake=null;S.demoAnim=null;S.replayAnim=null;
+  S.samples=[];S.pathTrail=[];S.trail=[];
+  S.pos=0;S.vel=0;S.hinge=0;S.hingeImu=0;S.lat=0;S.face=0;
+  S.armAt=0;S.transitUntil=0;S.calibrating=false;S.calibrated=false;
+  S.flightAnim=null;S.flightDone=false;
+  $("resultCard").classList.remove("show");
+  setAddr("idle");
+  updateActionUI._sig="";updateActionUI();
+}
 function nextLabel(){
   return S.mode==="putt"?"下一推":S.mode==="course"?"下一桿":"下一球";
 }
@@ -2181,6 +2208,9 @@ function tickPosture(now){
   if(flowLocked()||S.phase==="replay"){S.lowerSince=0;S.raiseSince=0;return;}
   if(S.phase!=="ready"&&S.phase!=="address")return;
   if(S.tiltSmooth==null)return;
+  if(S.manualSceneUntil&&now<S.manualSceneUntil&&S.scene===S.manualScene){
+    S.lowerSince=0;S.raiseSince=0;return;
+  }
   if(S.scene==="address"){
     S.lowerSince=0;
     if(S.postureCls==="up"){
@@ -2218,15 +2248,23 @@ function setScene(scene){
   syncPuttReadBar();
   updateActionUI();updateDiag();
 }
-function enterAddress(auto){
-  /* From the result this is the next ball/putt/shot: panorama first. */
-  if(S.awaitingNext&&!S.resultPending){nextBall(auto);return;}
-  if(flowLocked())return;
+function enterAddress(auto,force){
+  /* From the result this is the next ball/putt/shot: panorama first.
+     Manual 重新校正 passes force and always lands here. */
+  if(!force&&S.awaitingNext&&!S.resultPending){nextBall(auto);return;}
+  if(!force&&flowLocked())return;
+  if(force){
+    resetFlowState();
+    /* manual Address request holds the scene briefly so posture
+       does not bounce straight back to panorama before the user
+       has lowered the phone — that bounce reads as "no reaction" */
+    S.manualScene="address";S.manualSceneUntil=performance.now()+2600;
+  }
   closeDrawer();closeClubPicker();
   S.postureSince=0;S.raiseSince=0;S.lowerSince=0;S.puttHoldShown=false;
   setScene("address");
   setPhase("Address 打擊位置","保持靜止，校正完成才"+(isPuttContext()?"推桿":"揮桿"));
-  startCalibration();
+  startCalibration(force);
 }
 function hideImpactOverlay(){
   S.impactOverlay=null;
@@ -2257,13 +2295,15 @@ function updateActionUI(){
   updateActionUI._sig=sig;
   $("sceneBtn").textContent=pano?"↓ Address 校正":"↑ 看全景";
   $("sceneBtn").className=pano?"btn":"btn ghost";
-  $("calibBtn").classList.toggle("hidden",pano||resultShown||S.resultPending);
-  $("sceneBtn").classList.toggle("hidden",resultShown||S.resultPending);
-  $("calibBtn").disabled=!!S.resultPending;
+  /* calibBtn is the always-available escape: visible in Address,
+     result and flight states (panorama has the scene button) */
+  $("calibBtn").classList.remove("hidden"); /* always an escape route */
+  $("sceneBtn").classList.remove("hidden");
+  $("calibBtn").disabled=false;
   if(S.resultPending){
     $("addrTitle").textContent=isPuttContext()?"觸球":"First Impact";
     $("addrDesc").textContent=isPuttContext()?"自動看滾動路徑與停球結果…":"自動看飛行、落點與距離…";
-    $("calibBtn").textContent=isPuttContext()?"滾動中…":"飛行中…";
+    $("calibBtn").textContent="重新校正";
   }else if(resultShown){
     $("addrTitle").textContent="結果";
     $("addrDesc").textContent="看完按「"+nextLabel()+"」：舉起手機看全景，放下手機準備打擊。";
@@ -2287,7 +2327,7 @@ function updateActionUI(){
     }
     $("calibBtn").textContent="放下 · Address 校正";
   }else if(S.calibrating){
-    $("calibBtn").textContent=S.sensorOn?"校正中…":"等待感測器";
+    $("calibBtn").textContent=S.sensorOn?"重新校正":"等待感測器";
   }else if(S.calibrated){
     $("addrTitle").textContent=isPuttContext()?"已校正，可以推桿":"已校正，可以揮桿";
     $("addrDesc").textContent="校正完成，虛擬球位已固定。舉起手機可回全景（需重新校正）。";
@@ -2318,6 +2358,7 @@ function setAddr(state,pct){
   if(sig===setAddr._sig)return;
   setAddr._sig=sig;
   S.addrState=state;
+  if(typeof refreshSensorPill==="function")refreshSensorPill();
   var arc=$("ringArc"),txt=$("ringTxt");
   var p=state==="done"?100:(pct||0);
   S.calibPct=p;
@@ -2327,7 +2368,7 @@ function setAddr(state,pct){
   if(state==="done"){
     $("addrTitle").textContent="已校正，可以揮桿";
     $("addrDesc").textContent="陀螺儀零偏／漂移校正完成，重力與握持方向已歸零，虛擬球位已固定在桿面正前方目標線上。";
-    $("calibBtn").textContent="重新 Address 校正";
+    $("calibBtn").textContent="重新校正";
   }else if(state==="calibrating"){
     $("addrTitle").textContent="校正中，請靜止";
     $("addrDesc").textContent="保持靜止，正在校正漂移與球位。";
@@ -2341,10 +2382,15 @@ function setAddr(state,pct){
   }
   if(typeof updateActionUI==="function")updateActionUI();
 }
-function startCalibration(){
-  /* Recalibration only from setup, explicit Address return, or the
-     next-ball button (which clears the lock first). */
-  if(flowLocked())return;
+function startCalibration(force){
+  /* Calibration only ever runs in the Address scene: lowering cuts
+     to Address first, then stillness calibrates there. Any caller
+     that asks from the panorama goes through enterAddress. */
+  if(S.scene!=="address"){enterAddress(false,force);return;}
+  if(force)resetFlowState();
+  /* Auto recalibration only from setup / explicit Address return;
+     manual 重新校正 (force) works from any state. */
+  if(!force&&flowLocked())return;
   if(S.calibrating&&S.sensorOn)return;
   closeDrawer();
   if(S.scene!=="address")setScene("address");
@@ -2375,6 +2421,10 @@ function startCalibration(){
 }
 function tickCalibration(now){
   if(!S.calibrating)return;
+  if(S.scene!=="address"){
+    /* defensive state consistency: never calibrate in the panorama */
+    S.calibrating=false;S.calibPct=0;setAddr("idle");return;
+  }
   var elapsed=(now-S.calibStart)/1000;
   if(!S.sensorOn){
     if(elapsed>1.4&&!S.diag.alert&&performance.now()>(S.alertSnooze||0)&&S.inputMode!=="wait"&&
@@ -2383,7 +2433,7 @@ function tickCalibration(now){
     return;
   }
   var arr=S.calibSamples;
-  var still=(S.rawGyroMag||0)<42&&(S.orientVel||0)<90;
+  var still=(S.rawGyroMag||0)<30&&(S.orientVel||0)<70;
   if(still){if(!S.calibStillSince)S.calibStillSince=now;}
   else S.calibStillSince=0;
   var stillMs=still&&S.calibStillSince?now-S.calibStillSince:0;
@@ -2427,6 +2477,7 @@ function finishCalibration(bias,preserve){
     S.pos=0;S.hinge=0;S.hingeImu=0;S.face=0;S.vel=0;S.lat=0;S.trail=[];
   }
   S.phase="ready";S.samples=[];S.impacted=false;S.ballAnim=null;
+  S.armAt=S.sensorOn?performance.now()+400:0;
   S.orientRef={a:orient.a,b:orient.b,g:orient.g};
   S.orientDelta={a:0,b:0,g:0};
   setAddr("done");
@@ -2471,6 +2522,29 @@ function feedSample(posVel,hingeVel,latVel,dt,source,faceVel){
   var resting=(S.phase==="ready"||S.phase==="address");
   var pv=source==="sensor"?posVel*clubFeel().gain:posVel;
   var eff=Math.abs(pv)<(resting?7:2)?0:pv;
+  /* Posture-transition gate: raising/lowering the phone is a large
+     rotation that must never be read as a swing. While at rest in
+     the transition band (mid), or raised while still showing
+     Address, sensor rotation does not integrate into clubhead
+     position at all — the scene switch (tickPosture) owns that
+     motion, and calibration re-anchors the ball afterwards.
+     Once a real backswing has started (phase leaves ready/address
+     while lowered), the gate is off for the whole swing. */
+  if(source==="sensor"&&resting&&S.postureCls&&
+     (S.postureCls==="mid"||(S.scene==="address"&&S.postureCls==="up"))){
+    S.vel=0;return;
+  }
+  /* Fast pitch change at rest = raising/lowering the phone, even
+     before the tilt crosses a threshold band. Freeze integration
+     through the transition, then re-anchor the virtual ball to
+     the settled pose so no phantom backswing/impact can follow. */
+  if(source==="sensor"&&resting){
+    if(Math.abs(S.tiltVel||0)>45)S.transitUntil=now+280;
+    if(S.transitUntil&&now<S.transitUntil){S.vel=0;return;}
+    if(S.transitUntil&&now>=S.transitUntil){
+      S.transitUntil=0;S.pos=0;S.lat=0;prevPos=0;
+    }
+  }
   S.vel=eff;
   if(resting&&eff===0){S.face*=.9;S.hingeImu*=.88;} /* settle, no drift */
   S.pos=clamp(S.pos+eff*dt,-135,125);
@@ -2496,6 +2570,7 @@ function feedSample(posVel,hingeVel,latVel,dt,source,faceVel){
      dirFlip, mirror the accumulated position so the clubhead jumps to the
      correct side, save, and let the same motion continue as the backswing. */
   if(source==="sensor"&&S.dirCheckPending&&S.calibrated&&S.scene==="address"&&
+     Math.abs(S.tiltVel||0)<35&&
      (S.phase==="ready"||S.phase==="address")){
     var chkThresh=putt?3:6; /* below the backswing-start threshold */
     if(S.pos<=-chkThresh){
@@ -2517,6 +2592,7 @@ function feedSample(posVel,hingeVel,latVel,dt,source,faceVel){
      a forward press / waggle. */
   if(source==="sensor"&&S.calibrated&&S.scene==="address"&&
      (S.phase==="ready"||S.phase==="address")&&
+     now>(S.dirRecoveryBlockUntil||0)&&Math.abs(S.tiltVel||0)<25&&
      S.pos>=(putt?9:18)&&eff>0){
     S.dirFlip*=-1;S.pos=-S.pos;prevPos=-prevPos;eff=-eff;S.vel=eff;S.face=-S.face;
     S.dirCheckPending=false;S.dirVerifiedKey=dirKey();persistPrefs();updateDirUI();
@@ -2526,10 +2602,14 @@ function feedSample(posVel,hingeVel,latVel,dt,source,faceVel){
   }
   /* Swinging while still in the panorama never scores (by design);
      say so instead of silently swallowing the swing. */
+  /* Only warn when clearly raised and swinging in the panorama;
+     lowering the phone toward Address is not a swing and must
+     never produce this toast (state/text consistency). */
   if(source==="sensor"&&S.scene==="panorama"&&!S.calibrated&&
+     S.postureCls==="up"&&Math.abs(S.tiltVel||0)<20&&
      S.pos<-14&&eff<-70&&now-(S.panoSwingHintAt||0)>4000){
     S.panoSwingHintAt=now;S.diagNote="全景中揮桿未計桿";
-    toast("還在全景：放下手機靜止 1.5 秒校正後再揮桿");
+    toast("還在全景：放下手機進打擊位置，靜止校正後再揮桿");
   }
   var backThresh=putt?-3.5:-8;
   var resultShown=$("resultCard").classList.contains("show");
@@ -2537,7 +2617,18 @@ function feedSample(posVel,hingeVel,latVel,dt,source,faceVel){
   /* Clubhead always moves with the phone; scoring starts only in
      Address after calibration completes — never from the panorama,
      never mid-calibration (unified posture rule, all modes). */
+  /* post-calibration settle: brief arm delay so the tail of the
+     lowering motion cannot start a phantom backswing; re-anchor
+     to the settled pose when it expires quietly */
+  if(S.armAt&&now>=S.armAt){
+    if((S.phase==="ready"||S.phase==="address")&&Math.abs(eff)<70){
+      S.pos=0;S.lat=0;
+    }
+    S.armAt=0;
+  }
   var canScore=!S.awaitingNext&&!resultShown&&now>=(S.impactCooldownUntil||0)&&
+    now>=(S.armAt||0)&&
+    (source!=="sensor"||active||Math.abs(S.tiltVel||0)<50)&&
     S.calibrated&&(S.scene==="address"||active);
   if(!canScore&&S.scene==="address"&&!S.calibrated&&!S.calibrating&&
      (S.phase==="ready"||S.phase==="address")&&S.pos<backThresh&&source==="sensor")
@@ -2583,14 +2674,19 @@ function feedSample(posVel,hingeVel,latVel,dt,source,faceVel){
     S.phase="downswing";S.topTime=S.topTime||now-100;
   }
   if(S.phase==="downswing")S.downPeak=Math.max(S.downPeak||0,eff);
-  if(S.phase==="downswing"&&prevPos<0&&S.pos>=0&&!S.impacted){
+  /* Crossing check also catches a swing whose top->downswing switch
+     landed after the clubhead already passed the ball (fast sample
+     jump / top pause): pos>=0 with a real backswing behind it is
+     still contact, never a silent whiff. */
+  if((S.phase==="downswing"||S.phase==="top")&&S.pos>=0&&!S.impacted&&
+     (prevPos<0||S.topPos<-8)){
     /* Impact needs real through-speed at the ball, not just crossing
        the position: a slow rehearsal swing, a checked/aborted swing,
        walking the club back through address or waving in the finish
        must never count as a shot. A normal swing (even a short wedge
        or a gentle putt) crosses far above these floors; the peak
        allowance covers one jittery sample at contact. */
-    var minSpeed=putt?14:(club().type==="wedge"?80:100);
+    var minSpeed=putt?10:(club().type==="wedge"?70:85);
     var realHit=eff>=minSpeed||((S.downPeak||0)>=minSpeed*1.6&&eff>=minSpeed*.55);
     if(realHit){
       S.impacted=true;S.impactTime=now;S.phase="follow";
@@ -2598,7 +2694,11 @@ function feedSample(posVel,hingeVel,latVel,dt,source,faceVel){
       S.diagNote="Impact 觸發 "+Math.round(eff)+"°/s";
       onImpact();
     }else{
-      /* rehearsal / aborted: not a shot, back to ready, no result */
+      /* rehearsal / aborted: not a shot, back to ready, no result.
+         Block direction auto-recovery while the slow follow-through
+         continues past the ball, or it reads as a reversed takeaway
+         and flips the mapping mid-rehearsal. */
+      S.dirRecoveryBlockUntil=now+3000;
       S.phase="ready";S.samples=[];S.swingStart=0;S.downPeak=0;
       S.diagNote="未觸發：通過速度 "+Math.round(eff)+"°/s 太低";
       setPhase("慢揮排練，未計桿",
@@ -2722,19 +2822,28 @@ function onImpact(){
   if(!putt)quality=clamp(quality*.85+(S.hinge>=35&&S.hinge<=115?.15:.02),0,1);
   var fx=impactFxParams(quality,power,putt);
   impactFeedback(power,quality);
-  /* Hit-stop: brief freeze at contact so the strike registers.
-     Solid = short crisp stop; mishit = longer, heavier drag.
-     Sensor integration keeps running; rendering resumes at the true
-     clubhead position, so follow-through stays in sync. */
+  /* Hit-stop: freeze AT the contact pose (pos=0, face edge exactly on
+     the ball's near edge), never at the overshoot position the sensor
+     sample landed on — freezing past the ball reads as a whiff /
+     club-through-ball. Solid = short crisp stop; mishit = longer.
+     Sensor integration keeps running underneath; after the ball has
+     separated, rendering catches up to the true follow-through. */
   var hitStopMs=fx.hitStopMs;
-  S.hitStop={until:performance.now()+hitStopMs,pos:S.pos,hinge:S.hinge,
+  var impactNow=performance.now();
+  S.hitStop={until:impactNow+hitStopMs,pos:0,hinge:S.hinge,
     lat:S.lat,face:S.face};
-  S.shake={t0:performance.now(),amp:fx.shake};
+  S.shake={t0:impactNow,amp:fx.shake};
   setPhase(putt?"觸球":"擊球瞬間（推定）","送桿繼續往目標方向");
-  /* Ball departure is phased in drawCleanAddress: contact compression
-     first, then separation along the inferred launch direction. The
-     ball never moves before the face reaches it. */
-  S.ballAnim={t0:performance.now(),putt:putt,est:est,hitStop:hitStopMs,
+  /* Contact sequence (drawCleanAddress + drawStage share it):
+     1) compression while the head is frozen on the ball,
+     2) ball separates while the head still holds (sepHold),
+     3) head releases and catches up behind the departing ball.
+     The ball never moves before the face reaches it, and the face
+     never passes through it. */
+  var sepHoldMs=putt?50:70;
+  S.ballAnim={t0:impactNow,putt:putt,est:est,hitStop:hitStopMs,
+    compMs:hitStopMs,sepHoldMs:sepHoldMs,
+    headReleaseAt:impactNow+hitStopMs+sepHoldMs,catchMs:120,
     quality:quality,fx:fx,
     power:clamp(velEq/(putt?260:950),.15,1.15),
     dir:clamp(est.startDir/10,-1,1),attack:est.attack,
@@ -5141,7 +5250,8 @@ function drawGreen(){
     ctx.ellipse(w/2+(p.dir==="ltr"?c2*9:p.dir==="rtl"?-c2*9:0),h*.45,c2*w*.13,c2*h*.11,.2,0,7);
     ctx.stroke();
   }
-  var ballX=w/2,ballY=h-122,holeX=w/2,holeY=128;
+  /* hole sits below the HUD pills so the flag/aim label stay visible */
+  var ballX=w/2,ballY=h-122,holeX=w/2,holeY=Math.max(158,h*.29);
   var pxPerM=(ballY-holeY)/Math.max(p.dist,1);
   var pxPerCm=pxPerM/100;
   /* slope arrows */
@@ -5388,17 +5498,41 @@ function drawStage(now){
     drawLiveClubPreview(ctx,w,h);
   }
   else{
-    var frozen=S.hitStop&&now<S.hitStop.until;
     if(S.shake&&now-S.shake.t0<280){
       var shAge=(now-S.shake.t0)/280;
       var shAmp=S.shake.amp*(1-shAge);
       ctx.translate(w/2,h/2);ctx.scale(1.025,1.025);ctx.translate(-w/2,-h/2);
       ctx.translate(Math.sin(now*.11)*shAmp,Math.cos(now*.13)*shAmp*.7);
     }
-    if(frozen){
+    /* Contact hold: render the head frozen on the ball (pos=0) through
+       compression + initial separation, then ease it up to the live
+       follow-through position behind the departing ball. Without this
+       the head teleports past the ball in one sensor sample and the
+       ball flies out on its own — the classic "never touched it" look.
+       Live sensor state (S.pos) is never altered, only the render. */
+    var ba=S.ballAnim,holdUntil=ba&&ba.headReleaseAt?ba.headReleaseAt:0;
+    var catchMs=ba&&ba.catchMs?ba.catchMs:0;
+    /* putt follow-through render cap: the ball rolls away slowly, so
+       an uncapped catch-up would ride glued to it like a push; cap
+       the rendered head just past contact and let the cap grow as
+       the ball separates (live sensor state untouched) */
+    var puttCapUntil=ba&&ba.putt?ba.t0+1400:0;
+    if(ba&&S.hitStop&&(now<holdUntil+catchMs||now<puttCapUntil)){
       var sv={pos:S.pos,hinge:S.hinge,lat:S.lat,face:S.face,vel:S.vel};
-      S.pos=S.hitStop.pos;S.hinge=S.hitStop.hinge;S.lat=S.hitStop.lat;
-      S.face=S.hitStop.face;S.vel=0;
+      if(now<holdUntil){
+        S.pos=0;S.hinge=S.hitStop.hinge;S.lat=S.hitStop.lat;
+        S.face=S.hitStop.face;S.vel=0;
+      }else{
+        var ck=clamp((now-holdUntil)/catchMs,0,1);
+        var ease=ck<.5?2*ck*ck:1-Math.pow(-2*ck+2,2)/2;
+        var targetPos=sv.pos;
+        if(ba.putt&&targetPos>0)
+          targetPos=Math.min(targetPos,7+Math.max(0,now-holdUntil)/1000*5);
+        S.pos=targetPos>0?targetPos*ease:targetPos;
+        S.hinge=S.hitStop.hinge+(sv.hinge-S.hitStop.hinge)*ease;
+        S.lat=S.hitStop.lat+(sv.lat-S.hitStop.lat)*ease;
+        S.face=S.hitStop.face+(sv.face-S.hitStop.face)*ease;
+      }
       drawCleanAddress(ctx,w,h,now);
       S.pos=sv.pos;S.hinge=sv.hinge;S.lat=sv.lat;S.face=sv.face;S.vel=sv.vel;
     }else drawCleanAddress(ctx,w,h,now);
@@ -5411,7 +5545,8 @@ function drawStage(now){
 function drawLiveClubPreview(ctx,w,h){
   var dirSign=S.handed==="R"?1:-1,tgt=-dirSign,cx=w/2;
   var br=clamp(Math.min(w,h)*.03,13,20);
-  var ballX=cx+tgt*48,groundY=h*.845;
+  /* mat sits above the quick-setting chips so ball + face stay visible */
+  var ballX=cx+tgt*48,groundY=h*.762;
   /* Driver auto-tees high (half a ball above the crown), woods low,
      irons sit on the mat — the peg and raised ball say it instantly */
   var teeHgt=teeHeight(),teePx=teeHgt*br*.95,ballY=groundY-teePx;
@@ -5421,6 +5556,12 @@ function drawLiveClubPreview(ctx,w,h){
   var R=Math.min(w*.15,140);
   var headX=stanceHeadX(S.pos,contactX,R,dirSign);
   var headY=ballY+Math.sin(Math.min(Math.abs(S.pos),100)*Math.PI/180)*h*.03;
+  /* same no-through-ball rule on the panorama mat before impact */
+  if(!S.impacted){
+    var nearE=ballX-tgt*(teeHgt>0?br*(1+teeHgt*.07):br);
+    var faceE=headX+tgt*faceGap;
+    if((faceE-nearE)*tgt>0)headX-=(faceE-nearE);
+  }
   /* faint target line from the ball toward the target side */
   ctx.strokeStyle="rgba(255,255,255,.3)";ctx.setLineDash([2,7]);ctx.lineWidth=2;
   ctx.beginPath();ctx.moveTo(ballX+tgt*(br+4),ballY);
@@ -5799,12 +5940,12 @@ function drawRangePanorama(ctx,w,h,now){
   drawRangeScene(ctx,w,h,h*.3,S.target,{targetLabel:true});
   var pal=DAYTIME[S.dayTime]||DAYTIME.morning;
   /* tee deck across the foreground; ball + live clubhead sit on the mat */
-  var deckY=h*.775;
+  var deckY=h*.705;
   var dg=ctx.createLinearGradient(0,deckY,0,h);
   dg.addColorStop(0,pal.deck[0]);dg.addColorStop(1,pal.deck[1]);
   ctx.fillStyle=dg;ctx.fillRect(0,deckY,w,h-deckY);
   ctx.fillStyle="rgba(201,241,111,.5)";ctx.fillRect(0,deckY,w,2);
-  var matW=Math.min(w*.52,380),matX=w/2-matW/2,matY=h*.8;
+  var matW=Math.min(w*.52,380),matX=w/2-matW/2,matY=h*.73;
   var mg=ctx.createLinearGradient(0,matY,0,h);
   mg.addColorStop(0,pal.mat[0]);mg.addColorStop(1,pal.mat[1]);
   ctx.fillStyle=mg;ctx.beginPath();ctx.roundRect(matX,matY,matW,h-matY+14,14);ctx.fill();
@@ -5821,7 +5962,7 @@ function drawRangePanorama(ctx,w,h,now){
   }
   ctx.strokeStyle="rgba(255,255,255,.4)";ctx.setLineDash([4,7]);ctx.lineWidth=2;
   ctx.beginPath();ctx.moveTo(w/2,matY+6);ctx.lineTo(w/2,h-4);ctx.stroke();ctx.setLineDash([]);
-  var trayX=Math.min(w-64,matX+matW+16),trayY=h*.86;
+  var trayX=Math.min(w-64,matX+matW+16),trayY=h*.79;
   if(w>=620&&trayX>matX+matW+8){
     ctx.fillStyle="rgba(10,22,13,.72)";ctx.beginPath();
     ctx.roundRect(trayX,trayY,52,26,8);ctx.fill();
@@ -5858,7 +5999,9 @@ function drawCleanAddress(ctx,w,h,now){
   var ballPosOff=(club().ballPos+S.ballPosAdj)*12;
   var ballX=cx+tgt*w*.06+tgt*ballPosOff*.4;
   var ballY=h*.5;
-  var br=clamp(Math.min(w,h)*.062,26,38);
+  /* ball sized against the clubhead, never giant: putter face length
+     reads ~2.2x ball diameter, iron ~1.8x, driver crown wider */
+  var br=clamp(Math.min(w,h)*.055,22,30);
   /* static ground is cached; per frame only ball/club/ring are drawn */
   var gkey="addr|"+Math.round(w/4)+"x"+Math.round(h/4)+"|"+dprKey()+"|"+S.mode+"|"+ground+"|"+(sc?sc.id:"")+"|"+
     (S.mode==="course"?S.course.lie:"")+"|"+S.handed+"|"+
@@ -5950,19 +6093,60 @@ function drawCleanAddress(ctx,w,h,now){
     var a=Math.sin(Math.min(Math.abs(pd),100)*Math.PI/180);
     return ballY+a*h*(pd<0?.085:.05);
   }
-  var headX=stanceHeadX(S.pos,contactX,R,dirSign);
-  var headY=arcY(S.pos);
-  /* resistance: after contact the head visibly lags the sensor
-     position, more after a mishit, then catches up in follow-through */
-  if(S.ballAnim&&S.ballAnim.fx){
-    var fxAge=now-S.ballAnim.t0;
-    if(fxAge<420)headX-=tgt*S.ballAnim.fx.dragPx*Math.exp(-fxAge/150);
+  /* rendered travel is capped so the head always stays fully on
+     screen: putt backstroke/follow are short, full swing top and
+     finish stay inside the frame even if pos overshoots */
+  var renderPos=putt?clamp(S.pos,-16,12):clamp(S.pos,-70,55);
+  var headX=stanceHeadX(renderPos,contactX,R,dirSign);
+  /* lateral path deviation shifts the head across the ball (toe/heel
+     contact stays visible, capped so the face always overlaps ball) */
+  var headY=arcY(renderPos)+clamp(S.lat*.5,-14,14);
+  /* resistance: after the head releases from contact it visibly lags
+     the sensor position, more after a mishit, then catches up.
+     Never during compression — lagging then would pull the face off
+     the ball it is supposed to be squashing. */
+  if(S.ballAnim&&S.ballAnim.fx&&S.ballAnim.headReleaseAt){
+    var fxAge=now-S.ballAnim.headReleaseAt;
+    if(fxAge>=0&&fxAge<420)
+      headX-=tgt*S.ballAnim.fx.dragPx*Math.exp(-fxAge/150);
   }
   var headScale=clamp(1.3-Math.abs(Math.sin(posRad))*.22,1,1.35)*
     (w<520?.92:1.05)*typeScale;
+  /* No-through-ball guard, every frame, every mode, both hands:
+     the face edge may touch the ball's near edge but never cross it
+     toward the target. Covers the fast downswing sample jump, slow
+     rehearsal crossings, forward press at Address, putt follow-
+     through chasing a slow-rolling ball, and replay. After impact
+     the near edge follows the departing ball, so the head trails
+     behind it exactly like a real follow-through. */
+  var nearEdge=null,baG=S.ballAnim;
+  if(baG){
+    var baAge=now-baG.t0;
+    var cMs=baG.compMs!=null?baG.compMs:((baG.putt?95:115)+(baG.hitStop||0));
+    var fMs=baG.putt?1250:620;
+    if(baAge<cMs)nearEdge=ballX-tgt*br;
+    else if(baAge<cMs+fMs){
+      var fuG=clamp((baAge-cMs)/fMs,0,1);
+      var feG=1-Math.pow(1-fuG,baG.putt?1.7:2.6);
+      var reachG=baG.putt?clamp(baG.power,.25,1.05):1;
+      var travG=(tgt<0?ballX-24:w-24-ballX)*reachG;
+      var bxG=ballX+tgt*feG*travG;
+      var brrG=Math.max(3,br*(1-feG*(baG.putt?.5:.84)));
+      nearEdge=bxG-tgt*brrG;
+    }
+  }else if(["ready","address","backswing","top","downswing","replay"]
+      .indexOf(S.phase)>=0){
+    nearEdge=ballX-tgt*(teeHeight()>0?br*(1+teeHeight()*.07):br);
+  }
+  if(nearEdge!=null){
+    var faceOff=clubHeadDims(cType).w/2*headScale*club().size;
+    var faceEdge=headX+tgt*faceOff;
+    if((faceEdge-nearEdge)*tgt>0)headX-=(faceEdge-nearEdge);
+  }
   function headPosFor(pd,latOff){
-    return {x:stanceHeadX(pd,contactX,R,dirSign),
-      y:arcY(pd)+(latOff||0)*.55};
+    var cp=putt?clamp(pd,-16,12):clamp(pd,-70,55);
+    return {x:stanceHeadX(cp,contactX,R,dirSign),
+      y:arcY(cp)+(latOff||0)*.55};
   }
   /* faint swing arc only — no guide dots, no labels in Address */
   ctx.strokeStyle="rgba(255,255,255,.2)";ctx.setLineDash([2,9]);
@@ -6011,8 +6195,11 @@ function drawCleanAddress(ctx,w,h,now){
   var ba=S.ballAnim;
   if(ba){
     var baMs=now-ba.t0;
-    var compMs=(ba.putt?95:115)+(ba.hitStop||0);
-    var flyMs=ba.putt?1450:820;
+    /* compression lasts exactly the contact freeze; separation starts
+       the moment the freeze ends, while the head still holds, so the
+       ball visibly leaves the face instead of flying out late */
+    var compMs=ba.compMs!=null?ba.compMs:((ba.putt?95:115)+(ba.hitStop||0));
+    var flyMs=ba.putt?1250:620;
     /* end state persists (ball gone downrange / putt ball at rest,
        divot visible) until the next calibration clears ballAnim */
     if(baMs<compMs){
@@ -6179,7 +6366,7 @@ function impactFxParams(quality,power,putt){
   return {
     solid:solid,
     /* resistance feel: solid = short crisp stop, mishit = heavy drag */
-    hitStopMs:putt?(solid?24:68):(solid?46:132),
+    hitStopMs:putt?(solid?65:100):(solid?78:135),
     shake:putt?(solid?.9:2.2):(solid?2.6+1.6*p:4.6+1.8*p),
     flashScale:(putt?.5:.72+.6*p)*(.5+.5*q),
     flashOpacity:(.45+.55*q),
@@ -6784,7 +6971,13 @@ function stepReplay(now){
      clubhead actually reaches the ball, same phasing as the live shot */
   if(prevPos<0&&S.pos>=0&&!S.ballAnim&&S.lastImpact){
     var est=S.lastImpact;
+    /* same contact sequence as the live shot: freeze on the ball,
+       compress, separate, then the head catches up behind it */
+    var rHit=est.putt?65:78,rSep=est.putt?50:70;
+    S.hitStop={until:now+rHit,pos:0,hinge:S.hinge,lat:S.lat,face:S.face};
     S.ballAnim={t0:now,putt:est.putt,est:est,power:.85,
+      compMs:rHit,sepHoldMs:rSep,headReleaseAt:now+rHit+rSep,catchMs:120,
+      fx:impactFxParams(.85,.85,est.putt),quality:.85,
       dir:clamp(est.startDir/10,-1,1),attack:est.attack,
       divot:est.divot,ground:(S.flight&&S.flight.ground)||groundType()};
   }
@@ -6800,16 +6993,22 @@ $("alertRetry").onclick=enableSensor;
 $("alertDrag").onclick=enableDragFallback;
 $("alertClose").onclick=dismissSensorAlert;
 $("calibBtn").onclick=function(){
-  if(S.resultPending||swingActive())return; /* impact/flight in progress */
-  if($("resultCard").classList.contains("show")){nextBall(false);return;}
-  if(S.scene==="panorama"){enterAddress(false);return;}
-  startCalibration();
+  /* 重新校正 always works: from a stuck swing/result it resets the
+     state machine and goes straight to Address calibration */
+  if($("resultCard").classList.contains("show")&&!swingActive()&&!S.resultPending){
+    nextBall(false);return;
+  }
+  enterAddress(false,true);
 };
 $("sceneBtn").onclick=function(){
-  if(S.scene==="panorama")enterAddress(false);
-  else raiseToPanorama(false);
+  if(S.scene==="panorama")enterAddress(false,true);
+  else{
+    if(flowLocked()||S.phase==="replay")resetFlowState();
+    S.manualScene="panorama";S.manualSceneUntil=performance.now()+2600;
+    raiseToPanorama(false);
+  }
 };
-$("recalibBtn").onclick=function(){closeDrawer();enterAddress(false);};
+$("recalibBtn").onclick=function(){closeDrawer();enterAddress(false,true);};
 /* Demo animation is reachable ONLY from these drawer buttons. */
 $("diagDemoBtn").onclick=function(){runDemo(isPuttContext());};
 $("demoPuttBtn").onclick=function(){runDemo(true);};
@@ -7027,6 +7226,16 @@ var lastHud=0;
 function logicTick(now){
   if(now-(S.lastLogic||0)<28)return;
   S.lastLogic=now;
+  /* watchdog: a phantom swing/result can never lock the flow */
+  if(swingActive()&&S.swingStart&&now-S.swingStart>9000&&!S.impacted){
+    resetFlowState();
+    setPhase("待命","這一桿未完成，回到 Address 重新校正");
+    toast("已重置：放下手機靜止重新校正");
+  }
+  if(S.resultPending&&now-(S.resultPendingSince||0)>2600){
+    if(S.awaitingNext)revealResult();
+    else resetFlowState();
+  }
   tickCalibration(now);
   tickPostureLearn(now);
   tickPosture(now);
@@ -7175,12 +7384,17 @@ function drawClubHead(ctx,x,y,scale,dirSign,shaftToY){
   }
   /* face opens with hinge/lag, squares as release unhinges; drawn in
      the RH frame (face toward -x) and mirrored for LH by the scale */
-  var faceAng=clamp((S.hinge-42)/170,-.14,.3)+
-    clamp(S.face/110,-.45,.45)+clamp(S.lat/220,-.16,.16);
+  /* total face rotation is capped so the face always reads square-ish
+     to the ball at contact; an uncapped sum could swing the head
+     sideways and make a centred strike look like a total miss */
+  var faceAng=clamp(clamp((S.hinge-42)/170,-.14,.3)+
+    clamp(S.face/140,-.3,.3)+clamp(S.lat/220,-.16,.16),-.16,.24);
   /* off-centre strike twists the face at contact, then it recovers */
-  if(S.ballAnim&&S.ballAnim.fx&&S.ballAnim.est){
-    var twAge=performance.now()-S.ballAnim.t0;
-    if(twAge<420)faceAng+=clamp(S.ballAnim.est.locX/16,-1,1)*
+  if(S.ballAnim&&S.ballAnim.fx&&S.ballAnim.est&&S.ballAnim.headReleaseAt){
+    /* twist starts only as the head releases, so the frozen contact
+       frame always shows the face flat on the ball */
+    var twAge=performance.now()-S.ballAnim.headReleaseAt;
+    if(twAge>=0&&twAge<420)faceAng+=clamp(S.ballAnim.est.locX/16,-1,1)*
       S.ballAnim.fx.twist*Math.exp(-twAge/170);
   }
   ctx.save();ctx.translate(x,y);ctx.scale(dirSign*s,s);ctx.rotate(faceAng*.55);
@@ -7216,7 +7430,9 @@ function drawClubHead(ctx,x,y,scale,dirSign,shaftToY){
     ctx.beginPath();ctx.moveTo(hw*.55,-hl*.7);
     ctx.quadraticCurveTo(hw*.95,0,hw*.55,hl*.7);ctx.stroke();
     ctx.fillStyle="rgba(255,255,255,.9)";ctx.font="900 13px sans-serif";
-    ctx.textAlign="center";ctx.fillText(c.id,hw*.28,4);
+    ctx.textAlign="center";
+    ctx.save();ctx.translate(hw*.28,4);ctx.scale(dirSign,1);
+    ctx.fillText(c.id,0,0);ctx.restore(); /* un-mirror text for LH */
   }else if(type==="putter"){
     /* mallet/blade from above: long toe-to-heel, face on the left,
        alignment line pointing at the ball */
@@ -7262,7 +7478,9 @@ function drawClubHead(ctx,x,y,scale,dirSign,shaftToY){
       ctx.lineTo(hw*.82,hl*.5);ctx.stroke();
     }
     ctx.fillStyle="#33404d";ctx.font="900 12px sans-serif";
-    ctx.textAlign="center";ctx.fillText(c.id,hw*.3,4);
+    ctx.textAlign="center";
+    ctx.save();ctx.translate(hw*.3,4);ctx.scale(dirSign,1);
+    ctx.fillText(c.id,0,0);ctx.restore(); /* un-mirror text for LH */
   }
   ctx.restore();
 }
