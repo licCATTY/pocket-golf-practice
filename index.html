@@ -1275,7 +1275,7 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
           <div><b>安全提醒：</b>請用腕繩或牢固雙手握持，清空周圍空間與易碎物，先慢速練習，<b>不要真的擊球</b>，也不要在濕滑或人多處揮動。感覺手腕不適請立即停止。</div>
         </div>
         <p class="note">誠實標示：單支手機量到的是握把（手機）的運動；手腕 hinge、release、桿面與方向都是依手機方向與角速度的<b>遊戲推估</b>，不是醫療或解剖學實測，也不能直接量測球速、桿面角度或真實擊球結果。「口袋體感高爾夫遊戲」定位為娛樂遊戲：體感好玩為主，數據與弱點提示僅供娛樂參考，不宣稱專業訓練或動作矯正效果，也不取代 launch monitor 或真實擊球。</p>
-        <p class="note">操作流程（三模式統一）：舉起手機看全景（練習場遠景／果嶺判讀／球道，停留不限時，選桿、調瞄準與力道）→ 放下手機到 Address 姿勢並靜止約 1.5 秒才開始校正 → 校正完成才揮／推 → 自動看飛行、落點與結果 → 按「下一球／下一推／下一桿」，舉起看全景、放下準備打擊。揮桿、飛行與結果期間姿態鎖定，不會切換畫面。球場可選任一洞單獨練習，不影響 18 洞正式計分。</p>
+        <p class="note">操作流程（三模式統一）：舉起手機看全景（練習場遠景／果嶺判讀／球道，停留不限時，選桿、調瞄準與力道）→ 只有把手機放下到 Address 姿勢（畫面朝下）才會切到 Address 並開始校正，畫面朝上或中間姿態按校正也不會開始、會提示放下手機；校正中抬起手機會取消校正並回全景 → 校正完成才揮／推 → 自動看飛行、落點與結果 → 按「下一球／下一推／下一桿」，舉起看全景、放下準備打擊。揮桿、飛行與結果期間姿態鎖定，不會切換畫面。球場可選任一洞單獨練習，不影響 18 洞正式計分。</p>
       </div>
     </details>
 
@@ -1502,7 +1502,7 @@ var S={
   putt:{dist:3,slope:1.5,dir:"ltr",grain:"cross",stimp:10,aim:0,power:3,reveal:false,lastPath:null},
   course:load("course",null),
   sensorOn:false, sensorSeen:false, demo:false,
-  calibrated:false, calibrating:false, calibStart:0, calibSamples:[],
+  calibrated:false, calibrating:false, calibStart:0, calibSamples:[], calibWaitDown:false,
   bias:{a:0,b:0,g:0}, gravity:{x:0,y:0,z:0},
   pos:0, hinge:0, hingeImu:0, face:0, vel:0, hingeVel:0, lat:0, phase:"address",
   postureLatch:null, sensorSuppressed:false, orientRef:null, orientDelta:{a:0,b:0,g:0},
@@ -1831,7 +1831,8 @@ function pickClub(id){
     toast("已換上 "+name+(club().target?" · 目標 "+S.target+"y":"")+teeTxt+
       "，按「"+nextLabel()+"」以新球桿繼續");
   }else if(S.scene==="address"){
-    toast("已換上 "+name+(club().target?" · 目標 "+S.target+"y":"")+teeTxt+"，自動重新校正");
+    toast("已換上 "+name+(club().target?" · 目標 "+S.target+"y":"")+teeTxt+
+      (addressPostureReady()?"，自動重新校正":"，放下手機（畫面朝下）後校正"));
     S.calibrating=false;startCalibration();
   }
 }
@@ -2043,6 +2044,8 @@ function updateDiag(){
     " · 俯仰 "+Math.round(S.tiltSmooth)+"° · "+(d.tiltSource||"—")+
     " · 雙重檢查：朝上=俯仰≥"+Math.round(pth.up)+"°+上端朝上+畫面朝向自己"+
     "；朝下=俯仰≤"+Math.round(pth.down)+"°+畫面放平"+
+    "；校正門檻：只有朝下才切 Address 校正（目前"+
+    (S.postureCls==="down"?"已達朝下，可校正":"未達朝下，不校正")+"）"+
     (pth.learned?" · 已學習 "+S.postureLearn.up+"°/"+S.postureLearn.down+"°":" · 預設門檻")+"）":"");
   var pp=$("posturePill");
   if(pp){
@@ -2279,6 +2282,42 @@ function postureEvidenceStep(ev,cls,target,depthDeg,dtMs){
 }
 function postureLabel(cls){
   return cls==="down"?"畫面朝下 · Address":cls==="up"?"畫面朝上 · 全景":"畫面中間姿態";
+}
+/* Address calibration gate (sensor mode): ONLY the 朝下 verdict may
+   switch to Address or start/continue calibration. 朝上 and 中間
+  姿態 never calibrate — the player is prompted to lower the phone,
+   and lowering then cuts to Address and calibrates via tickPosture.
+   Raising to 朝上 mid-calibration cancels back to the panorama;
+   drifting into 中間 pauses accumulation without finishing. The
+   swing lock is untouched: postureCls is frozen 朝下 for the whole
+   swing, and calibration never runs mid-swing. Drag/demo are the
+   explicit non-sensor paths and are exempt (labelled as such). */
+function sensorPostureKnown(){
+  return !!S.sensorOn&&S.inputMode!=="drag"&&!S.demoAnim;
+}
+function addressPostureReady(){
+  return !sensorPostureKnown()||S.postureCls==="down";
+}
+function promptLowerForAddress(kind){
+  /* kind: "attempt" (button while up/mid), "cancel" (raised mid-
+     calibration), "pause" (drifted to mid mid-calibration, no toast) */
+  S.calibWaitDown=true;
+  var pose=S.postureCls==="up"?"畫面朝上":
+    S.postureCls==="mid"?"畫面中間姿態":"尚未判定畫面朝向";
+  var msg;
+  if(S.postureCls==null)
+    msg="尚未收到畫面朝向，尚未校正：輕輕晃動確認感測器訊號，再把手機放下成打擊位置（畫面朝下）才會切到 Address 並開始校正";
+  else if(kind==="cancel")
+    msg="校正已取消："+pose+"，把手機放下成打擊位置（畫面朝下）才會重新切到 Address 校正";
+  else if(kind==="pause")
+    msg="校正暫停："+pose+"，再放平一點、畫面朝下才會繼續校正";
+  else
+    msg=pose+"，尚未校正：把手機放下成打擊位置（畫面朝下）才會切到 Address 並開始校正";
+  updateActionUI._sig="";updateActionUI();
+  $("addrTitle").textContent=kind==="cancel"?"校正已取消 · 放下手機才校正":"放下手機才校正";
+  $("addrDesc").textContent=msg+"。";
+  setPhase(kind==="cancel"?"校正已取消":"放下手機才校正",msg);
+  if(kind!=="pause")toast(msg);
 }
 /* While a swing/putt is in motion (or impact/flight/result is on
    screen) posture is fully locked: angles keep updating for
@@ -2671,16 +2710,23 @@ function enterAddress(auto,force){
     return;
   }
   /* From the result this is the next ball/putt/shot: panorama first.
-     Manual 重新校正 passes force and always lands here. */
+     Manual 重新校正 passes force: the state-machine reset (escape
+     hatch) always runs, but the Address switch + calibration below
+     still require the 朝下 verdict in sensor mode. */
   if(!force&&S.awaitingNext&&!S.resultPending){nextBall(auto);return;}
   if(!force&&flowLocked())return;
-  if(force){
-    resetFlowState();
-    /* manual Address request holds the scene briefly so posture
-       does not bounce straight back to panorama before the user
-       has lowered the phone — that bounce reads as "no reaction" */
-    S.manualScene="address";S.manualSceneUntil=performance.now()+2600;
+  if(force)resetFlowState();
+  if(!addressPostureReady()){
+    /* 朝上 / 中間 / unknown: never cut to Address, never calibrate.
+       Stay (or return) on the panorama and prompt to lower the
+       phone; tickPosture enters + calibrates once it reads 朝下. */
+    S.calibrating=false;S.calibrated=false;
+    closeDrawer();closeClubPicker();
+    if(S.scene!=="panorama")raiseToPanorama(true);
+    promptLowerForAddress("attempt");
+    return;
   }
+  S.calibWaitDown=false;
   S.swingPostureLock=false;
   closeDrawer();closeClubPicker();
   S.postureSince=0;S.raiseSince=0;S.lowerSince=0;S.puttHoldShown=false;
@@ -2814,9 +2860,21 @@ function startCalibration(force){
   if(S.scene!=="address"){enterAddress(false,force);return;}
   if(force)resetFlowState();
   /* Auto recalibration only from setup / explicit Address return;
-     manual 重新校正 (force) works from any state. */
+     manual 重新校正 (force) resets any stuck state. Either way, in
+     sensor mode calibration starts ONLY on the 朝下 verdict: a club
+     pick / handedness switch / button tap while 朝上 or 中間 returns
+     to the panorama with a lower-the-phone prompt instead. */
   if(!force&&flowLocked())return;
+  if(!addressPostureReady()){
+    S.calibrating=false;S.calibrated=false;S.calibPct=0;
+    S.calibStillMs=0;S.calibSamples=[];
+    closeDrawer();closeClubPicker();
+    raiseToPanorama(true);
+    promptLowerForAddress("attempt");
+    return;
+  }
   if(S.calibrating&&S.sensorOn)return;
+  S.calibWaitDown=false;
   closeDrawer();
   if(S.scene!=="address")setScene("address");
   S.calibSamples=[];S.calibPct=0;S.calibStillMs=0;S.calibTickT=0;
@@ -2838,9 +2896,9 @@ function startCalibration(force){
     /* Honest waiting state: no demo animation, clubhead stays still until
        real IMU events arrive (or the user explicitly drags). */
     if(S.inputMode!=="wait")setInputMode("none");
-    setPhase("等待感測器","按「啟用感測器」允許動作與方向，或拖曳桿頭備援（非感測器）");
+    setPhase("等待感測器","按「啟用感測器」允許動作與方向；訊號進來後把手機放下（畫面朝下）才校正，或拖曳桿頭備援（非感測器）");
     $("addrTitle").textContent="等待感測器";
-    $("addrDesc").textContent="尚未收到感測器訊號，桿頭不會自己動。按「啟用感測器」允許「動作與方向」，靜止完成校正。";
+    $("addrDesc").textContent="尚未收到感測器訊號，桿頭不會自己動，也不會校正。按「啟用感測器」允許「動作與方向」後，把手機放下成打擊位置（畫面朝下）靜止才開始校正。";
     toast("尚未啟用感測器：揮桿不會被感測");
   }
 }
@@ -2850,6 +2908,27 @@ function tickCalibration(now){
     /* defensive state consistency: never calibrate in the panorama */
     S.calibrating=false;S.calibPct=0;setAddr("idle");return;
   }
+  /* 朝下-only gate, checked every tick before any stillness can
+     accumulate or finish: raised to 朝上 cancels calibration and
+     returns to the panorama at once; 中間 / unknown pauses with the
+     countdown and samples cleared, so returning to 朝下 restarts
+     stillness honestly instead of finishing on stale samples.
+     (Demo calibration has sensorOn=false and is exempt, labelled.) */
+  if(sensorPostureKnown()&&S.postureCls!=="down"){
+    S.calibStillMs=0;S.calibSamples=[];S.calibPct=0;
+    S.calibStart=now;S.calibTickT=now;
+    if(S.postureCls==="up"){
+      S.calibrating=false;S.calibrated=false;
+      closeDrawer();
+      raiseToPanorama(true);
+      promptLowerForAddress("cancel");
+    }else if(!S.calibWaitDown){
+      setAddr("idle",0);
+      promptLowerForAddress("pause");
+    }
+    return;
+  }
+  S.calibWaitDown=false;
   var elapsed=(now-S.calibStart)/1000;
   if(!S.sensorOn){
     if(elapsed>1.4&&!S.diag.alert&&performance.now()>(S.alertSnooze||0)&&S.inputMode!=="wait"&&
@@ -2898,6 +2977,18 @@ function tickCalibration(now){
   }
 }
 function finishCalibration(bias,preserve){
+  /* Last-line gate: a sensor calibration can only complete on the
+     朝下 verdict, whatever path asked. Drag/demo finish with
+     sensorOn=false (explicit non-sensor) and are unaffected. */
+  if(!addressPostureReady()){
+    S.calibrating=false;S.calibrated=false;S.calibPct=0;
+    S.calibStillMs=0;S.calibSamples=[];
+    closeDrawer();closeClubPicker();
+    if(S.scene!=="panorama")raiseToPanorama(true);
+    promptLowerForAddress("cancel");
+    return;
+  }
+  S.calibWaitDown=false;
   S.bias=bias;S.calibrating=false;S.calibrated=true;
   /* Posture thresholds are NOT learned here: a calibration taken at
      a semi-upright angle used to poison the raise gate. Personal
