@@ -982,10 +982,10 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
       </div>
       <button class="cancelShot" id="cancelShotBtn" aria-label="這一桿是誤觸，取消並重新校正">這桿誤觸 · 取消重來</button>
       <details id="resDetails">
-        <summary>詳細推估數據 · 僅供娛樂參考 ▸</summary>
-        <div class="resSheet" role="dialog" aria-label="詳細推估數據">
-          <div class="resSheetHead"><b>詳細推估數據（遊戲推估，僅供娛樂參考）</b>
-            <button id="resSheetClose" aria-label="關閉詳細推估數據">✕ 關閉</button></div>
+        <summary>娛樂數據 · 僅供參考 ▸</summary>
+        <div class="resSheet" role="dialog" aria-label="娛樂數據，僅供參考">
+          <div class="resSheetHead"><b>娛樂數據（僅供參考）</b>
+            <button id="resSheetClose" aria-label="關閉娛樂數據">✕ 關閉</button></div>
           <p class="pathDiag" id="pathDiag"></p>
           <p class="sub" id="resSub" style="margin-top:10px"></p>
           <ul class="tips" id="resTips"></ul>
@@ -4140,8 +4140,13 @@ var IMPACT_MS=1350,FLIGHT_MS=1500,IMPACT_HOLD_MS=620;
 function revealResult(){
   if(!S.awaitingNext)return;
   S.resultPending=false;
-  if(S.lastScore>=75){beep(659,.16);setTimeout(function(){beep(880,.22);},150);}
-  else beep(520,.18);
+  /* a holed putt gets the cup-drop sound as the ball sinks (~65% into
+     the roll), not a generic score beep up front */
+  var holedPutt=!!(S.flight&&S.flight.putt&&S.flight.holed);
+  if(!holedPutt){
+    if(S.lastScore>=75){beep(659,.16);setTimeout(function(){beep(880,.22);},150);}
+    else beep(520,.18);
+  }
   if(navigator.vibrate&&S.vibrate)try{navigator.vibrate(S.lastScore>=75?[30,40,30]:45);}catch(e){}
   hideImpactOverlay();
   if(S.scene!=="panorama")setScene("panorama");
@@ -4153,6 +4158,7 @@ function revealResult(){
   S.flightAnim={t0:performance.now()-(reduced?IMPACT_MS+FLIGHT_MS:IMPACT_MS)};
   S.impactSeen=false;
   S.flightDone=false;
+  if(holedPutt)scheduleCupDrop(reduced?250:FLIGHT_MS*.65);
   drawFlight(performance.now());
   updateActionUI();
 }
@@ -5154,7 +5160,7 @@ function courseApplyPutt(rollM,latCm,holed){
     var pinH=pinPos(Math.min(c.hole,17));
     c.shots.push({x1:c.bx,y1:c.by,x2:pinH.x,y2:pinH.y,putt:true});
     c.bx=pinH.x;c.by=pinH.y;c.lie="果嶺";
-    finishHole(c.strokes,"進洞！");return;
+    finishHole(c.strokes,"進洞！","holed");return;
   }
   var pin=pinPos(Math.min(c.hole,17));
   var rollY=rollM/0.914;
@@ -5191,7 +5197,8 @@ function finishHole(strokes,msg,kind){
     diff===1?"柏忌 Bogey":"雙柏忌 Double Bogey";
   if(c.practice){
     c.done=true;c.lastScore=strokes;c.strokes=strokes;c.lastMark=kind||"";
-    beep(diff<=0?880:587,.32);
+    /* holed: the cup-drop sound plays as the ball sinks, no early beep */
+    if(kind!=="holed")beep(diff<=0?880:587,.32);
     toast("單洞練習 第 "+(c.hole+1)+" 洞 Par "+h.par+" · "+msg+" "+strokes+" 桿 · "+name);
     saveCourse();syncCourseUI();
     setPhase("單洞練習完成 · "+strokes+" 桿 · "+name,
@@ -5201,7 +5208,7 @@ function finishHole(strokes,msg,kind){
   c.scores[c.hole]=strokes;
   if(!c.marks)c.marks=[];
   c.marks[c.hole]=kind||"";
-  beep(diff<=0?880:587,.32);
+  if(kind!=="holed")beep(diff<=0?880:587,.32);
   toast("第 "+(c.hole+1)+" 洞 Par "+h.par+" · "+msg+" "+strokes+" 桿 · "+name);
   if(c.hole>=17){c.done=true;c.strokes=0;}
   else{c.hole++;c.strokes=0;c.bx=0;c.by=0;c.lie="發球台";c.shots=[];}
@@ -7392,10 +7399,13 @@ function impactVoiceParams(type,power,quality){
     /* brightness/pitch rise with speed and centredness */
     bright:solid?.94+.16*p:(.34+.55*q)*(.85+.2*p),
     pitch:(.88+.28*p)*(.82+.34*q),
-    /* solid strikes are louder; mishits lose energy */
-    amp:(.34+.66*p)*(.5+.5*q),
-    clickAmp:solid?.68:.3+.28*q,
-    clickHz:solid?3600:2000+800*q,
+    /* solid strikes are louder; mishits lose energy. The putter gets a
+       higher floor: a gentle 1-3m putt is a slow stroke (low power),
+       and its click was sinking under the ambience — contact must be
+       clearly audible at every putt pace, scaling up with power. */
+    amp:type==="putter"?(.44+.56*p)*(.62+.38*q):(.34+.66*p)*(.5+.5*q),
+    clickAmp:solid?(type==="putter"?.95:.68):.3+.28*q,
+    clickHz:solid?(type==="putter"?4200:3600):2000+800*q,
     /* mishit: hollow clank partials + scrape noise; solid: none */
     clank:solid?0:clamp((.72-q)*1.7,0,1),
     scrape:solid?0:clamp((.6-q)*1.5,0,1),
@@ -7428,7 +7438,7 @@ var IMPACT_VOICES={
   hybrid:{bp:2250,q:1.0,dur:.10,gain:.70,partials:[[1850,.09,.12],[2700,.06,.06]],thump:[175,68,.28]},
   iron:  {bp:3150,q:.9, dur:.06,gain:.80,partials:[[3900,.04,.055]],thump:[195,76,.32]},
   wedge: {bp:1750,q:.8, dur:.10,gain:.68,partials:[],thump:[170,70,.34]},
-  putter:{bp:2050,q:1.1,dur:.04,gain:.46,partials:[[980,.045,.14],[1560,.03,.07]],thump:[320,175,.12]}
+  putter:{bp:2600,q:1.1,dur:.07,gain:.8,partials:[[1180,.06,.22],[1980,.04,.12]],thump:[340,190,.16]}
 };
 function thwack(type,power,quality){
   if(!S.sound||!audioCtx)return;
@@ -7504,12 +7514,66 @@ function thwack(type,power,quality){
     }
   }catch(e){}
 }
+/* Ball dropping into the cup: a short hollow "tok" as it hits the cup
+   liner, a descending cavity resonance, and two faint rattle clicks
+   as it settles. Scheduled to the frame the drawn ball sinks (see
+   scheduleCupDrop), never at finalize time, so sound and picture of
+   the drop land together in putting practice and on the course green. */
+var cupDropTimer=0;
+function cupDropSound(){
+  if(!S.sound||!audioCtx)return;
+  try{
+    if(audioCtx.state==="suspended"&&audioCtx.resume)audioCtx.resume();
+    duckAmbientImpact(); /* ambience dips so the drop reads clearly */
+    var t=audioCtx.currentTime,out=audioOut();
+    /* liner tok: brief band-passed noise burst */
+    var buf=audioCtx.createBuffer(1,Math.max(1,audioCtx.sampleRate*.05),
+      audioCtx.sampleRate);
+    var d=buf.getChannelData(0);
+    for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);
+    var src=audioCtx.createBufferSource();src.buffer=buf;
+    var bp=audioCtx.createBiquadFilter();bp.type="bandpass";
+    bp.frequency.value=1500;bp.Q.value=1.4;
+    var g=audioCtx.createGain();g.gain.setValueAtTime(.5,t);
+    g.gain.exponentialRampToValueAtTime(.001,t+.055);
+    src.connect(bp);bp.connect(g);g.connect(out);src.start();
+    /* hollow cavity resonance dropping in pitch */
+    var o=audioCtx.createOscillator(),og=audioCtx.createGain();
+    o.type="sine";o.frequency.setValueAtTime(620,t);
+    o.frequency.exponentialRampToValueAtTime(240,t+.16);
+    og.gain.setValueAtTime(.34,t);
+    og.gain.exponentialRampToValueAtTime(.001,t+.2);
+    o.connect(og);og.connect(out);o.start(t);o.stop(t+.22);
+    /* settle rattle: two soft clicks against the liner */
+    [.09,.17].forEach(function(off,ci){
+      var co=audioCtx.createOscillator(),cg=audioCtx.createGain();
+      co.type="triangle";co.frequency.value=ci?980:1240;
+      cg.gain.setValueAtTime(.12/(ci+1),t+off);
+      cg.gain.exponentialRampToValueAtTime(.001,t+off+.045);
+      co.connect(cg);cg.connect(out);co.start(t+off);co.stop(t+off+.06);
+    });
+  }catch(e){}
+  if(S.vibrate&&navigator.vibrate)try{navigator.vibrate([18,50,26]);}catch(e){}
+}
+/* The drawn putt sinks when the roll ease passes .9, about 65% through
+   FLIGHT_MS after the flight starts; callers pass that offset. The
+   guard keeps a stale timer from sounding after 下一推 / cancel. */
+function scheduleCupDrop(delayMs){
+  if(cupDropTimer){clearTimeout(cupDropTimer);cupDropTimer=0;}
+  var flight=S.flight;
+  if(!flight||!flight.putt||!flight.holed)return;
+  cupDropTimer=setTimeout(function(){
+    cupDropTimer=0;
+    if(S.flight===flight&&$("resultCard").classList.contains("show"))
+      cupDropSound();
+  },Math.max(0,delayMs||0));
+}
 /* One call at the inferred impact instant: sound + vibration + flash,
    identical across swing / putt / course modes. iOS Safari has no
    navigator.vibrate, so the flash (plus the ball flying out) is the
    tactile substitute there and is strengthened when vibrate is absent. */
-function impactFeedback(power,quality){
-  var putt=isPuttContext();
+function impactFeedback(power,quality,forcePutt){
+  var putt=forcePutt!=null?!!forcePutt:isPuttContext();
   var type=putt?"putter":club().type;
   var p=clamp(power,.05,1),q=clamp(quality,0,1);
   duckAmbientImpact(); /* background drops fast so contact stays clear */
@@ -8026,6 +8090,7 @@ function stepReplay(now){
     /* same contact sequence as the live shot: freeze on the ball,
        compress, separate, then the head catches up behind it */
     var rHit=est.putt?65:78,rSep=est.putt?50:70;
+    impactFeedback(est.putt?.55:.85,.85,est.putt); /* replay contact sounds too */
     S.hitStop={until:now+rHit,pos:0,hinge:S.hinge,lat:S.lat,face:S.face};
     S.ballAnim={t0:now,putt:est.putt,est:est,power:.85,
       compMs:rHit,sepHoldMs:rSep,headReleaseAt:now+rHit+rSep,catchMs:120,
@@ -8103,9 +8168,11 @@ $("flightCanvas").onclick=function(){
   if(S.flight.impact&&elapsed<IMPACT_MS){
     /* skip the close-up, go straight to the flight tracer */
     S.flightAnim.t0=now-IMPACT_MS;S.flightDone=false;
+    scheduleCupDrop(FLIGHT_MS*.65);
   }else{
     /* replay impact close-up + flight */
     S.flightAnim.t0=now;S.flightDone=false;
+    scheduleCupDrop(IMPACT_MS+FLIGHT_MS*.65);
   }
   drawFlight(now);
 };
@@ -8217,7 +8284,7 @@ $("volumeRange").oninput=function(){S.volume=parseInt(this.value,10)/100;
   $("volumeOut").textContent=this.value+"%";
   if(masterGain)masterGain.gain.value=S.volume;persistPrefs();};
 $("testImpactBtn").onclick=function(){primeAudio();impactFeedback(.82,.92);
-  toast("試聽："+club().id+" 擊球回饋（音效"+(S.sound?"開":"關")+" · 震動"+(S.vibrate?"開":"關")+"）");};
+  toast("試聽："+(isPuttContext()?"推桿觸球 click":club().id+" 擊球回饋")+"（音效"+(S.sound?"開":"關")+" · 震動"+(S.vibrate?"開":"關")+"）");};
 $("ambientChk").onchange=function(){setAmbient(this.checked);
   toast(this.checked?"球場背景音開啟："+ambientProfile().note:"球場背景音已關閉");};
 $("ambientRange").oninput=function(){S.ambientVol=parseInt(this.value,10)/100;
