@@ -69,12 +69,14 @@ button.pill{pointer-events:auto;cursor:pointer;min-height:38px}
   border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:9px 14px}
 .hudTR .big{font-size:32px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
 .hudTR .lab{font-size:11px;color:var(--mut);letter-spacing:.14em;margin-top:3px}
-.hudBL{top:152px;left:12px;display:flex;flex-direction:column;gap:8px}
-.stat{background:rgba(8,14,9,.55);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);
-  border-radius:14px;padding:8px 12px;min-width:78px}
-.stat .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
-.stat .v small{font-size:11px;color:var(--mut);font-weight:600}
-.stat .k{font-size:11px;color:var(--mut);letter-spacing:.1em}
+/* live numbers as one slim edge strip — never stacked over the fairway */
+.hudBL{left:12px;bottom:62px;display:flex;align-items:center;gap:12px;
+  background:rgba(8,14,9,.5);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);
+  border-radius:999px;padding:6px 14px;max-width:calc(100% - 150px)}
+.stat{display:flex;align-items:baseline;gap:5px;white-space:nowrap}
+.stat .v{font-size:14px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.stat .v small{font-size:10px;color:var(--mut);font-weight:600}
+.stat .k{font-size:10px;color:var(--mut);letter-spacing:.06em}
 .hudBR{bottom:14px;right:14px;text-align:right;max-width:60%}
 .phaseBig{font-size:22px;font-weight:900;text-shadow:0 2px 14px rgba(0,0,0,.75)}
 .phaseSub{font-size:12.5px;color:#e6f0dd;text-shadow:0 1px 8px rgba(0,0,0,.85);margin-top:2px}
@@ -83,9 +85,45 @@ button.pill{pointer-events:auto;cursor:pointer;min-height:38px}
 .quickBar button{background:rgba(8,14,9,.68);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.18);
   border-radius:999px;padding:9px 14px;font-size:13.5px;font-weight:800;min-height:40px}
 .quickBar button:active{transform:scale(.97)}
-/* clean Address scene: edge indicators only */
+/* ===== golf bag dock: bag button + current-club circle badge ===== */
+.bagDock{position:absolute;right:12px;bottom:62px;z-index:7;display:flex;align-items:flex-end;gap:9px}
+.clubBadge{width:56px;height:56px;border-radius:50%;flex:none;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:0;background:rgba(8,14,9,.68);backdrop-filter:blur(10px);
+  border:2.5px solid var(--acc);box-shadow:0 10px 26px rgba(0,0,0,.45),0 0 0 4px rgba(201,241,111,.14)}
+.clubBadge b{font-size:18px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
+.clubBadge span{font-size:9px;color:var(--mut);letter-spacing:.14em;font-weight:700}
+.clubBadge.putter b{font-size:15px}
+.bagBtn{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 8px 4px;min-height:0;
+  background:rgba(8,14,9,.55);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.18);
+  border-radius:18px;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+.bagBtn:active{transform:scale(.96)}
+.bagBtn svg{display:block;width:40px;height:52px}
+.bagBtn span{font-size:10.5px;font-weight:800;color:var(--acc);letter-spacing:.1em}
+.bagBtn[aria-expanded="true"]{border-color:rgba(201,241,111,.65)}
+/* club picker panel, opened from the bag */
+.clubPicker{position:absolute;right:12px;bottom:150px;z-index:16;width:min(348px,calc(100% - 24px));
+  max-height:min(64%,520px);overflow-y:auto;background:rgba(13,22,15,.96);backdrop-filter:blur(14px);
+  border:1px solid rgba(201,241,111,.35);border-radius:20px;padding:12px 12px 14px;
+  box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.clubPickerHead{display:flex;align-items:baseline;gap:8px;padding:2px 2px 10px}
+.clubPickerHead b{font-size:16px}
+.clubPickerHead span{font-size:12px;color:var(--mut)}
+.clubPickerHead button{margin-left:auto;min-height:34px;padding:5px 12px;border-radius:999px;
+  border:1px solid var(--line);background:rgba(255,255,255,.06);font-size:12.5px;font-weight:800}
+.pickGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pickBtn{border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:14px;
+  padding:8px 4px 7px;text-align:center;color:var(--mut);min-height:76px;position:relative}
+.pickBtn svg{display:block;margin:0 auto 2px;width:34px;height:26px}
+.pickBtn b{display:block;font-size:15.5px;color:var(--ink);line-height:1.15}
+.pickBtn span{display:block;font-size:10.5px;white-space:nowrap;overflow:hidden}
+.pickBtn.on{background:linear-gradient(160deg,#dff79b,var(--acc));border-color:transparent}
+.pickBtn.on b,.pickBtn.on span{color:#16240f}
+.pickBtn.on::after{content:"✓ 使用中";position:absolute;top:5px;right:7px;font-size:9.5px;
+  font-weight:900;color:#2c4a12;letter-spacing:.04em}
+/* clean Address scene: edge indicators only — bag never covers ball/club */
 body[data-scene="address"] .hudBL,body[data-scene="address"] .hudTR,
-body[data-scene="address"] #contextPill,body[data-scene="address"] .quickBar{display:none!important}
+body[data-scene="address"] #contextPill,body[data-scene="address"] .quickBar,
+body[data-scene="address"] .bagDock,body[data-scene="address"] .clubPicker{display:none!important}
 body[data-scene="address"] .hudTL{top:10px;left:10px}
 body[data-scene="address"] #sensorPill{font-size:11.5px;padding:5px 10px;opacity:.92;backdrop-filter:none}
 body[data-scene="address"] .hudBR{display:block;left:10px;right:auto;bottom:10px;text-align:left;max-width:70%;
@@ -123,7 +161,8 @@ body[data-scene="address"] .phaseSub{display:none}
 body[data-scene="address"] #settingsBtn{display:none}
 body[data-scene="address"] .actionBtns{grid-template-columns:1fr 1.4fr}
 body[data-swinging="1"] .actionBtns,body[data-swinging="1"] .tabBar,
-body[data-swinging="1"] .topbar,body[data-swinging="1"] .quickBar{pointer-events:none;opacity:.55}
+body[data-swinging="1"] .topbar,body[data-swinging="1"] .quickBar,
+body[data-swinging="1"] .bagDock,body[data-swinging="1"] .clubPicker{pointer-events:none;opacity:.55}
 .diagLine{display:block;width:100%;text-align:left;margin-top:8px;padding:2px 0;min-height:28px;
   font-size:11.5px;color:var(--mut);font-variant-numeric:tabular-nums;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -221,8 +260,9 @@ body.drawer-open .drawer{transform:translate(-50%,0)}
 .chip.on{background:var(--acc);color:#16240f;border-color:transparent}
 .chip.amber.on{background:var(--acc2);color:#2a1c05}
 .clubGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
-.clubBtn{border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:14px;padding:9px 4px 7px;
-  text-align:center;color:var(--mut);min-height:56px}
+.clubBtn{border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:14px;padding:8px 4px 7px;
+  text-align:center;color:var(--mut);min-height:72px}
+.clubBtn svg{display:block;margin:0 auto 2px;width:32px;height:24px}
 .clubBtn b{display:block;font-size:16px;color:var(--ink)}
 .clubBtn span{font-size:11px}
 .clubBtn.on{background:linear-gradient(160deg,#dff79b,var(--acc));border-color:transparent}
@@ -287,8 +327,12 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
   .actionBtns .btn{font-size:13.5px}
   .safetyLine{font-size:11px}
   .hudTR .big{font-size:25px}
-  .stat{min-width:58px;padding:6px 9px}.stat .v{font-size:15px}.stat .k{font-size:10px}
-  .hudBL{top:148px}
+  .hudBL{left:10px;bottom:58px;gap:9px;padding:5px 11px;max-width:calc(100% - 142px)}
+  .stat .v{font-size:13px}.stat .k{font-size:9.5px}
+  .bagDock{right:10px;bottom:58px;gap:7px}
+  .clubBadge{width:50px;height:50px}.clubBadge b{font-size:16px}
+  .bagBtn svg{width:36px;height:47px}
+  .clubPicker{right:10px;bottom:140px}
   .phaseBig{font-size:18px}.phaseSub{display:none}
   .addrInfo p{-webkit-line-clamp:2}
   #calibBtn{padding:12px 12px;font-size:14.5px}
@@ -331,21 +375,48 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
         <button class="pill" id="countChip" aria-label="揮桿次數與歷史紀錄">Count 0</button>
       </div>
       <div class="hud hudTR"><div class="big" id="hudScore">—</div><div class="lab" id="hudScoreLab">上一桿分數</div></div>
-      <div class="hud hudBL">
+      <div class="hud hudBL" aria-label="即時揮桿數據">
         <div class="stat"><div class="v" id="stVel">0<small> °/s</small></div><div class="k">角速度</div></div>
-        <div class="stat"><div class="v" id="stHinge">0<small>°</small></div><div class="k">手腕 HINGE 推估</div></div>
-        <div class="stat"><div class="v" id="stTempo">—</div><div class="k">節奏比</div></div>
+        <div class="stat"><div class="v" id="stHinge">0<small>°</small></div><div class="k">HINGE</div></div>
+        <div class="stat"><div class="v" id="stTempo">—</div><div class="k">節奏</div></div>
       </div>
       <div class="hud hudBR">
         <div class="phaseBig" id="phaseTxt">Driving Range</div>
         <div class="phaseSub" id="phaseSub">選好球桿與情境，放下手機回 Address 靜止自動校正</div>
       </div>
       <div class="quickBar" id="quickBar" aria-label="快速調整">
-        <button id="quickClub">球桿 7I ▾</button>
         <button id="quickContext">球道 · 150y ▾</button>
         <button id="quickBall">球色 ▾</button>
         <button id="quickHand" aria-label="切換右打或左打">右打 ⇄</button>
       </div>
+      <div class="bagDock" id="bagDock">
+        <div class="clubBadge" id="clubBadge" role="status" aria-label="目前使用的球桿">
+          <b id="clubBadgeId">7I</b><span>使用中</span>
+        </div>
+        <button class="bagBtn" id="bagBtn" aria-label="開啟球袋選球桿" aria-expanded="false" aria-controls="clubPicker">
+          <svg viewBox="0 0 44 58" aria-hidden="true">
+            <g stroke="#d7e4cf" stroke-width="2.2" stroke-linecap="round">
+              <line x1="14" y1="20" x2="9" y2="6"/><line x1="22" y1="19" x2="21" y2="4"/>
+              <line x1="30" y1="20" x2="34" y2="7"/>
+            </g>
+            <ellipse cx="8.5" cy="5" rx="4.6" ry="3.6" fill="#c9f16f" transform="rotate(-24 8.5 5)"/>
+            <ellipse cx="21" cy="3.6" rx="4.2" ry="3.3" fill="#e9b44c"/>
+            <path d="M30.5 8.5 37 4.8 38.6 8 33 11.4Z" fill="#d7e4cf"/>
+            <path d="M10 19h24l-2.6 32.5a4 4 0 0 1-4 3.5H16.6a4 4 0 0 1-4-3.5Z" fill="#1e4d2a" stroke="#c9f16f" stroke-width="1.6"/>
+            <rect x="9" y="17" width="26" height="5.5" rx="2.7" fill="#c9f16f"/>
+            <path d="M15 30h14l-1 13h-12Z" fill="#173d20" stroke="rgba(201,241,111,.55)" stroke-width="1.3"/>
+            <path d="M12 24c6 3.4 14 3.4 20 0" fill="none" stroke="#e9b44c" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span>選桿</span>
+        </button>
+      </div>
+      <section class="clubPicker hidden" id="clubPicker" aria-label="球袋選桿面板">
+        <div class="clubPickerHead">
+          <b>球袋 · 選球桿</b><span id="clubPickerNow">目前 7I</span>
+          <button id="clubPickerClose">✕ 關閉</button>
+        </div>
+        <div class="pickGrid" id="pickGrid"></div>
+      </section>
       <div class="sensorAlert hidden" id="sensorAlert" role="alert">
         <b id="alertTitle">還沒收到感測器訊號</b>
         <p id="alertText">若你是在 App 內建瀏覽器裡開啟，可能不支援動作感測器。建議改用 Safari 開啟 HTTPS 網址，點擊「啟用感測器」並允許「動作與方向」權限，再輕輕晃動手機確認診斷面板有事件進來。</p>
@@ -810,14 +881,35 @@ function courseRemaining(){
 function courseOnGreen(){return S.mode==="course"&&!S.course.done&&courseRemaining()<=14&&S.course.strokes>0;}
 
 /* ================= build UI ================= */
+/* mini club-head drawing per club type, for the bag picker + drawer grid */
+function clubIcon(c){
+  var shaft='<line x1="29" y1="2" x2="19" y2="17" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>';
+  var head;
+  if(c.type==="driver")head='<path d="M4 24c-1.5-5 2-9.5 7.5-10.5 5-.9 9.5 1.8 10 5.5.4 3.4-2.8 5.5-7 5.8C9.6 25.2 5 26.4 4 24Z" fill="currentColor"/>';
+  else if(c.type==="wood")head='<path d="M5 24c-1-4.2 2-7.8 6.5-8.6 4.2-.8 8 1.6 8.4 4.7.4 2.9-2.4 4.7-6 5-4.2.4-8.1 1.3-8.9-1.1Z" fill="currentColor"/>';
+  else if(c.type==="hybrid")head='<path d="M6 24c-.8-3.6 1.8-6.6 5.8-7.3 3.8-.7 7.2 1.5 7.6 4.3.3 2.6-2.2 4.2-5.4 4.5-3.8.3-7.3 1.1-8-1.5Z" fill="currentColor"/>';
+  else if(c.type==="putter")head='<rect x="4" y="17" width="17" height="7.5" rx="3.4" fill="currentColor"/><line x1="8" y1="20.7" x2="17" y2="20.7" stroke="rgba(10,18,11,.55)" stroke-width="1.6" stroke-linecap="round"/>';
+  else head='<path d="M5 25.5 8.5 15.5c.4-1.2 1.8-1.6 2.8-.8l8.5 6.6c1 .8.4 2.4-.9 2.5l-11.5.9c-1.2.1-2.1.8-1.9.8Z" fill="currentColor"/>';
+  return '<svg viewBox="0 0 36 28" aria-hidden="true">'+shaft+head+'</svg>';
+}
 function buildClubs(){
   var g=$("clubGrid");g.innerHTML="";
+  var pg=$("pickGrid");if(pg)pg.innerHTML="";
   CLUBS.forEach(function(c){
+    var label=c.id==="Putter"?"推桿":c.id;
+    var dist=c.base?"約 "+c.base+"y":"果嶺專用";
     var b=document.createElement("button");b.className="clubBtn"+(c.id===S.club?" on":"");
-    b.innerHTML="<b>"+c.id+"</b><span>"+(c.base?c.base+"y":"果嶺")+"</span>";
-    b.setAttribute("aria-label",c.id+" "+c.name);
+    b.innerHTML=clubIcon(c)+"<b>"+label+"</b><span>"+dist+"</span>";
+    b.setAttribute("aria-label",c.id+" "+c.name+"，"+dist+(c.id===S.club?"，使用中":""));
     b.onclick=function(){selectClub(c.id,true);closeDrawer();};
     g.appendChild(b);
+    if(pg){
+      var p=document.createElement("button");p.className="pickBtn"+(c.id===S.club?" on":"");
+      p.innerHTML=clubIcon(c)+"<b>"+label+"</b><span>"+c.name+" · "+dist+"</span>";
+      p.setAttribute("aria-label","選用 "+c.id+" "+c.name+"，"+dist+(c.id===S.club?"，使用中":""));
+      p.onclick=function(){selectClub(c.id,true);closeClubPicker();};
+      pg.appendChild(p);
+    }
   });
   var c=club();
   $("clubInfo").textContent=c.id+" "+c.name+" · Loft 約 "+c.loft+"° · 建議球位："+c.posName+
@@ -826,7 +918,30 @@ function buildClubs(){
 function selectClub(id,announce){
   S.club=id;S.clubByMode[S.mode]=id;persistPrefs();buildClubs();updateContextPill();
   if(announce){S.calibrated=false;setAddr("idle");
-    setPhase("Address 準備","已換上 "+id+"，重新校正後再揮桿");}
+    setPhase("Address 準備","已換上 "+(id==="Putter"?"推桿":id)+"，重新校正後再揮桿");}
+}
+/* bag + current-club circle beside the range; putting needs no choice —
+   the bag hides and only the putter badge remains */
+function updateBagDock(){
+  var badge=$("clubBadge"),bag=$("bagBtn");if(!badge||!bag)return;
+  var putt=isPuttContext();
+  badge.classList.toggle("putter",putt||S.club==="Putter");
+  $("clubBadgeId").textContent=putt?"推桿":(S.club==="Putter"?"推桿":S.club);
+  badge.setAttribute("aria-label","目前使用的球桿："+(putt?"推桿（推桿模式自動使用）":club().name));
+  bag.classList.toggle("hidden",putt);
+  if(putt)closeClubPicker();
+  var now=$("clubPickerNow");
+  if(now)now.textContent="目前 "+(S.club==="Putter"?"推桿":S.club+" · 約 "+club().base+"y");
+}
+function openClubPicker(){
+  if(isPuttContext())return;
+  buildClubs();
+  $("clubPicker").classList.remove("hidden");
+  $("bagBtn").setAttribute("aria-expanded","true");
+}
+function closeClubPicker(){
+  var p=$("clubPicker");if(p)p.classList.add("hidden");
+  var b=$("bagBtn");if(b)b.setAttribute("aria-expanded","false");
 }
 function buildBalls(){
   var r=$("ballRow");r.innerHTML="";
@@ -878,11 +993,11 @@ function updateContextPill(){
   else if(S.mode==="putt"){txt="Putter · "+S.putt.dist.toFixed(1)+"m · Stimp "+S.putt.stimp;}
   else{var h=courseHole();txt="第 "+(S.course.hole+1)+" 洞 Par "+h.par+" · "+S.club+" · 剩 "+Math.round(courseRemaining())+"y · "+S.course.lie;}
   $("contextPill").textContent=txt+" ▾";
-  $("quickClub").textContent=S.club+" ▾";
   $("quickBall").textContent=ballDef().name+" ▾";
   $("quickContext").textContent=S.mode==="swing"?(scenario().g+" · "+S.target+"y ▾"):
     S.mode==="putt"?(S.putt.dist.toFixed(1)+"m · S"+S.putt.stimp+" ▾"):
     ("第"+(S.course.hole+1)+"洞 · "+Math.round(courseRemaining())+"y ▾");
+  updateBagDock();
 }
 function setMode(m){
   var prev=S.mode;
@@ -898,11 +1013,14 @@ function setMode(m){
   $("foldSwing").classList.toggle("hidden",m!=="swing");
   $("foldPutt").classList.toggle("hidden",m!=="putt");
   $("foldCourse").classList.toggle("hidden",m!=="course");
+  /* putting mode: no club choice at all — it is simply the putter */
+  $("foldClub").classList.toggle("hidden",m==="putt");
+  closeClubPicker();
   $("pageTitle").textContent=m==="swing"?"揮桿練習 · Driving Range":
     m==="putt"?"推桿練習 · 果嶺判讀全景":"球場 · 18 洞球道全景";
   $("drawerTitle").textContent=(m==="swing"?"揮桿練習":m==="putt"?"推桿練習":"球場")+" · 調整";
   var want=S.clubByMode[m];
-  if(m==="putt"&&!want)want="Putter";
+  if(m==="putt")want="Putter";
   if(m==="swing"&&(!want||want==="Putter"))want=scenario().club;
   var beforeClub=S.club;
   if(want&&want!==S.club)selectClub(want,false);
@@ -1299,7 +1417,7 @@ function setScene(scene){
   updateActionUI();updateDiag();
 }
 function enterAddress(auto){
-  closeDrawer();
+  closeDrawer();closeClubPicker();
   if(!auto)S.postureLatch="address";
   S.postureSnooze=performance.now()+1600;
   if(S.awaitingNext&&$("resultCard").classList.contains("show")){nextBall(auto);return;}
@@ -1348,7 +1466,9 @@ function updateActionUI(){
       $("addrDesc").textContent="允許動作與方向後，抬起看全景選桿，放下手機自動校正、直接揮桿。";
     }else{
       $("addrTitle").textContent=S.mode==="putt"?"果嶺判讀全景":S.mode==="course"?"球道全景":"Driving Range";
-      $("addrDesc").textContent="選好球桿，放下手機靜止自動校正，不用按按鈕。";
+      $("addrDesc").textContent=S.mode==="putt"
+        ?"推桿已就位，判讀好瞄準與力道，放下手機靜止自動校正。"
+        :"點球袋選桿（圓圈是目前球桿），放下手機靜止自動校正，不用按按鈕。";
     }
     $("calibBtn").textContent="放下 · Address 校正";
   }else if(S.calibrating){
@@ -3842,7 +3962,10 @@ document.addEventListener("pointerdown",function(){primeAudio();});
 $("settingsBtn").onclick=function(){openDrawer();};
 $("topSettingsBtn").onclick=function(){openDrawer();};
 $("contextPill").onclick=function(){openDrawer();};
-$("quickClub").onclick=function(){openDrawer("foldClub");};
+$("bagBtn").onclick=function(){
+  if($("clubPicker").classList.contains("hidden"))openClubPicker();else closeClubPicker();
+};
+$("clubPickerClose").onclick=function(){closeClubPicker();};
 $("quickBall").onclick=function(){openDrawer("foldBall");};
 $("quickContext").onclick=function(){openDrawer();};
 $("drawerClose").onclick=closeDrawer;
