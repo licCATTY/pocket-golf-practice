@@ -3690,33 +3690,50 @@ function finishCalibration(bias,preserve){
 }
 
 /* ================= power calibration (putt + full swing) =================
-   Putt regression fix (real-device report: 輕輕碰一下就滾出去):
-   an earlier change divided sensor velocity by PUTT_SENSOR_ATTEN
-   (x3) before this curve while keeping a 45 deg/s dead zone and
-   +25 deg/s per metre, so ordinary handling speed read as a
-   several-metre putt. The curve is now roughly twice as gentle
-   and the dead zone swallows light touches / waggles outright
-   (peak forward angular velocity at or below PUTT_DEAD_VEL deg/s
-   equivalent rolls nothing and never counts). Above it roll is
-   LINEAR in forward speed — every +48 deg/s is +1 m of effective
-   roll, at 1 m and at 8 m alike, so pace is learnable.
-   Anchors: velEq 153 -> 1 m, 249 -> 3 m, 345 -> 5 m, 537 -> 9 m.
-   A putt also needs a complete stroke: the backswing must travel
-   puttRequiredBackAmp() degrees of clubhead arc (scales with the
-   putt length, ~35 deg of real phone rotation for a 3 m putt)
-   and take real time before contact can count — a forward tap,
-   a waggle-and-nudge or a quick flick is a rehearsal, never a
-   shot. Same curve in putting practice and on the course green.
+   Putt calibration, sized from a real putting stroke (real-device
+   reports both ways: 輕輕碰一下就滾出去, then 完全推不動 when the
+   gates were simply raised). A normal 3 m putt rocks the phone
+   ~15-20 deg back over ~0.55 s and peaks at roughly 120-140 deg/s
+   of forward angular velocity at the ball; a 1 m putt peaks near
+   90, an 8 m putt near 210. Roll distance grows with the SQUARE
+   of ball speed, so executed distance is quadratic in peak
+   forward velocity above a small dead zone:
+     velEq 90 -> 1.0 m, 110 -> 1.7 m, 136 -> 3.0 m,
+     170 -> 5.0 m, 211 -> 8.0 m, 260 -> 12.4 m.
+   Light touches are rejected by stroke completeness, not by an
+   unreachable speed floor: contact only counts after a complete
+   backswing (puttRequiredBackAmp, in attenuated clubhead degrees
+   = ~1/3 of real phone rotation, so 4.4 deg here is ~13 deg of
+   phone rock for a 3 m putt) that took real time, then a forward
+   stroke through the ball. A forward tap, a waggle-and-nudge or
+   a quick flick never opens / never completes that sequence, so
+   the ball does not move at all. Same curve in putting practice
+   and on the course green.
    Full swing: club-speed ratio is linear in measured peak angular
    velocity with a small dead offset, so 70% effort gives roughly
    70% club speed (and proportionally shorter carry) instead of the
    old pow(.85) compression that made soft and full swings land
    almost together. Monotonic in both models by construction. */
-var PUTT_DEAD_VEL=105,PUTT_VEL_PER_M=48;
-function puttRequiredBackAmp(dist){return clamp(8.5+(dist||3)*.85,10,18);}
+var PUTT_DEAD_VEL=55,PUTT_VEL2_PER_M=5200;
+function puttRequiredBackAmp(dist){return clamp(2.6+(dist||3)*.6,2.9,8);}
 function puttExecutedFromVel(velEq){
-  return clamp(((velEq||0)-PUTT_DEAD_VEL)/PUTT_VEL_PER_M,0,18);}
-function puttVelForExecuted(m){return PUTT_DEAD_VEL+PUTT_VEL_PER_M*Math.max(m||0,0);}
+  var v=Math.max(velEq||0,0);
+  return clamp((v*v-PUTT_DEAD_VEL*PUTT_DEAD_VEL)/PUTT_VEL2_PER_M,0,18);}
+function puttVelForExecuted(m){
+  return Math.sqrt(PUTT_DEAD_VEL*PUTT_DEAD_VEL+
+    PUTT_VEL2_PER_M*Math.max(m||0,0));}
+/* True top of a putt backswing: the downswing is only detected
+   after the head has already travelled back toward the ball, so
+   stamping topTime at detection understates the forward stroke
+   (tempo reads absurd, time gates misfire). Backdate to the
+   deepest sampled position instead. */
+function puttTopTime(now){
+  var best=null,bestPos=1e9;
+  for(var i=0;i<S.samples.length;i++){
+    if(S.samples[i].pos<bestPos){bestPos=S.samples[i].pos;best=S.samples[i].t;}
+  }
+  return best||now;
+}
 function swingVelRatio(maxVel,refVel){
   return clamp(((Math.max(maxVel||0,0)/(refVel||650))-.08)/.92,.10,1.08);}
 /* Result auto-next evidence: only a settled 朝下 verdict builds it;
@@ -3746,9 +3763,11 @@ function feedSample(posVel,hingeVel,latVel,dt,source,faceVel){
   var resting=(S.phase==="ready"||S.phase==="address");
   var puttCtx=isPuttContext();
   var pv=source==="sensor"?posVel*clubFeel().gain:posVel;
-  /* wider resting deadband for the putter: a light touch / waggle
-     must not even start the clubhead creeping toward a phantom putt */
-  var eff=Math.abs(pv)<(resting?(puttCtx?11:7):2)?0:pv;
+  /* resting deadband: above gyro drift, below a gentle takeaway.
+     Putter pv is attenuated x0.33, so 5.5 here is ~17 deg/s of
+     real phone rock — a normal backswing (peak ~60) starts moving
+     the clubhead at once instead of losing its first half. */
+  var eff=Math.abs(pv)<(resting?(puttCtx?5.5:7):2)?0:pv;
   /* Swing/putt start at a calibrated Address locks posture at once,
      before pitch has a chance to rise into the "raised" band: from
      here to the result, pitch/face-angle changes never switch scene
@@ -3760,9 +3779,17 @@ function feedSample(posVel,hingeVel,latVel,dt,source,faceVel){
      re-lock on every still sample after the stillness abort, freezing
      the posture verdict 朝下 so raising could never cut to panorama.
      The pos term only counts while actually moving takeaway-ward. */
+  /* Putt lock thresholds sit inside a gentle stroke (eff -16 is
+     ~48 deg/s of real backswing rock): the old eff -30 demanded
+     ~91 deg/s backwards, so a normal putt never locked, the
+     posture-transition freeze below then swallowed the whole
+     stroke and the ball could not move at all. The 朝下 verdict
+     is required so raising the phone can never lock as a putt. */
   var swingStarting=source==="sensor"&&resting&&S.calibrated&&
     S.scene==="address"&&!S.calibrating&&
-    (eff<-(puttCtx?30:50)||(S.pos<-(puttCtx?4:4)&&eff<-(puttCtx?12:12)));
+    (puttCtx?(S.postureCls==="down"&&
+      (eff<-16||(S.pos<-2&&eff<-8)))
+     :(eff<-50||(S.pos<-4&&eff<-12)));
   if(swingStarting)S.swingPostureLock=true;
   /* Posture-transition gate: raising/lowering the phone is a large
      rotation that must never be read as a swing. While at rest in
@@ -3781,7 +3808,13 @@ function feedSample(posVel,hingeVel,latVel,dt,source,faceVel){
      through the transition, then re-anchor the virtual ball to
      the settled pose so no phantom backswing/impact can follow. */
   if(source==="sensor"&&resting&&!S.swingPostureLock){
-    if(Math.abs(S.tiltVel||0)>45)S.transitUntil=now+280;
+    /* A calibrated putt takeaway (朝下 verdict, moving away from
+       the ball) is a stroke, not a raise/lower transition: its
+       pitch change must never freeze integration, or a gentle
+       backswing is swallowed sample by sample. */
+    var puttTakeaway=puttCtx&&S.calibrated&&S.postureCls==="down"&&eff<-6;
+    if(puttTakeaway)S.transitUntil=0;
+    else if(Math.abs(S.tiltVel||0)>45)S.transitUntil=now+280;
     if(S.transitUntil&&now<S.transitUntil){S.vel=0;return;}
     if(S.transitUntil&&now>=S.transitUntil){
       S.transitUntil=0;S.pos=0;S.lat=0;prevPos=0;
@@ -3812,6 +3845,15 @@ function feedSample(posVel,hingeVel,latVel,dt,source,faceVel){
   else
     S.hinge=clamp(hingeFromPos,0,115);
   S.lat=clamp(S.lat+clamp(latVel*dt,-14,14),-60,60);
+  /* Resting position trail (sensor): lets a putt backswing clock
+     start at the true takeaway (leaving zero) instead of at the
+     start-threshold crossing, which for a short putt happens
+     near the top and made honest tap-ins look like flicks. */
+  if(source==="sensor"&&resting){
+    if(!S.restTrail)S.restTrail=[];
+    S.restTrail.push({t:now,pos:S.pos});
+    while(S.restTrail.length&&now-S.restTrail[0].t>1200)S.restTrail.shift();
+  }
   if(S.calibrating){
     /* Clubhead preview-follows the phone, but no shot counts before
        calibration completes (all modes): movement just resets the
@@ -3828,7 +3870,7 @@ function feedSample(posVel,hingeVel,latVel,dt,source,faceVel){
      mapping by mistake (the old symmetric 6-degree flip did). */
   if(source==="sensor"&&S.dirCheckPending&&S.calibrated&&S.scene==="address"&&
      (S.phase==="ready"||S.phase==="address")){
-    var chkThresh=putt?3:6; /* below the backswing-start threshold */
+    var chkThresh=putt?2.2:6; /* below the backswing-start threshold */
     if(S.pos<=-chkThresh){
       S.dirCheckPending=false;S.dirVerifiedKey=dirKey();persistPrefs();
       updateDirUI();toast("揮桿方向確認正確，已記住");
@@ -3874,7 +3916,11 @@ function feedSample(posVel,hingeVel,latVel,dt,source,faceVel){
     S.panoSwingHintAt=now;S.diagNote="全景中揮桿未計桿";
     toast("還在全景：手機朝下進打擊位置，靜止校正後再揮桿");
   }
-  var backThresh=putt?-9:-8;
+  /* putt: -2.6 attenuated deg is ~8 deg of real phone rock — a
+     deliberate takeaway, well past a waggle (~3 deg), and early
+     enough that a short putt's backswing clock starts near the
+     takeaway instead of near the top */
+  var backThresh=putt?-2.6:-8;
   var resultShown=$("resultCard").classList.contains("show");
   var active=["backswing","top","downswing","follow","finish"].indexOf(S.phase)>=0;
   /* Clubhead always moves with the phone; scoring starts only in
@@ -3899,10 +3945,17 @@ function feedSample(posVel,hingeVel,latVel,dt,source,faceVel){
   /* a putt stroke only starts moving AWAY from the ball: forward
      motion from rest (a tap, settling the phone) never opens one */
   if((S.phase==="ready"||S.phase==="address")&&canScore&&
-     S.pos<backThresh&&(putt?eff<-8:(eff<0||Math.abs(eff)>30))){
+     S.pos<backThresh&&(putt?eff<-6:(eff<0||Math.abs(eff)>30))){
     if(!S.calibrated){S.calibrated=true;setAddr("done");}
     if(S.scene!=="address"){closeDrawer();setScene("address");}
     S.phase="backswing";S.swingStart=eff<0?now:now-600;
+    if(putt&&source==="sensor"&&S.restTrail){
+      /* backdate to the last resting sample near zero: the true
+         takeaway, so backswing time / tempo measure the stroke */
+      for(var ri=S.restTrail.length-1;ri>=0;ri--){
+        if(S.restTrail[ri].pos>-0.4){S.swingStart=S.restTrail[ri].t;break;}
+      }
+    }
     S.samples=[];S.pathTrail=[];S.impacted=false;S.ballAnim=null;S.downPeak=0;
     S.swingAccelPeak=0;
     S.topPos=S.pos;S.topTime=eff<0?0:now-300;
@@ -3916,28 +3969,30 @@ function feedSample(posVel,hingeVel,latVel,dt,source,faceVel){
   }
   if(S.phase==="backswing"){
     S.topPos=Math.min(S.topPos,S.pos);
-    if(putt&&S.topPos<-10.5&&eff>26&&S.pos>S.topPos+3){
-      S.phase="downswing";S.topTime=now;
+    /* putt forward stroke: eff 14 is ~42 deg/s real — the head is
+       clearly on its way back to the ball, not settling */
+    if(putt&&S.topPos<-4&&eff>14&&S.pos>S.topPos+1.6){
+      S.phase="downswing";S.topTime=puttTopTime(now);
       setPhase("前推","加速通過球，不要減速");
     }else if(S.topPos<-30&&eff>18&&S.pos>S.topPos+5){
       S.phase="top";S.topTime=now;
       setPhase(putt?"後擺頂點":"頂點","轉換方向，下半身先行");
       setTimeout(function(){if(S.phase==="top"){S.phase="downswing";
         setPhase(putt?"前推":"下桿中",putt?"加速通過球，不要減速":"保持 hinge，晚一點 release");}},80);
-    }else if(S.topPos<-(putt?11:10)&&eff>(putt?32:26)&&S.pos>S.topPos+4){
+    }else if(S.topPos<-(putt?3.6:10)&&eff>(putt?18:26)&&S.pos>S.topPos+(putt?2.2:4)){
       /* compact / chip swing: small top, still a real downswing */
-      S.phase="downswing";S.topTime=S.topTime||now-120;
+      S.phase="downswing";S.topTime=putt?puttTopTime(now):(S.topTime||now-120);
       setPhase(putt?"前推":"下桿中",putt?"加速通過球，不要減速":"保持 hinge，晚一點 release");
-    }else if(S.topPos<-16&&S.pos>-6&&eff>30){
-      S.phase="downswing";S.topTime=S.topTime||now-120;
+    }else if(S.topPos<-(putt?7:16)&&S.pos>-(putt?3:6)&&eff>(putt?16:30)){
+      S.phase="downswing";S.topTime=putt?puttTopTime(now):(S.topTime||now-120);
       setPhase(putt?"前推":"下桿中",putt?"加速通過球，不要減速":"保持 hinge，晚一點 release");
-    }else if(S.pos>-3&&Math.abs(eff)<25&&now-S.swingStart>1500){
+    }else if(S.pos>-(putt?1.2:3)&&Math.abs(eff)<(putt?12:25)&&now-S.swingStart>1500){
       S.phase="ready";S.swingPostureLock=false;S.samples=[];S.swingStart=0;setPhase("待命","重新回到 Address 再開始");
     }
   }
-  if(S.phase==="backswing"&&prevPos<0&&S.pos>=0&&eff>(putt?70:40)){
+  if(S.phase==="backswing"&&prevPos<0&&S.pos>=0&&eff>(putt?24:40)){
     /* crossed the ball at speed without a detected top: still a shot */
-    S.phase="downswing";S.topTime=S.topTime||now-100;
+    S.phase="downswing";S.topTime=putt?puttTopTime(now):(S.topTime||now-100);
   }
   if(S.phase==="downswing")S.downPeak=Math.max(S.downPeak||0,eff);
   /* Crossing check also catches a swing whose top->downswing switch
@@ -3945,7 +4000,7 @@ function feedSample(posVel,hingeVel,latVel,dt,source,faceVel){
      jump / top pause): pos>=0 with a real backswing behind it is
      still contact, never a silent whiff. */
   if((S.phase==="downswing"||S.phase==="top")&&S.pos>=0&&!S.impacted&&
-     (prevPos<0||S.topPos<-8)){
+     (prevPos<0||S.topPos<-(putt?3:8))){
     /* Impact needs real through-speed at the ball, not just crossing
        the position: a slow rehearsal swing, a checked/aborted swing,
        walking the club back through address or waving in the finish
@@ -3954,19 +4009,20 @@ function feedSample(posVel,hingeVel,latVel,dt,source,faceVel){
        allowance covers one jittery sample at contact. */
     /* Speeds compared in equivalent (unattenuated) deg/s for the
        putter, so sensor / demo / drag share one threshold: a putt
-       needs a real forward stroke (>=118, above the 105 dead
-       zone) AND a complete backswing arc for its length AND, on
-       the sensor path, a backswing that took real time (>=240ms
-       back, >=90ms through) — a light touch, waggle, forward
-       tap or quick flick is a rehearsal, never a shot, and the
-       ball does not move at all. Full swing floors rose too, so
-       a checked half-motion cannot count as a drive. */
+       needs a real forward stroke (>=76 deg/s at the ball, about
+       a 0.5 m tap-in pace) AND a complete backswing arc for its
+       length AND, on the sensor path, a backswing that took real
+       time (>=170ms from takeaway to the true top, >=80ms
+       through) — a light touch, waggle, forward tap or quick
+       flick is a rehearsal, never a shot, and the ball does not
+       move at all. A normal 3 m stroke peaks near 136, far above
+       the floor, so ordinary pace always counts. */
     var effEq=putt?(source==="sensor"?eff/PUTT_SENSOR_ATTEN:eff):eff;
     var downEq=putt?(source==="sensor"?(S.downPeak||0)/PUTT_SENSOR_ATTEN:(S.downPeak||0)):(S.downPeak||0);
-    var minSpeed=putt?118:(club().type==="wedge"?90:115);
+    var minSpeed=putt?76:(club().type==="wedge"?90:115);
     var ampOk=!putt||S.topPos<=-puttRequiredBackAmp(S.putt.dist);
     var timeOk=!putt||source!=="sensor"||
-      ((S.topTime||now)-(S.swingStart||now)>=240&&now-(S.topTime||now)>=90);
+      ((S.topTime||now)-(S.swingStart||now)>=170&&now-(S.topTime||now)>=80);
     var realHit=ampOk&&timeOk&&(effEq>=minSpeed||
       (downEq>=minSpeed*1.45&&effEq>=minSpeed*.75));
     if(realHit){
@@ -3990,7 +4046,7 @@ function feedSample(posVel,hingeVel,latVel,dt,source,faceVel){
         putt?"回到 Address：完整後擺，加速通過球位才計桿":"回到 Address，正式揮桿請加速通過球位；慢揮只練動作不計桿");
     }
   }
-  if(S.phase==="follow"&&(S.pos>(putt?4:30)||
+  if(S.phase==="follow"&&(S.pos>(putt?2.5:30)||
      now-(S.impactTime||now)>(putt?520:620))){
     S.phase="finish";S.settleSince=now;
     setPhase(putt?"送桿":"收桿","保持平衡，停住看結果");
@@ -4654,11 +4710,12 @@ function puttOutcome(dist,roll,aimCm,breakCm,faceErrCm,stimp){
 }
 /* Sensor putt velocity is attenuated twice on its way to the drawn
    clubhead (x0.55 in onMotion/onOrientation, x0.6 putter feel gain).
-   Rescale sensor velocity back to the equivalent scale the demo/drag
-   paths use — but the curve above (105 dead zone, +48/m) is sized
-   for this rescaled scale; the old 45/+25 curve on rescaled speed
-   was the 輕碰就滾出去 regression. Do not retune one without the
-   other. */
+   Rescale sensor velocity back to real phone deg/s — the scale
+   the demo/drag paths and the quadratic pace curve use. Every
+   putt gate must state which scale it is on: position gates are
+   attenuated degrees (~1/3 of real rotation), speed gates are
+   rescaled real deg/s. Mixing the two caused both regressions
+   (輕碰就滾出去, then 完全推不動). */
 var PUTT_SENSOR_ATTEN=.55*.6;
 function puttVelEq(maxVel){
   return S.lastSource==="sensor"?maxVel/PUTT_SENSOR_ATTEN:maxVel;
