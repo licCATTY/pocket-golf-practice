@@ -70,7 +70,7 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;min
 .hud{position:absolute;pointer-events:none;z-index:5}
 .hudRow{display:flex;gap:8px;flex-wrap:nowrap;align-items:center}
 .hudRow .pill{white-space:nowrap;flex:none}
-#sensorTxt{max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sensorTxt{max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #posturePill{font-size:12px;padding:6px 11px;font-variant-numeric:tabular-nums}
 body[data-scene="address"] #posturePill{font-size:11px;padding:5px 9px;opacity:.92;backdrop-filter:none}
 /* first-use raise/lower angle learning */
@@ -87,7 +87,7 @@ body[data-scene="address"] #posturePill{font-size:11px;padding:5px 9px;opacity:.
 .learnBar{height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin:14px 0 16px}
 .learnBar i{display:block;height:100%;width:0;background:var(--acc);border-radius:99px;transition:width .12s linear}
 .learnCard .btn{width:100%}
-.hudTL{top:12px;left:12px;display:flex;flex-direction:column;gap:8px;max-width:72%}
+.hudTL{top:12px;left:12px;display:flex;flex-direction:column;gap:8px;max-width:calc(100% - 124px)}
 .pill{display:inline-flex;align-items:center;gap:7px;background:rgba(8,14,9,.62);backdrop-filter:blur(10px);
   border:1px solid rgba(255,255,255,.15);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:800;width:fit-content}
 .pill .dot{width:9px;height:9px;border-radius:50%;background:var(--dim);flex:none}
@@ -559,10 +559,10 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
 .diagCell .k{font-size:11.5px;color:var(--mut);letter-spacing:.06em}
 .diagCell .v{font-size:15.5px;font-weight:900;margin-top:3px;font-variant-numeric:tabular-nums;word-break:break-word}
 .diagCell .v.ok{color:var(--good)} .diagCell .v.warn{color:var(--acc2)} .diagCell .v.bad{color:var(--bad)}
-.toast{position:fixed;left:50%;top:calc(138px + env(safe-area-inset-top,0px));
-  transform:translate(-50%,-16px);background:rgba(10,18,11,.94);border:1px solid rgba(201,241,111,.4);color:var(--ink);
-  padding:13px 20px;border-radius:999px;font-size:15px;font-weight:800;opacity:0;pointer-events:none;transition:.3s;z-index:100;
-  max-width:92vw;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.5)}
+.toast{position:fixed;left:50%;top:calc(104px + env(safe-area-inset-top,0px));
+  transform:translate(-50%,-16px);background:rgba(10,18,11,.92);border:1px solid rgba(201,241,111,.4);color:var(--ink);
+  padding:9px 15px;border-radius:999px;font-size:13.5px;font-weight:800;line-height:1.45;opacity:0;pointer-events:none;transition:.3s;z-index:100;
+  max-width:min(88vw,430px);text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.5)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 @media(max-width:560px){
   .wrap{padding-left:10px;padding-right:10px}
@@ -821,8 +821,8 @@ body.drawer-open .toast{top:auto;bottom:calc(24px + max(env(safe-area-inset-bott
      in the drawer) */
   .brand{display:none}
   .diagLine{display:none}
-  .tabBar button small{display:none}
-  .tabBar button{min-height:46px;padding:6px 4px}
+  .tabBar button small{display:block;font-size:10px;margin-top:0}
+  .tabBar button{min-height:46px;padding:5px 4px}
   .addrInfo p{-webkit-line-clamp:1}
   .safetyLine{font-size:11px}
 }
@@ -2646,7 +2646,7 @@ function normDeg(d){if(!isFinite(d))return 0;d%=360;
    reading as "raised". Gravity (devicemotion) is primary;
    orientation beta/gamma is the signed fallback. A learned pair of
    personal pitch angles may nudge the pitch midpoint inside clamps. */
-var LOWER_CONFIRM_MS=70,RAISE_HOLD_MS=150,CALIB_STILL_MS=800;
+var LOWER_CONFIRM_MS=110,RAISE_HOLD_MS=150,CALIB_STILL_MS=800;
 var lastGravityT=0;
 function postureLearnValid(L){
   return !!L&&L.up>=60&&L.down<=48&&L.up-L.down>=18;
@@ -3101,6 +3101,20 @@ function tickPosture(now){
   var th=postureThresholds();
   if(S.scene==="address"){
     S.lowerEvidence=0;
+    /* Sustained 中間姿態 while uncalibrated is not Address: a transient
+       pass through the "down" band (flat-up rotating to a mid pose)
+       must not park the player in the Address scene with calibration
+       paused forever. ~1.2s of mid returns to the panorama read;
+       a brief grip adjustment inside that window changes nothing,
+       and a calibrated Address is never bounced out by drift. */
+    if(S.postureCls==="mid"&&!S.calibrated&&!S.swingPostureLock){
+      if(!S.midSince)S.midSince=now;
+      else if(now-S.midSince>1200){
+        S.midSince=0;S.raiseEvidence=0;
+        raiseToPanorama(true);promptLowerForAddress("pause");
+        return;
+      }
+    }else S.midSince=0;
     /* Raise only on the dual check (glass to player + top up, already
        in postureCls) with a settled hand: a backswing sweeping pitch
        through 60-80 deg at speed can never cut to panorama. Evidence
@@ -3112,10 +3126,17 @@ function tickPosture(now){
       S.raiseEvidence=0;raiseToPanorama(true);}
     return;
   }
-  /* panorama: the instant the phone goes down, cut to Address */
+  /* panorama: the instant the phone goes down, cut to Address.
+     The 2x "decisive" rate only counts for a real Address grip
+     (phone top clearly down) or flat glass-down — merely passing
+     through low pitch with the glass still facing up (flat-up
+     rotating toward a mid pose) accumulates at 1x, so that
+     transient can no longer cut to Address by itself. */
   S.raiseEvidence=0;
+  var decisiveDown=(S.topCos!=null&&S.topCos<=-0.20)||
+    (S.faceCos!=null&&S.faceCos<=-0.40);
   S.lowerEvidence=postureEvidenceStep(S.lowerEvidence,S.postureCls,"down",
-    th.down-S.tiltSmooth,dtMs);
+    decisiveDown?th.down-S.tiltSmooth+9:0,dtMs);
   if(S.lowerEvidence>=LOWER_CONFIRM_MS){
     S.lowerEvidence=0;enterAddress(true);}
 }
@@ -3709,7 +3730,7 @@ function feedSample(posVel,hingeVel,latVel,dt,source,faceVel){
        must never count as a shot. A normal swing (even a short wedge
        or a gentle putt) crosses far above these floors; the peak
        allowance covers one jittery sample at contact. */
-    var minSpeed=putt?10:(club().type==="wedge"?70:85);
+    var minSpeed=putt?8:(club().type==="wedge"?70:85);
     var realHit=eff>=minSpeed||((S.downPeak||0)>=minSpeed*1.6&&eff>=minSpeed*.55);
     if(realHit){
       S.impacted=true;S.impactTime=now;S.phase="follow";
@@ -4205,7 +4226,7 @@ function finalizeFullSwing(m){
         stabDisp*((startDir+est.faceToPath)>=0?1:-1))*.72;
     /* soft cap only trims extremes: a genuinely bad swing still
        finds rough, sand, water or OB — challenge stays real */
-    dev=56*Math.tanh(dev/56);
+    dev=62*Math.tanh(dev/62);
     if(stability.total<58)weakFx.push("穩定度 "+stability.total+
       " 散布放大約 "+Math.round(stabDisp*.72)+"y（球場容錯後）");
     roll*=sit.eff.roll*(1+sit.along*.025);
@@ -4399,7 +4420,7 @@ function puttVelEq(maxVel){
 function finalizePutt(m){
   var p=S.putt,model=puttModel();
   var velEq=puttVelEq(m.maxVel);
-  var executed=clamp(3*Math.pow(Math.max(velEq,1)/130,2),.12,18); /* 有效距離 m */
+  var executed=clamp(3*Math.pow(Math.max(velEq,1)/115,2),.12,18); /* 有效距離 m */
   var actualRoll=executed/(model.slopeFactor*model.grainFactor*model.stimpFactor);
   var faceErrCm=clamp(m.latAtImpact*1.1,-25,25)*(S.handed==="R"?1:-1);
   var out=puttOutcome(p.dist,actualRoll,p.aim,model.breakCm,faceErrCm,p.stimp);
@@ -6921,12 +6942,12 @@ var DAYTIME={
     rough:["#4c7c3e","#264c26"],fairway:["#7fb45c","#5d9c4a","#3f7d36"],
     trees:["#335c36","#3f7040","#4c8448"],treeShadow:"rgba(20,42,22,.5)",
     deck:["#2e6334","#1c4423"],mat:["#35703c","#23512b"],lamps:false,stars:false,moon:false},
-  afternoon:{label:"下午",sky:["#4a8cc6","#9cc6e4","#f0eed4"],sunX:.8,sunY:.13,sunR:18,
-    sunCore:"rgba(255,250,220,.95)",sunGlow:"rgba(255,236,170,.6)",
+  afternoon:{label:"下午",sky:["#2f6fb4","#7fb2dc","#f6e3ae"],sunX:.82,sunY:.16,sunR:19,
+    sunCore:"rgba(255,244,196,.98)",sunGlow:"rgba(255,214,120,.72)",
     cloud:"rgba(255,255,255,.66)",cloudShade:"rgba(150,180,210,.4)",
     ridgeFar:["#749cba","#9fbcc9"],ridgeMid:["#4b7860","#6b8f72"],ridgeNear:["#2f5a3a","#456c47"],
     treeline:"#2a5032",mist:"rgba(232,240,238,",haze:"rgba(242,244,226,",
-    rough:["#4a7a3a","#244a24"],fairway:["#7cb256","#5a9846","#3c7832"],
+    rough:["#527a34","#2a4c20"],fairway:["#8ab854","#639c42","#427a30"],
     trees:["#2f5832","#3c6c3c","#4a8044"],treeShadow:"rgba(18,40,20,.55)",
     deck:["#2c6032","#1a4021"],mat:["#336c38","#214c27"],lamps:false,stars:false,moon:false},
   dusk:{label:"黃昏",sky:["#39497c","#a9667e","#f4b878"],sunX:.16,sunY:.86,sunR:24,
