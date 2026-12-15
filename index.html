@@ -66,6 +66,23 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;min
   100%{opacity:0;transform:translate(-50%,-50%) scale(calc(1.25*var(--fp,1)))}
 }
 .hud{position:absolute;pointer-events:none;z-index:5}
+.hudRow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#posturePill{font-size:12px;padding:6px 11px;font-variant-numeric:tabular-nums}
+body[data-scene="address"] #posturePill{font-size:11px;padding:5px 9px;opacity:.92;backdrop-filter:none}
+/* first-use raise/lower angle learning */
+.learnOverlay{position:absolute;inset:0;z-index:40;display:grid;place-items:center;
+  background:rgba(4,10,5,.55);backdrop-filter:blur(3px);padding:18px}
+.learnCard{width:min(330px,92%);background:linear-gradient(165deg,rgba(24,38,26,.97),rgba(10,18,12,.97));
+  border:1px solid rgba(201,241,111,.4);border-radius:24px;padding:20px 20px 16px;text-align:center;
+  box-shadow:0 28px 64px rgba(0,0,0,.62)}
+.learnStep{font-size:11px;font-weight:900;letter-spacing:.18em;color:var(--acc)}
+.learnTitle{font-size:23px;font-weight:900;margin:6px 0 4px}
+.learnCard p{font-size:13.5px;line-height:1.55;color:#d5dfd0;margin:4px 0 10px}
+.learnTilt{font-size:44px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;color:#e6faa8}
+.learnTilt small{font-size:13px;font-weight:800;color:var(--mut)}
+.learnBar{height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin:14px 0 16px}
+.learnBar i{display:block;height:100%;width:0;background:var(--acc);border-radius:99px;transition:width .12s linear}
+.learnCard .btn{width:100%}
 .hudTL{top:12px;left:12px;display:flex;flex-direction:column;gap:8px;max-width:72%}
 .pill{display:inline-flex;align-items:center;gap:7px;background:rgba(8,14,9,.62);backdrop-filter:blur(10px);
   border:1px solid rgba(255,255,255,.15);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:800;width:fit-content}
@@ -116,6 +133,15 @@ body[data-handed="L"] .quickBar{left:auto;right:12px;justify-content:flex-end}
 body[data-scene="address"] .puttReadBar{display:none!important}
 body[data-scene="panorama"][data-mode="putt"] .hudBR,
 body[data-scene="panorama"][data-mode="course"] .hudBR{display:none!important}
+/* course panorama: the hole map is the content — drop duplicate HUD
+   rows (count, ball colour, handedness, context duplicate; all still
+   in the drawer) so tee, ball and green are never under the chrome */
+body[data-scene="panorama"][data-mode="course"] #countChip,
+body[data-scene="panorama"][data-mode="course"] #quickBall,
+body[data-scene="panorama"][data-mode="course"] #quickHand,
+body[data-scene="panorama"][data-mode="course"] #quickContext{display:none!important}
+body[data-scene="panorama"][data-mode="course"] .quickBar{max-width:calc(100% - 148px);flex-wrap:nowrap}
+body[data-scene="panorama"][data-mode="course"] .quickBar button{padding:8px 10px;font-size:12.5px;white-space:nowrap}
 /* ===== golf bag at the bay: stand bag beside the mat (RH right,
    LH mirrored left) with the current-club badge next to it ===== */
 .bagDock{position:absolute;right:10px;bottom:8px;z-index:7;display:flex;align-items:flex-end;gap:8px;
@@ -570,7 +596,10 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
         <canvas id="impactCanvas"></canvas>
       </div>
       <div class="hud hudTL">
-        <span class="pill warn" id="sensorPill"><span class="dot"></span><span id="sensorTxt">未啟用感測器</span></span>
+        <div class="hudRow">
+          <span class="pill warn" id="sensorPill"><span class="dot"></span><span id="sensorTxt">未啟用感測器</span></span>
+          <span class="pill" id="posturePill" aria-label="即時俯仰角與姿態判定">俯仰 —°</span>
+        </div>
         <button class="pill" id="contextPill" aria-label="開啟目前模式調整">7I · 球道 · 目標 150y</button>
         <button class="pill" id="countChip" aria-label="揮桿次數與歷史紀錄">Count 0</button>
       </div>
@@ -592,6 +621,16 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
         <button id="quickStrategy" class="hidden" aria-label="開啟本洞策略預覽：球道圖、距離、建議落點與危險區">策略預覽</button>
         <button id="quickRestartHole" class="hidden" aria-label="重新開始這一洞單洞練習">重打本洞</button>
         <button id="quickTime" aria-label="練習場時段：上午，點按切換上午、下午、黃昏、夜間" title="練習場時段：上午（點按切換）"></button>
+      </div>
+      <div class="learnOverlay hidden" id="postureLearn" role="dialog" aria-label="學習抬起與放下角度">
+        <div class="learnCard">
+          <div class="learnStep" id="learnStep">第 1 步 / 2 · 記住你的握持角度</div>
+          <div class="learnTitle" id="learnTitle">舉起手機看螢幕</div>
+          <p id="learnDesc">像看全景一樣直立舉起、螢幕朝向自己，保持靜止，系統會記住這個角度。</p>
+          <div class="learnTilt"><span id="learnTilt">—</span><small>° 俯仰角</small></div>
+          <div class="learnBar"><i id="learnBarFill"></i></div>
+          <button class="btn ghost" id="learnSkipBtn">先跳過，用預設角度</button>
+        </div>
       </div>
       <div class="puttReadBar hidden" id="puttReadBar" aria-label="推桿判讀：瞄準與力道調整">
         <span class="prbLab">判讀</span>
@@ -1007,6 +1046,7 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
         <div class="btnRow" style="margin-top:0">
           <button class="btn amber" id="diagEnableBtn">啟用感測器（動作與方向）</button>
           <button class="btn ghost" id="recalibBtn">重新 Address 校正</button>
+          <button class="btn ghost" id="relearnPostureBtn">重新學習抬起／放下角度</button>
         </div>
         <div class="diagGrid">
           <div class="diagCell"><div class="k">目前輸入模式</div><div class="v" id="diagMode">未啟用</div></div>
@@ -1133,6 +1173,21 @@ function holeHazards(i){
   return {hz:hz,windDir:Math.floor(rnd()*8),windSpd:Math.round(1+rnd()*5)};
 }
 var WIND_NAMES=["北風","東北風","東風","東南風","南風","西南風","西風","西北風"];
+/* Fairway centreline x (yards) at fraction f tee->green. One definition
+   shared by the map renderer, strategy preview and shot engine, so the
+   fairway the player sees is the fairway the ball is judged on. The
+   dogleg turns through the landing zone (smoothstep over f .16-.82)
+   instead of kinking at the green. */
+function holeCenterX(hole,f){
+  var t=clamp((clamp(f,0,1)-.16)/.66,0,1);
+  return hole.bend*38*(t*t*(3-2*t));
+}
+/* Hazard centre in hole yards: fx is offset from the fairway
+   centreline at that depth, so bunkers/water guard the fairway and
+   green on doglegs too instead of floating off in the rough. */
+function hazardXY(hole,z){
+  return {x:holeCenterX(hole,z.fy)+z.fx*34,y:z.fy*hole.y};
+}
 
 /* ================= state ================= */
 function $(id){return document.getElementById(id);}
@@ -1192,6 +1247,12 @@ var S={
   postureCls:null, postureClsHeld:null, postureSince:0, postureSnooze:0, orientVel:0,
   panoSince:0, nzSmooth:null, raiseSince:0, puttHoldShown:false,
   addrNz:typeof prefs.addrNz==="number"?clamp(prefs.addrNz,.2,.95):null,
+  /* learned raise/lower pitch (degrees), only ever a bounded nudge to
+     the wide default thresholds — see postureThresholds */
+  postureLearn:(prefs.postureLearn&&typeof prefs.postureLearn.up==="number"&&
+    typeof prefs.postureLearn.down==="number")?prefs.postureLearn:null,
+  postureLearnSkip:!!prefs.postureLearnSkip,
+  tilt:null,tiltSmooth:null,learnFlow:null,
   clubByMode:{swing:prefs.club||null,putt:"Putter",course:null},
   sessionCount:0,lastReplay:null,pathTrail:[],replayAnim:null,formalStash:null,
   diag:{permMotion:"未請求",permOrient:"未請求",events:0,times:[],lastT:0,lastType:"",lastClock:"",
@@ -1202,7 +1263,8 @@ function freshCourse(){return {hole:0,strokes:0,scores:[],bx:0,by:0,lie:"發球�
 function persistPrefs(){save("prefs",{club:S.club,ball:S.ball,handed:S.handed,grip:S.grip,
   sound:S.sound,vibrate:S.vibrate,volume:S.volume,scenario:S.scenario,
   ambient:S.ambient,ambientVol:S.ambientVol,
-  dirFlip:S.dirFlip,dirVerifiedKey:S.dirVerifiedKey,dayTime:S.dayTime,addrNz:S.addrNz});}
+  dirFlip:S.dirFlip,dirVerifiedKey:S.dirVerifiedKey,dayTime:S.dayTime,addrNz:S.addrNz,
+  postureLearn:S.postureLearn,postureLearnSkip:S.postureLearnSkip});}
 function dirKey(){return S.handed+"|"+S.grip;}
 function dirNeedsCheck(){return S.dirVerifiedKey!==dirKey();}
 function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");
@@ -1222,12 +1284,19 @@ function primeAudio(){
   }catch(e){audioCtx=null;masterGain=null;}
 }
 function audioOut(){return masterGain||(audioCtx&&audioCtx.destination);}
+/* Soft UI tone: low pitch, gentle attack, low-passed, quiet — a warm
+   wooden tap, never a sharp electronic beep. */
 function beep(freq,dur){ if(!S.sound||!audioCtx)return;
   try{
+    var t=audioCtx.currentTime,d=dur||.18;
     var o=audioCtx.createOscillator(),g=audioCtx.createGain();
-    o.frequency.value=freq||880;o.type="sine";g.gain.setValueAtTime(.12,audioCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+(dur||.15));
-    o.connect(g);g.connect(audioOut());o.start();o.stop(audioCtx.currentTime+(dur||.15));
+    var lp=audioCtx.createBiquadFilter();lp.type="lowpass";lp.frequency.value=1500;lp.Q.value=.4;
+    o.frequency.value=clamp(freq||660,240,880);o.type="sine";
+    g.gain.setValueAtTime(.0001,t);
+    g.gain.exponentialRampToValueAtTime(.05,t+.035);
+    g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(g);g.connect(lp);lp.connect(audioOut());
+    o.start(t);o.stop(t+d+.03);
   }catch(e){}
   if(S.vibrate&&navigator.vibrate)try{navigator.vibrate(35);}catch(e){}
 }
@@ -1434,7 +1503,10 @@ function updateContextPill(){
   var txt;
   if(S.mode==="swing"){var sc=scenario();txt=S.club+" · "+sc.name+" · 目標 "+S.target+"y";}
   else if(S.mode==="putt"){txt="Putter · "+S.putt.dist.toFixed(1)+"m · Stimp "+S.putt.stimp;}
-  else{var h=courseHole();txt=(S.course.practice?"單洞練習 · ":"")+"第 "+(S.course.hole+1)+" 洞 Par "+h.par+" · "+S.club+" · 剩 "+Math.round(courseRemaining())+"y · "+S.course.lie;}
+  else{var h=courseHole();var shape=h.bend>0?"狗腿右":h.bend<0?"狗腿左":"直道";
+    txt=S.course.practice?
+      "單洞·第"+(S.course.hole+1)+"洞 Par"+h.par+" "+shape+"·"+S.club+"·剩"+Math.round(courseRemaining())+"y":
+      "第"+(S.course.hole+1)+"洞 Par"+h.par+" "+shape+"·第"+(S.course.strokes+1)+"桿·"+S.club+"·剩"+Math.round(courseRemaining())+"y";}
   $("contextPill").textContent=txt+" ▾";
   $("quickBall").textContent=ballDef().name+" ▾";
   var qt=$("quickTime");
@@ -1549,6 +1621,7 @@ function updateDiag(){
     d.orient?d.orient.map(Math.round).join(","):"",
     d.accel?d.accel.map(function(v){return v.toFixed(1);}).join(","):"",
     d.lastClock,d.posture,stateTxt,Math.round(S.pos),Math.round(S.face),
+    S.tiltSmooth==null?"":Math.round(S.tiltSmooth),S.postureCls||"",
     Math.round(S.rawGyroMag||0),$("testPanel").classList.contains("hidden")?0:1].join("|");
   if(sig===updateDiag._sig)return;
   updateDiag._sig=sig;
@@ -1564,8 +1637,19 @@ function updateDiag(){
   $("diagState").textContent=stateTxt;
   $("diagAccel").textContent=d.accel?d.accel.map(function(v){return v.toFixed(1);}).join(" / "):"—";
   $("diagLast").textContent=d.lastClock||"—";
-  $("diagPosture").textContent=d.posture+(d.nz!==null&&d.nz!==undefined?
-    "（螢幕法線 z="+d.nz.toFixed(2)+"，β="+Math.round(d.beta||0)+"° γ="+Math.round(d.gamma||0)+"°）":"");
+  var pth=postureThresholds();
+  $("diagPosture").textContent=d.posture+(S.tiltSmooth!=null?
+    "（俯仰 "+Math.round(S.tiltSmooth)+"° · "+(d.tiltSource||"—")+
+    " · 門檻 抬起≥"+Math.round(pth.up)+"° 放下≤"+Math.round(pth.down)+"°"+
+    (pth.learned?" · 已學習 "+S.postureLearn.up+"°/"+S.postureLearn.down+"°":" · 預設門檻")+"）":"");
+  var pp=$("posturePill");
+  if(pp){
+    var ptxt=S.tiltSmooth==null?"俯仰 —°":
+      "俯仰 "+Math.round(S.tiltSmooth)+"° · "+
+      (S.postureCls==="up"?"抬起":S.postureCls==="down"?"放下":"中間");
+    if(pp.textContent!==ptxt)pp.textContent=ptxt;
+    pp.className="pill"+(S.postureCls==="mid"||S.tiltSmooth==null?" warn":" live");
+  }
   /* main-screen sensor test panel (collapsible, screenshot-friendly) */
   $("testHz").textContent=hz+" Hz";
   $("testHz").className="v "+(hz>=15?"ok":hz>0?"warn":"bad");
@@ -1585,8 +1669,8 @@ function updateDiag(){
     line.innerHTML=pre+"感測器 <b>"+hz+"Hz</b> · "+phaseZh+" · "+
       (S.calibrated?"已校正":"未校正")+" · 桿頭 "+Math.round(S.pos)+"° · 速度 "+
       Math.round(Math.abs(S.vel||0))+"°/s · "+d.posture.split("（")[0]+
-      " z="+(S.nzSmooth==null?"—":S.nzSmooth.toFixed(2))+
-      "（放下≥"+th.down.toFixed(2)+" 抬起≤"+th.up.toFixed(2)+"）"+
+      " 俯仰"+(S.tiltSmooth==null?"—":Math.round(S.tiltSmooth))+"°"+
+      "（抬起≥"+Math.round(th.up)+"° 放下≤"+Math.round(th.down)+"°）"+
       (S.diagNote?" · "+S.diagNote:"");
   }
   else if(S.inputMode==="wait")
@@ -1717,34 +1801,126 @@ function enableDragFallback(){
 }
 var orient={a:0,b:0,g:0};
 function wrapDeg(d){while(d>180)d-=360;while(d<-180)d+=360;return d;}
-/* Unified posture rule, all three modes: phone raised = panorama
-   (range / green read / fairway, unlimited dwell), phone lowered to
-   the Address stance and held still = calibration starts, swing/putt
-   only after calibration. nz = |screen-normal z|: ~1 flat face-up,
-   ~0 upright facing the player. Thresholds carry a wide hysteresis
-   gap and adapt to the player's own Address grip (learned at each
-   successful calibration), so a grip that naturally reads mid/up
-   never bounces between scenes. */
-var LOWER_CONFIRM_MS=120,RAISE_HOLD_MS=150,CALIB_STILL_MS=1200;
+/* Unified posture rule, all three modes, from the gravity vector:
+   pitch = angle of the screen from flat. Raised upright, screen
+   facing the player (pitch ~75-90) = panorama; lowered flat, screen
+   up, head down over the ball (pitch ~0-35) = Address. The two
+   poses are far apart, so thresholds are wide and loose with a
+   hysteresis band between them, and switching is immediate.
+   Gravity (devicemotion) is the primary source — it does not drift
+   and does not depend on deviceorientation being granted or alive;
+   orientation beta/gamma is only a fallback when gravity is stale.
+   A learned pair of personal angles may nudge the midpoint, but
+   only inside hard clamps and only when the pair is sane, so a bad
+   learn can never lock the player out of either scene (the old
+   nz-based learned threshold could demand pitch>=83 to raise). */
+var LOWER_CONFIRM_MS=80,RAISE_HOLD_MS=80,CALIB_STILL_MS=1200;
+var lastGravityT=0;
+function postureLearnValid(L){
+  return !!L&&L.up>=60&&L.down<=48&&L.up-L.down>=18;
+}
 function postureThresholds(){
-  /* Learned Address tilt adapts the gates, but the clamps are wide:
-     an upright Address grip (nz~0.3) must still read as "lowered",
-     and a flat grip (nz~0.95) must still read as "raised" when the
-     phone comes up. A poisoned learned value can never lock the
-     player out of either scene. */
-  var base=S.addrNz==null?.62:S.addrNz;
-  var down=clamp(base-.08,.28,.66);
-  var up=clamp(down-.22,.12,.40);
-  return {down:down,up:up};
+  if(postureLearnValid(S.postureLearn)){
+    var mid=clamp((S.postureLearn.up+S.postureLearn.down)/2,45,55);
+    var half=clamp((S.postureLearn.up-S.postureLearn.down)*.22,6,10);
+    return {up:mid+half,down:mid-half,learned:true};
+  }
+  return {up:58,down:42,learned:false};
+}
+function postureClassify(tilt){
+  var th=postureThresholds();
+  return tilt>=th.up?"up":tilt<=th.down?"down":"mid";
+}
+function setTilt(tilt,source){
+  S.tilt=tilt;
+  S.tiltSmooth=S.tiltSmooth==null?tilt:S.tiltSmooth*.5+tilt*.5;
+  S.nzSmooth=Math.cos(S.tiltSmooth*Math.PI/180); /* legacy diag value */
+  S.postureCls=postureClassify(S.tiltSmooth);
+  S.diag.tilt=S.tiltSmooth;S.diag.tiltSource=source;
+  S.diag.posture=S.postureCls==="down"?"放下（Address 姿勢）":
+    S.postureCls==="up"?"抬起（看全景）":"中間姿態";
+  return S.postureCls;
+}
+function postureFromGravity(acc){
+  var mag=Math.hypot(acc.x||0,acc.y||0,acc.z||0);
+  if(mag<6||mag>14)return false; /* swing acceleration: keep last pose */
+  lastGravityT=performance.now();
+  var tilt=Math.acos(clamp(Math.abs(acc.z||0)/mag,0,1))*180/Math.PI;
+  setTilt(tilt,"重力");
+  return true;
 }
 function postureFromOrientation(beta,gamma){
   var nz=Math.abs(Math.cos(beta*Math.PI/180)*Math.cos(gamma*Math.PI/180));
   S.diag.nz=nz;S.diag.beta=beta;S.diag.gamma=gamma;
-  S.nzSmooth=S.nzSmooth==null?nz:S.nzSmooth*.62+nz*.38;
-  var th=postureThresholds();
-  var cls=S.nzSmooth>=th.down?"down":S.nzSmooth<=th.up?"up":"mid";
-  S.diag.posture=cls==="down"?"放下（Address 姿勢）":cls==="up"?"抬起（看全景）":"中間姿態";
-  return cls;
+  if(performance.now()-lastGravityT<=600)return S.postureCls; /* gravity wins */
+  return setTilt(Math.acos(clamp(nz,0,1))*180/Math.PI,"orientation");
+}
+/* ---- first-use raise/lower learning ----
+   Two held poses, captured only when still and in a sane range,
+   saved to prefs. Skippable, redoable from sensor diagnostics, and
+   the result only nudges thresholds inside the clamps above. */
+function maybeStartPostureLearn(now){
+  if(S.learnFlow||!S.sensorOn||S.tiltSmooth==null)return;
+  if(postureLearnValid(S.postureLearn)||S.postureLearnSkip)return;
+  if(flowLocked()||S.phase==="replay")return;
+  if(document.body.classList.contains("drawer-open"))return;
+  startPostureLearn();
+}
+function startPostureLearn(){
+  S.learnFlow={step:1,up:null,stableSince:0,candidate:null};
+  $("postureLearn").classList.remove("hidden");
+  syncLearnUI("像看全景一樣直立舉起、螢幕朝向自己，保持靜止，系統會記住這個角度。");
+}
+function syncLearnUI(desc){
+  var f=S.learnFlow;if(!f)return;
+  $("learnStep").textContent="第 "+f.step+" 步 / 2 · 記住你的握持角度";
+  $("learnTitle").textContent=f.step===1?"舉起手機看螢幕":"放下手機成打擊位置";
+  if(desc)$("learnDesc").textContent=desc;
+}
+function endPostureLearn(){
+  S.learnFlow=null;
+  $("postureLearn").classList.add("hidden");
+}
+function tickPostureLearn(now){
+  var f=S.learnFlow;
+  if(!f){maybeStartPostureLearn(now);return;}
+  if(!S.sensorOn||S.tiltSmooth==null)return;
+  $("learnTilt").textContent=Math.round(S.tiltSmooth);
+  var tilt=S.tiltSmooth,still=(S.rawGyroMag||0)<30;
+  var inRange=f.step===1?tilt>=55:(tilt<=50&&f.up-tilt>=18);
+  if(!inRange){
+    f.stableSince=0;$("learnBarFill").style.width="0%";
+    syncLearnUI(f.step===1?
+      (tilt<55?"再舉直一點：手機直立、螢幕朝向自己，像平常看全景那樣。":"保持靜止…"):
+      (tilt>50?"再放平一點：整個螢幕往下放、螢幕朝上，頭往下看球位。":
+        "和舉起的角度太接近了，請再放平一點。"));
+    return;
+  }
+  if(!still||f.candidate==null||Math.abs(tilt-f.candidate)>3.5){
+    f.candidate=tilt;f.stableSince=still?now:0;
+    $("learnBarFill").style.width="0%";
+    syncLearnUI("角度對了，保持靜止…");
+    return;
+  }
+  var held=now-f.stableSince;
+  $("learnBarFill").style.width=clamp(held/700*100,0,100)+"%";
+  if(held<700)return;
+  if(f.step===1){
+    f.up=Math.round(tilt);f.step=2;f.stableSince=0;f.candidate=null;
+    $("learnBarFill").style.width="0%";
+    syncLearnUI("很好，舉起是 "+f.up+"°。現在放下手機成打擊位置：螢幕放平朝上、頭往下看球位，保持靜止。");
+    beep(740,.18);
+    return;
+  }
+  var down=Math.round(tilt);
+  S.postureLearn={up:f.up,down:down};
+  S.postureLearnSkip=false;persistPrefs();
+  endPostureLearn();
+  beep(880,.22);
+  toast("已記住你的角度：舉起 "+f.up+"° · 放下 "+down+"°，之後抬放即時切換");
+  S.postureCls=postureClassify(S.tiltSmooth);
+  if(S.postureCls==="down"&&S.scene==="panorama")enterAddress(true);
+  else if(S.postureCls==="up"&&S.scene==="address")raiseToPanorama(true);
 }
 function calibBiasEstimate(){
   var arr=S.calibSamples.filter(function(x){
@@ -1809,7 +1985,8 @@ function onMotion(e){
     acc.y!==null&&acc.y!==undefined||acc.z!==null&&acc.z!==undefined);
   if(!rrUsable&&!accUsable)return; /* all-null event: not a real signal */
   recordDiag("devicemotion",true);
-  if(accUsable)S.diag.accel=[acc.x||0,acc.y||0,acc.z||0];
+  if(accUsable){S.diag.accel=[acc.x||0,acc.y||0,acc.z||0];
+    postureFromGravity(acc); /* posture never waits on gyro/orientation */}
   var dt=lastMotionT?clamp((now-lastMotionT)/1000,.004,.05):.016;
   var raw=null;
   if(rrUsable){
@@ -1904,7 +2081,7 @@ function panoHint(){
    changes nothing) plus a ~120ms confirm keeps it from bouncing.
    Swing/impact/flight/result stay locked; drawer/pickers pause it. */
 function tickPosture(now){
-  if(!S.sensorOn||S.demoAnim)return;
+  if(!S.sensorOn||S.demoAnim||S.learnFlow)return;
   if(document.body.classList.contains("drawer-open")||
      !$("clubPicker").classList.contains("hidden")||
      !$("holePicker").classList.contains("hidden")||
@@ -1913,11 +2090,10 @@ function tickPosture(now){
   }
   if(flowLocked()||S.phase==="replay"){S.lowerSince=0;S.raiseSince=0;return;}
   if(S.phase!=="ready"&&S.phase!=="address")return;
-  if(S.nzSmooth==null)return;
-  var th=postureThresholds(),nz=S.nzSmooth;
+  if(S.tiltSmooth==null)return;
   if(S.scene==="address"){
     S.lowerSince=0;
-    if(nz<=th.up){
+    if(S.postureCls==="up"){
       if(!S.raiseSince)S.raiseSince=now;
       else if(now-S.raiseSince>=RAISE_HOLD_MS){S.raiseSince=0;raiseToPanorama(true);}
     }else S.raiseSince=0;
@@ -1925,7 +2101,7 @@ function tickPosture(now){
   }
   /* panorama: the instant the phone goes down, cut to Address */
   S.raiseSince=0;
-  if(nz>=th.down){
+  if(S.postureCls==="down"){
     if(!S.lowerSince)S.lowerSince=now;
     else if(now-S.lowerSince>=LOWER_CONFIRM_MS){
       S.lowerSince=0;enterAddress(true);
@@ -2154,12 +2330,9 @@ function tickCalibration(now){
 }
 function finishCalibration(bias,preserve){
   S.bias=bias;S.calibrating=false;S.calibrated=true;
-  /* Learn this player's Address grip tilt so the raised/lowered
-     hysteresis thresholds fit their hands (see postureThresholds). */
-  if(S.sensorOn&&S.nzSmooth!=null){
-    S.addrNz=S.addrNz==null?S.nzSmooth:S.addrNz*.55+S.nzSmooth*.45;
-    persistPrefs();
-  }
+  /* Posture thresholds are NOT learned here: a calibration taken at
+     a semi-upright angle used to poison the raise gate. Personal
+     angles come only from the explicit two-pose learning flow. */
   if(!preserve){
     S.pos=0;S.hinge=0;S.hingeImu=0;S.face=0;S.vel=0;S.lat=0;S.trail=[];
   }
@@ -2182,7 +2355,7 @@ function finishCalibration(bias,preserve){
     setPhase(isPuttContext()?"已校正，可以推桿":"已校正，可以揮桿",
       isPuttContext()?"肩膀帶動，後擺—前推，手腕保持安靜":"上桿開始，桿頭即時跟著手機移動，手機停桿頭就停");
   }
-  beep(1180,.18);
+  beep(740,.22);
   if(S.vibrate&&navigator.vibrate)try{navigator.vibrate(28);}catch(e){}
   S.ballPulse=performance.now();
   refreshSensorPill();
@@ -2881,8 +3054,8 @@ var IMPACT_MS=1350,FLIGHT_MS=1500,IMPACT_HOLD_MS=620;
 function revealResult(){
   if(!S.awaitingNext)return;
   S.resultPending=false;
-  if(S.lastScore>=75){beep(1180,.14);setTimeout(function(){beep(1560,.18);},130);}
-  else beep(660,.16);
+  if(S.lastScore>=75){beep(659,.16);setTimeout(function(){beep(880,.22);},150);}
+  else beep(520,.18);
   if(navigator.vibrate&&S.vibrate)try{navigator.vibrate(S.lastScore>=75?[30,40,30]:45);}catch(e){}
   hideImpactOverlay();
   if(S.scene!=="panorama")setScene("panorama");
@@ -3588,9 +3761,13 @@ function syncCourseUI(){
   }else if(c.done){
     $("holeStatus").textContent="全場完成：總桿 "+tot.strokes+"，"+(tot.diff===0?"平標準桿":tot.diff>0?"高於標準桿 "+tot.diff+" 桿":"低於標準桿 "+Math.abs(tot.diff)+" 桿")+"。按「重新開始」再打一場。";
   }else{
-    $("holeStatus").textContent="第 "+(c.strokes+1)+" 桿 · 球位："+c.lie+" · 距洞口約 "+
-      (courseOnGreen()?(courseRemaining()*0.914).toFixed(1)+"m（果嶺推桿）":Math.round(courseRemaining())+"y")+
-      " · 目前球桿 "+S.club+"。舉起看全景，選好後放下靜止校正。";
+    var aimS=courseAim();
+    $("holeStatus").textContent="第 "+(c.strokes+1)+" 桿 · 你在"+c.lie+" · 瞄準"+
+      (aimS?(aimS.kind==="pin"?"旗位":"建議落點")+" "+
+        (courseOnGreen()?(aimS.dist*0.914).toFixed(1)+"m":Math.round(aimS.dist)+"y")+
+        "（建議 "+aimS.club+"）":"旗位")+
+      " · 旗位剩 "+Math.round(courseRemaining())+"y · 目前球桿 "+S.club+
+      "。舉起看全景確認瞄準線，選好後放下靜止校正。";
   }
   buildScorecard();drawCourse();updateContextPill();
 }
@@ -3617,6 +3794,7 @@ function saveCourse(){
 }
 function courseApplyShot(m,score,rel,shown){
   var c=S.course,h=courseHole(),hz=holeHazards(c.hole);
+  var aim=courseAim(); /* shoot along the aim line the panorama showed */
   c.started=true;c.strokes++;
   /* advance by exactly the total distance / lateral deviation the
      result screen and flight tracer just showed — one result, everywhere */
@@ -3625,7 +3803,7 @@ function courseApplyShot(m,score,rel,shown){
     clamp(m.latAtImpact*.22+(rel.k==="early"?-4.5:rel.k==="late"?3.5:0),-13,13)*
     (S.handed==="R"?1:-1);
   var gx=h.bend*38,gy=h.y;
-  var ang=Math.atan2(gx-c.bx,gy-c.by)+devDeg*Math.PI/180;
+  var ang=Math.atan2((aim?aim.x:gx)-c.bx,(aim?aim.y:gy)-c.by)+devDeg*Math.PI/180;
   var nx=c.bx+Math.sin(ang)*carry,ny=c.by+Math.cos(ang)*carry;
   /* 風的橫向影響（遊戲推估） */
   nx+=Math.sin(hz.windDir*Math.PI/4)*hz.windSpd*1.6*(carry/200);
@@ -3634,7 +3812,7 @@ function courseApplyShot(m,score,rel,shown){
   /* 障礙判定 */
   var penalty=0,lie=null;
   hz.hz.forEach(function(z){
-    var zx=z.fx*34,zy=z.fy*h.y,rx=z.r*h.y*.6,ry=z.r*h.y;
+    var zp=hazardXY(h,z),zx=zp.x,zy=zp.y,rx=z.r*h.y*.6,ry=z.r*h.y;
     if(Math.pow((c.bx-zx)/rx,2)+Math.pow((c.by-zy)/ry,2)<1){
       if(z.type==="water"){penalty=1;lie="水池邊（罰一桿）";
         c.bx=from.x+(c.bx-from.x)*.55;c.by=from.y+(c.by-from.y)*.55;}
@@ -3643,7 +3821,7 @@ function courseApplyShot(m,score,rel,shown){
   });
   /* OB: well outside the corridor (or past the green) costs one
      stroke and drops at the boundary, like the water drop. */
-  var obCenter=h.bend*38*Math.pow(clamp(c.by/h.y,0,1),1.6);
+  var obCenter=holeCenterX(h,c.by/h.y);
   if(!penalty&&(Math.abs(c.bx-obCenter)>58||c.by>h.y+16)){
     penalty=1;lie="OB 邊（罰一桿）";
     c.bx=obCenter+clamp(c.bx-obCenter,-52,52);
@@ -3651,7 +3829,7 @@ function courseApplyShot(m,score,rel,shown){
   }
   c.strokes+=penalty;
   if(!lie){
-    var centerX=h.bend*38*Math.pow(clamp(c.by/h.y,0,1),1.6);
+    var centerX=holeCenterX(h,c.by/h.y);
     if(courseRemaining()<=14)lie="果嶺";
     else if(Math.abs(c.bx-centerX)>27)lie=Math.abs(c.bx-centerX)>46?"樹下長草":"長草區";
     else lie="球道";
@@ -3690,7 +3868,7 @@ function finishHole(strokes,msg){
   if(c.practice){
     c.done=true;c.lastScore=strokes;c.strokes=strokes;
     var pd=strokes-h.par;
-    beep(pd<=0?1320:660,.3);
+    beep(pd<=0?880:587,.32);
     toast("單洞練習 第 "+(c.hole+1)+" 洞 "+msg+" "+strokes+" 桿（Par "+h.par+"）");
     saveCourse();syncCourseUI();
     setPhase("單洞練習完成 · "+strokes+" 桿",
@@ -3701,7 +3879,7 @@ function finishHole(strokes,msg){
   var diff=strokes-h.par;
   var name=diff<=-2?"老鷹 Eagle！":diff===-1?"小鳥 Birdie！":diff===0?"平標準桿 Par":
     diff===1?"柏忌 Bogey":diff===2?"雙柏忌":"+"+diff;
-  beep(diff<=0?1320:660,.3);
+  beep(diff<=0?880:587,.32);
   toast("第 "+(c.hole+1)+" 洞 "+msg+" "+strokes+" 桿 · "+name);
   if(c.hole>=17){c.done=true;c.strokes=0;}
   else{c.hole++;c.strokes=0;c.bx=0;c.by=0;c.lie="發球台";c.shots=[];}
@@ -3728,9 +3906,16 @@ function drawHoleMap(ctx,w,h,idx,opts){
   var pad=opts.pad||(mini?14:50),padTop=opts.padTop||(mini?14:118),padBot=opts.padBot||(mini?14:50);
   var mapH=h-padTop-padBot,mapW=w-pad*(mini?1.1:1.4);
   var k=clamp(Math.min(w,h)/340,.32,1.15); /* feature scale */
-  function X(x){return w/2+x/95*mapW*.5;}
-  function Y(y){return h-padBot-(y/(hole.y*1.06))*mapH;}
-  function centerAt(f){return hole.bend*38*Math.pow(clamp(f,0,1),1.6);}
+  /* Near-true proportions: lateral scale tied to the longitudinal
+     scale (mild exaggeration so the corridor stays readable, a bit
+     more on wide screens), capped so corridor + rough fits the width.
+     The old fixed mapping stretched the fairway ~2x sideways, which
+     made every hole look fat, short and wrongly bent. */
+  var ppyY=mapH/(hole.y*1.06);
+  var ppy=Math.min(ppyY*1.35*clamp(w/h,1,1.6),(w/2-8)/92);
+  function X(x){return w/2+x*ppy;}
+  function Y(y){return h-padBot-y*ppyY;}
+  function centerAt(f){return holeCenterX(hole,f);}
   var rnd=holeRng(idx*104729+17);
   /* championship rough: deep green base, sunlit centre, diagonal
      mow stripes so even the rough reads as maintained turf */
@@ -3867,7 +4052,7 @@ function drawHoleMap(ctx,w,h,idx,opts){
   for(var ti=0;ti<trees;ti++){
     var tx=rnd()*w,ty=rnd()*h;
     var fT=clamp((h-padBot-ty)/mapH*1.06,0,1);
-    if(Math.abs(tx-X(centerAt(fT)))<mapW*.205)continue;
+    if(Math.abs(tx-X(centerAt(fT)))<30*ppy+12)continue;
     var tr=(5.5+rnd()*7.5)*k+2;
     ctx.fillStyle="rgba(0,18,0,.42)";
     ctx.beginPath();ctx.ellipse(tx+tr*.7,ty+tr*.72,tr*1.15,tr*.52,.5,0,7);ctx.fill();
@@ -3896,16 +4081,16 @@ function drawHoleMap(ctx,w,h,idx,opts){
     ctx.fillStyle="rgba(255,255,255,.72)";ctx.font="700 11px sans-serif";ctx.textAlign="left";
     [100,150,200,250].forEach(function(d){
       if(d>=hole.y)return;
-      ctx.beginPath();ctx.arc(X(hole.bend*38),Y(hole.y),d/(hole.y*1.06)*mapH,0,7);ctx.stroke();
-      ctx.fillText(d+"y",X(hole.bend*38)+6,Y(hole.y)-d/(hole.y*1.06)*mapH+12);
+      ctx.beginPath();ctx.ellipse(X(hole.bend*38),Y(hole.y),d*ppy,d*ppyY,0,0,7);ctx.stroke();
+      ctx.fillText(d+"y",X(hole.bend*38)+6,Y(hole.y)-d*ppyY+12);
     });
     ctx.setLineDash([]);
   }
   /* hazards: reflective water, white raked sand with lip shadow */
   hz.hz.forEach(function(z,zi){
-    var zx=X(z.fx*34),zy=Y(z.fy*hole.y);
-    var rx=Math.max(z.r*hole.y*.6/95*mapW*.5*.8,9*k+3);
-    var ry=Math.max(z.r*hole.y/(hole.y*1.06)*mapH*.8,7*k+2.5);
+    var zp=hazardXY(hole,z),zx=X(zp.x),zy=Y(zp.y);
+    var rx=Math.max(z.r*hole.y*.6*ppy*.92,9*k+3);
+    var ry=Math.max(z.r*hole.y*ppyY*.82,7*k+2.5);
     var rot=.4+zi*.35;
     /* soft ground shadow under the hazard lip */
     ctx.fillStyle="rgba(0,22,0,.42)";
@@ -4053,7 +4238,7 @@ function drawHoleMap(ctx,w,h,idx,opts){
   });
   if(!mini){
     ctx.fillStyle="rgba(255,255,255,.9)";ctx.font="800 11px sans-serif";ctx.textAlign="center";
-    ctx.fillText("TEE",teeX,teeY+25);
+    ctx.fillText("發球台",teeX,teeY+26);
   }
   /* one warm sunlight grade over the whole hole + vignette */
   var sun=ctx.createLinearGradient(0,0,w*.7,h);
@@ -4064,14 +4249,49 @@ function drawHoleMap(ctx,w,h,idx,opts){
   var vg=ctx.createRadialGradient(w/2,h/2,Math.min(w,h)*.42,w/2,h/2,Math.max(w,h)*.75);
   vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,12,0,.34)");
   ctx.fillStyle=vg;ctx.fillRect(0,0,w,h);
-  return {X:X,Y:Y,hz:hz};
+  return {X:X,Y:Y,hz:hz,ppy:ppy,ppyY:ppyY};
+}
+/* Where this shot should be aimed, from wherever the ball lies:
+   tee shot -> strategy landing zone (par 3: the pin), approach ->
+   pin, long second shot -> layup point on the fairway centreline
+   leaving a short approach. The panorama draws this exact target
+   and the shot engine shoots along it, so guidance and result agree. */
+function courseAim(){
+  var c=S.course,hole=courseHole();
+  if(c.done)return null;
+  var st=holeStrategy(Math.min(c.hole,17)),rem=courseRemaining();
+  function mk(p,label,clubId,kind){
+    return {x:p.x,y:p.y,dist:Math.hypot(p.x-c.bx,p.y-c.by),
+      label:label,club:clubId,kind:kind,st:st,rem:rem};
+  }
+  if(courseOnGreen())return mk(st.pin,"旗位","Putter","pin");
+  if(c.strokes===0)
+    return hole.par===3?mk(st.pin,"旗位",st.teeClub.id,"pin")
+                       :mk(st.landing,"建議落點",st.teeClub.id,"landing");
+  if(rem<=205)return mk(st.pin,"旗位",clubForDistance(rem,false).id,"pin");
+  var ty=Math.min(c.by+218,hole.y-100);
+  if(ty<c.by+120)ty=c.by+150;
+  var p={x:holeCenterX(hole,ty/hole.y),y:ty};
+  return mk(p,"建議落點",clubForDistance(Math.hypot(p.x-c.bx,p.y-c.by),true).id,"landing");
+}
+/* small map label chip, clamped inside the canvas */
+function courseChip(ctx,w,x,y,txt,accent){
+  ctx.font="800 12px sans-serif";
+  var tw=ctx.measureText(txt).width+16;
+  var cx=clamp(x,tw/2+5,w-tw/2-5),cy=Math.max(y,16);
+  ctx.fillStyle="rgba(6,12,7,.82)";
+  ctx.beginPath();ctx.roundRect(cx-tw/2,cy-11,tw,22,11);ctx.fill();
+  ctx.strokeStyle=accent?"rgba(201,241,111,.8)":"rgba(255,255,255,.35)";
+  ctx.lineWidth=1.2;ctx.stroke();
+  ctx.fillStyle=accent?"#e6faa8":"#f2f6ee";ctx.textAlign="center";
+  ctx.fillText(txt,cx,cy+4);
 }
 function drawCourse(){
   var cv=$("courseCanvas");if(!cv||S.mode!=="course")return;
   var w=cv.clientWidth||340,h=cv.clientHeight||520;
   if(cv.width!==w*2||cv.height!==h*2){cv.width=w*2;cv.height=h*2;}
   var ctx=cv.getContext("2d");ctx.setTransform(2,0,0,2,0,0);
-  var m=drawHoleMap(ctx,w,h,Math.min(S.course.hole,17),{});
+  var m=drawHoleMap(ctx,w,h,Math.min(S.course.hole,17),{padTop:104,padBot:88});
   var X=m.X,Y=m.Y,hz=m.hz;
   /* previous shots */
   ctx.strokeStyle="rgba(233,180,76,.8)";ctx.lineWidth=2;ctx.setLineDash([5,4]);
@@ -4099,18 +4319,71 @@ function drawCourse(){
       ballX=px;ballY=py;
     }else S.courseAnim=null;
   }
-  /* ball */
+  /* ---- guidance: where am I, where do I aim, where is the flag ---- */
+  var aim=courseAim(),hole=courseHole(),c=S.course;
+  var pulse=.5+.5*Math.sin(performance.now()/420);
+  if(aim&&!S.courseAnim){
+    var ax=X(aim.x),ay=Y(aim.y);
+    var pinX=X(aim.st.pin.x),pinY=Y(aim.st.pin.y);
+    var pinDist=Math.hypot(aim.st.pin.x-c.bx,aim.st.pin.y-c.by);
+    /* aim line from the ball to the target, with arrowhead */
+    ctx.save();ctx.lineCap="round";ctx.setLineDash([2,7]);
+    ctx.strokeStyle="rgba(6,12,7,.55)";ctx.lineWidth=5.5;
+    ctx.beginPath();ctx.moveTo(ballX,ballY);ctx.lineTo(ax,ay);ctx.stroke();
+    ctx.strokeStyle="#e6faa8";ctx.lineWidth=2.6;
+    ctx.beginPath();ctx.moveTo(ballX,ballY);ctx.lineTo(ax,ay);ctx.stroke();
+    ctx.setLineDash([]);
+    var ang=Math.atan2(ay-ballY,ax-ballX);
+    ctx.fillStyle="#e6faa8";ctx.beginPath();
+    ctx.moveTo(ax,ay);
+    ctx.lineTo(ax-Math.cos(ang-.42)*16,ay-Math.sin(ang-.42)*16);
+    ctx.lineTo(ax-Math.cos(ang+.42)*16,ay-Math.sin(ang+.42)*16);
+    ctx.closePath();ctx.fill();
+    ctx.restore();
+    if(aim.kind==="landing"){
+      /* target landing zone: filled dashed ellipse + breathing ring */
+      var lrx=16*m.ppy+9,lry=16*m.ppyY+7;
+      ctx.fillStyle="rgba(201,241,111,.18)";
+      ctx.beginPath();ctx.ellipse(ax,ay,lrx,lry,-.2,0,7);ctx.fill();
+      ctx.strokeStyle="rgba(230,250,168,.95)";ctx.lineWidth=2.2;ctx.setLineDash([6,4]);
+      ctx.beginPath();ctx.ellipse(ax,ay,lrx,lry,-.2,0,7);ctx.stroke();ctx.setLineDash([]);
+      ctx.strokeStyle="rgba(230,250,168,"+(.5-.32*pulse).toFixed(2)+")";ctx.lineWidth=2;
+      ctx.beginPath();ctx.ellipse(ax,ay,lrx+4+pulse*8,lry+3+pulse*6,-.2,0,7);ctx.stroke();
+      ctx.fillStyle="#e6faa8";ctx.beginPath();ctx.arc(ax,ay,3.6,0,7);ctx.fill();
+      courseChip(ctx,w,ax,ay+lry+17,"瞄準這裡 "+Math.round(aim.dist)+"y · 建議 "+aim.club,true);
+    }
+    /* flag: gold ring + remaining distance */
+    ctx.strokeStyle="rgba(255,215,106,.95)";ctx.lineWidth=2.2;
+    ctx.beginPath();ctx.arc(pinX,pinY,11+pulse*2.5,0,7);ctx.stroke();
+    courseChip(ctx,w,pinX,pinY>158?pinY-32:pinY+40,
+      aim.kind==="pin"?(courseOnGreen()?
+          "旗位 · 剩 "+(aim.dist*0.914).toFixed(1)+"m · 推桿":
+          "瞄準旗位 · 剩 "+Math.round(pinDist)+"y · 建議 "+aim.club)
+        :"旗位 · 剩 "+Math.round(pinDist)+"y",aim.kind==="pin");
+    /* dogleg direction, labelled on the outside of the turn */
+    if(aim.st.bendPt&&c.by<aim.st.bendPt.y-15){
+      var dir=hole.bend>0?1:-1;
+      courseChip(ctx,w,X(aim.st.bendPt.x)-dir*72,Y(aim.st.bendPt.y),
+        dir>0?"球道往右轉 ➜":"⬅ 球道往左轉",false);
+    }
+  }
+  /* ball with halo so the current position is unmissable */
+  if(aim&&!S.courseAnim){
+    ctx.strokeStyle="rgba(255,255,255,"+(.75-.3*pulse).toFixed(2)+")";ctx.lineWidth=2.2;
+    ctx.beginPath();ctx.arc(ballX,ballY,12+pulse*3.5,0,7);ctx.stroke();
+  }
   ctx.fillStyle="rgba(0,0,0,.35)";ctx.beginPath();ctx.ellipse(ballX+2,ballY+3,7,3.5,0,0,7);ctx.fill();
-  var bd=ballDef(),bg2=ctx.createRadialGradient(ballX-2,ballY-2,1,ballX,ballY,7);
+  var bd=ballDef(),bg2=ctx.createRadialGradient(ballX-2,ballY-2,1,ballX,ballY,7.5);
   bg2.addColorStop(0,bd.c1);bg2.addColorStop(1,bd.c2);
-  ctx.fillStyle=bg2;ctx.beginPath();ctx.arc(ballX,ballY,6.5,0,7);ctx.fill();
-  /* wind + remaining */
-  ctx.textAlign="left";ctx.fillStyle="rgba(6,12,7,.62)";
-  ctx.beginPath();ctx.roundRect(w-178,h-158,168,44,10);ctx.fill();
-  ctx.fillStyle="#eaf3e2";ctx.font="800 13px sans-serif";
-  ctx.fillText(WIND_NAMES[hz.windDir]+" "+hz.windSpd+" m/s",w-168,h-139);
-  ctx.font="600 12px sans-serif";ctx.fillStyle="#b9cbb2";
-  ctx.fillText((S.course.practice?"單洞練習 · ":"")+"距洞 "+Math.round(courseRemaining())+"y · "+S.course.lie,w-168,h-121);
+  ctx.fillStyle=bg2;ctx.beginPath();ctx.arc(ballX,ballY,7,0,7);ctx.fill();
+  ctx.strokeStyle="rgba(6,12,7,.5)";ctx.lineWidth=1;ctx.stroke();
+  if(aim&&!S.courseAnim)
+    courseChip(ctx,w,ballX+(ballX>=w*.42?-76:76),ballY+2,
+      "你在這裡 · "+c.lie,true);
+  /* wind chip under the score box, clear of the green */
+  if(aim)courseChip(ctx,w,w-58,94,
+    WIND_NAMES[hz.windDir]+" "+hz.windSpd+" m/s",false);
+  else courseChip(ctx,w,w/2,94,"本洞完成 · 看記分卡",true);
 }
 /* ---- hole picker + single-hole practice ----
    Practice swaps S.course for a practice object; the formal 18-hole
@@ -4181,19 +4454,19 @@ function holeStrategy(i){
     label:(pinDepth<0?"前":pinDepth>0?"後":"中")+(pinSide<0?"左":pinSide>0?"右":"中")+"旗位",
     dist:Math.round(Math.hypot(hole.bend*38+pinSide,y+pinDepth))};
   var hazards=hz.hz.map(function(z){
-    var cx=z.fx*34,cy=z.fy*y,ry=z.r*y;
+    var zp=hazardXY(hole,z),cx=zp.x,cy=zp.y,ry=z.r*y;
     return {type:z.type,x:cx,y:cy,near:Math.round(cy-ry),
       center:Math.round(Math.hypot(cx,cy)),far:Math.round(cy+ry),
-      side:cx<-6?"左側":cx>6?"右側":"中央",nearGreen:cy>y-48};
+      side:z.fx*34<-6?"左側":z.fx*34>6?"右側":"中央",nearGreen:cy>y-48};
   }).sort(function(a,b){return a.center-b.center;});
   var bendPt=null;
   if(hole.bend!==0){
-    var bf=.55,bx=hole.bend*38*Math.pow(bf,1.6),by=bf*y;
+    var bf=.55,bx=holeCenterX(hole,bf),by=bf*y;
     bendPt={x:bx,y:by,dist:Math.round(Math.hypot(bx,by)),
       remain:Math.round(Math.hypot(pin.x-bx,pin.y-by)),
       dir:hole.bend>0?"右":"左"};
   }
-  function centerAt(f){return hole.bend*38*Math.pow(clamp(f,0,1),1.6);}
+  function centerAt(f){return holeCenterX(hole,f);}
   var landing,landing2=null,teeClub,layup=false;
   if(hole.par===3){
     landing={x:pin.x,y:pin.y,dist:pin.dist,label:"果嶺旗位"};
@@ -5544,12 +5817,12 @@ function impactVoiceParams(type,power,quality){
   return {
     solid:solid,
     /* brightness/pitch rise with speed and centredness */
-    bright:solid?1.05+.25*p:(.34+.55*q)*(.85+.2*p),
+    bright:solid?.94+.16*p:(.34+.55*q)*(.85+.2*p),
     pitch:(.88+.28*p)*(.82+.34*q),
     /* solid strikes are louder; mishits lose energy */
     amp:(.34+.66*p)*(.5+.5*q),
-    clickAmp:solid?.95:.32+.3*q,
-    clickHz:solid?5400:2200+900*q,
+    clickAmp:solid?.68:.3+.28*q,
+    clickHz:solid?3600:2000+800*q,
     /* mishit: hollow clank partials + scrape noise; solid: none */
     clank:solid?0:clamp((.72-q)*1.7,0,1),
     scrape:solid?0:clamp((.6-q)*1.5,0,1),
@@ -5577,10 +5850,10 @@ function impactFxParams(quality,power,putt){
   };
 }
 var IMPACT_VOICES={
-  driver:{bp:3300,q:1.1,dur:.13,gain:.85,partials:[[2630,.16,.28],[3950,.10,.16],[5270,.06,.08]],thump:[150,58,.30]},
-  wood:  {bp:2600,q:1.0,dur:.11,gain:.75,partials:[[2100,.11,.18],[3150,.07,.10]],thump:[165,64,.30]},
-  hybrid:{bp:2400,q:1.0,dur:.10,gain:.70,partials:[[1950,.09,.14],[2900,.06,.08]],thump:[175,68,.28]},
-  iron:  {bp:3800,q:.9, dur:.06,gain:.80,partials:[[4800,.045,.10]],thump:[195,76,.32]},
+  driver:{bp:3000,q:1.1,dur:.13,gain:.85,partials:[[2400,.15,.24],[3500,.09,.11],[4600,.05,.045]],thump:[150,58,.30]},
+  wood:  {bp:2400,q:1.0,dur:.11,gain:.75,partials:[[2000,.11,.16],[2900,.07,.07]],thump:[165,64,.30]},
+  hybrid:{bp:2250,q:1.0,dur:.10,gain:.70,partials:[[1850,.09,.12],[2700,.06,.06]],thump:[175,68,.28]},
+  iron:  {bp:3150,q:.9, dur:.06,gain:.80,partials:[[3900,.04,.055]],thump:[195,76,.32]},
   wedge: {bp:1750,q:.8, dur:.10,gain:.68,partials:[],thump:[170,70,.34]},
   putter:{bp:2050,q:1.1,dur:.04,gain:.46,partials:[[980,.045,.14],[1560,.03,.07]],thump:[320,175,.12]}
 };
@@ -5650,9 +5923,9 @@ function thwack(type,power,quality){
         sd[si2]=(Math.random()*2-1)*Math.pow(1-si2/sd.length,1.4);
       var ssrc=audioCtx.createBufferSource();ssrc.buffer=sbuf;
       var shp=audioCtx.createBiquadFilter();shp.type="highpass";
-      shp.frequency.value=3400;
+      shp.frequency.value=2500;
       var sgain=audioCtx.createGain();
-      sgain.gain.setValueAtTime(amp*.5*vp.scrape,t);
+      sgain.gain.setValueAtTime(amp*.34*vp.scrape,t);
       sgain.gain.exponentialRampToValueAtTime(.001,t+.09);
       ssrc.connect(shp);shp.connect(sgain);sgain.connect(out);ssrc.start();
     }
@@ -5705,7 +5978,7 @@ var AMBIENT_PROFILES={
 };
 var ambientNodes=null,ambientBirdTimer=0,ambientInsectTimer=0,ambientDuckTarget=1;
 function ambientProfile(){return AMBIENT_PROFILES[S.dayTime]||AMBIENT_PROFILES.morning;}
-function ambientBusLevel(){return Math.pow(clamp(S.ambientVol,0,1),1.3)*.95;}
+function ambientBusLevel(){return Math.pow(clamp(S.ambientVol,0,1),1.3)*.68;}
 function syncAmbientNote(){
   var n=$("ambientNote");if(!n)return;
   n.textContent=ambientProfile().note+
@@ -5737,9 +6010,9 @@ function clearAmbientTimers(){
 function scheduleAmbient(first){
   clearAmbientTimers();
   var prof=ambientProfile();
-  var birdDelay=first?900+Math.random()*2200:
+  var birdDelay=first?3800+Math.random()*3200:
     prof.bird[0]+Math.random()*(prof.bird[1]-prof.bird[0]);
-  var insectDelay=first?1600+Math.random()*3200:
+  var insectDelay=first?5600+Math.random()*4200:
     prof.insect[0]+Math.random()*(prof.insect[1]-prof.insect[0]);
   ambientBirdTimer=setTimeout(function(){
     if(ambientNodes&&!document.hidden&&Math.random()<ambientProfile().birdP)birdChirp(1);
@@ -5769,9 +6042,12 @@ function scheduleAmbientInsect(){
 function birdChirp(scale){
   if(!ambientNodes||!audioCtx)return;
   try{
-    var t=audioCtx.currentTime+.02,dest=ambientPan(ambientNodes.bus);
-    var base=2900+Math.random()*1700,syl=2+Math.floor(Math.random()*4);
-    var peak=(.05+Math.random()*.04)*(scale||1),tt=t;
+    var t=audioCtx.currentTime+.02;
+    var lpF=audioCtx.createBiquadFilter();lpF.type="lowpass";
+    lpF.frequency.value=3000;lpF.Q.value=.4;
+    lpF.connect(ambientPan(ambientNodes.bus));var dest=lpF;
+    var base=2050+Math.random()*850,syl=2+Math.floor(Math.random()*4);
+    var peak=(.026+Math.random()*.02)*(scale||1),tt=t;
     for(var i=0;i<syl;i++){
       var dur=.07+Math.random()*.09,f0=base*(.94+Math.random()*.12);
       var o=audioCtx.createOscillator(),g=audioCtx.createGain();
@@ -5780,7 +6056,7 @@ function birdChirp(scale){
       o.frequency.exponentialRampToValueAtTime(f0*(1.1+Math.random()*.2),tt+dur*.45);
       o.frequency.exponentialRampToValueAtTime(f0*(.9+Math.random()*.1),tt+dur);
       g.gain.setValueAtTime(.0001,tt);
-      g.gain.exponentialRampToValueAtTime(Math.max(.0002,peak*(.65+Math.random()*.5)),tt+.018);
+      g.gain.exponentialRampToValueAtTime(Math.max(.0002,peak*(.65+Math.random()*.5)),tt+.04);
       g.gain.exponentialRampToValueAtTime(.0001,tt+dur);
       o.connect(g);g.connect(dest);o.start(tt);o.stop(tt+dur+.03);
       tt+=dur+.05+Math.random()*.11;
@@ -5798,12 +6074,15 @@ function insectCall(){
 function cicadaCall(){
   if(!ambientNodes||!audioCtx)return;
   try{
-    var t=audioCtx.currentTime+.02,dest=ambientPan(ambientNodes.bus);
-    var dur=1.6+Math.random()*1.5,peak=.02+Math.random()*.013;
+    var t=audioCtx.currentTime+.02;
+    var lpF=audioCtx.createBiquadFilter();lpF.type="lowpass";
+    lpF.frequency.value=4200;lpF.Q.value=.4;
+    lpF.connect(ambientPan(ambientNodes.bus));var dest=lpF;
+    var dur=1.6+Math.random()*1.5,peak=.010+Math.random()*.007;
     var o=audioCtx.createOscillator(),g=audioCtx.createGain();
-    o.type="sine";o.frequency.value=5000+Math.random()*1400;
+    o.type="sine";o.frequency.value=3700+Math.random()*800;
     var wob=audioCtx.createOscillator(),wobG=audioCtx.createGain();
-    wob.frequency.value=.6+Math.random()*.5;wobG.gain.value=110;
+    wob.frequency.value=.6+Math.random()*.5;wobG.gain.value=70;
     wob.connect(wobG);wobG.connect(o.frequency);
     g.gain.setValueAtTime(.0001,t);
     g.gain.exponentialRampToValueAtTime(peak,t+dur*.38);
@@ -5821,17 +6100,20 @@ function cicadaCall(){
 function cricketCall(scale){
   if(!ambientNodes||!audioCtx)return;
   try{
-    var t=audioCtx.currentTime+.02,dest=ambientPan(ambientNodes.bus);
-    var peak=(.02+Math.random()*.011)*(scale||1);
+    var t=audioCtx.currentTime+.02;
+    var lpF=audioCtx.createBiquadFilter();lpF.type="lowpass";
+    lpF.frequency.value=3600;lpF.Q.value=.4;
+    lpF.connect(ambientPan(ambientNodes.bus));var dest=lpF;
+    var peak=(.010+Math.random()*.006)*(scale||1);
     var o=audioCtx.createOscillator(),g=audioCtx.createGain();
-    o.type="sine";o.frequency.value=4100+Math.random()*700;
+    o.type="sine";o.frequency.value=3150+Math.random()*500;
     g.gain.setValueAtTime(.0001,t);
     var tt=t,groups=2+Math.floor(Math.random()*3);
     for(var gi=0;gi<groups;gi++){
       var pulses=3+Math.floor(Math.random()*3);
       for(var pi=0;pi<pulses;pi++){
         g.gain.setValueAtTime(.0001,tt);
-        g.gain.exponentialRampToValueAtTime(peak,tt+.009);
+        g.gain.exponentialRampToValueAtTime(peak,tt+.018);
         g.gain.exponentialRampToValueAtTime(.0001,tt+.038);
         tt+=.082;
       }
@@ -5852,7 +6134,7 @@ function startAmbient(){
        level and filter so the wind breathes instead of hissing flat */
     var windSrc=audioCtx.createBufferSource();windSrc.buffer=buf;windSrc.loop=true;
     var lp=audioCtx.createBiquadFilter();lp.type="lowpass";lp.frequency.value=430;lp.Q.value=.4;
-    var windGain=audioCtx.createGain(),windBase=.07*prof.wind;
+    var windGain=audioCtx.createGain(),windBase=.06*prof.wind;
     windGain.gain.value=windBase;
     var gust=audioCtx.createOscillator(),gustG=audioCtx.createGain();
     gust.frequency.value=.06;gustG.gain.value=windBase*.38;
@@ -5865,8 +6147,8 @@ function startAmbient(){
     var rustleSrc=audioCtx.createBufferSource();rustleSrc.buffer=buf;
     rustleSrc.loop=true;rustleSrc.playbackRate.value=.7;
     var bp=audioCtx.createBiquadFilter();bp.type="bandpass";
-    bp.frequency.value=3000;bp.Q.value=.5;
-    var rustleGain=audioCtx.createGain(),rustleBase=.005*prof.wind;
+    bp.frequency.value=2300;bp.Q.value=.5;
+    var rustleGain=audioCtx.createGain(),rustleBase=.0032*prof.wind;
     rustleGain.gain.value=rustleBase;
     var rustleLfo=audioCtx.createOscillator(),rustleLfoG=audioCtx.createGain();
     rustleLfo.frequency.value=.11;rustleLfoG.gain.value=rustleBase*.8;
@@ -5878,7 +6160,7 @@ function startAmbient(){
       rustleLfo:rustleLfo,rustleLfoG:rustleLfoG};
     /* fade in gently over ~2s so it never startles */
     bus.gain.setTargetAtTime(document.hidden?0:ambientBusLevel(),
-      audioCtx.currentTime,.7);
+      audioCtx.currentTime,1.5);
     scheduleAmbient(true);
   }catch(e){ambientNodes=null;}
 }
@@ -5905,7 +6187,7 @@ function ambientProfileChanged(){
   syncAmbientNote();
   if(!ambientNodes||!audioCtx)return;
   var prof=ambientProfile(),t=audioCtx.currentTime;
-  var windBase=.07*prof.wind,rustleBase=.005*prof.wind;
+  var windBase=.06*prof.wind,rustleBase=.0032*prof.wind;
   ambientNodes.windGain.gain.setTargetAtTime(windBase,t,.8);
   ambientNodes.gustG.gain.setTargetAtTime(windBase*.38,t,.8);
   ambientNodes.rustleGain.gain.setTargetAtTime(rustleBase,t,.8);
@@ -6078,8 +6360,7 @@ function goPanoramaFresh(){
   updateActionUI._sig="";updateActionUI();
 }
 function goNextByPosture(){
-  var th=postureThresholds();
-  var lowered=S.sensorOn&&S.nzSmooth!=null&&S.nzSmooth>=th.down;
+  var lowered=S.sensorOn&&S.postureCls==="down";
   var courseDone=S.mode==="course"&&S.course.done;
   if(lowered&&!courseDone)enterAddress(false);
   else goPanoramaFresh();
@@ -6262,6 +6543,15 @@ $("countChip").onclick=function(){openDrawer("foldHistory");};
 })();
 $("courseRestartBtn").onclick=restartFullCourse;
 $("holePickBtn").onclick=openHolePicker;
+$("learnSkipBtn").onclick=function(){
+  S.postureLearnSkip=true;persistPrefs();endPostureLearn();
+  toast("用預設角度：舉起≥58°看全景，放下≤42°準備打球");
+};
+$("relearnPostureBtn").onclick=function(){
+  if(!S.sensorOn){toast("先啟用感測器，再學習抬起／放下角度");return;}
+  S.postureLearn=null;S.postureLearnSkip=false;persistPrefs();
+  closeDrawer();startPostureLearn();
+};
 $("quickHole").onclick=openHolePicker;
 $("holePickerClose").onclick=closeHolePicker;
 $("quickStrategy").onclick=function(){openHolePreview(Math.min(S.course.hole,17));};
@@ -6395,6 +6685,7 @@ function logicTick(now){
   if(now-(S.lastLogic||0)<28)return;
   S.lastLogic=now;
   tickCalibration(now);
+  tickPostureLearn(now);
   tickPosture(now);
   updateAmbientDuck();
   stepReplay(now);
@@ -6414,7 +6705,7 @@ function loop(now){
   if(document.body.dataset.result!==resState)document.body.dataset.result=resState;
   if(S.scene==="address"||S.mode==="swing")drawStage(now);
   if(S.impactOverlay)drawImpactOverlay(now);
-  if(S.mode==="course"&&S.courseAnim&&S.scene==="panorama")drawCourse();
+  if(S.mode==="course"&&S.scene==="panorama"&&now-(loop._courseDraw||0)>150){loop._courseDraw=now;drawCourse();}
   if(S.flightAnim&&now-S.flightAnim.t0<IMPACT_MS+FLIGHT_MS+100&&
      $("resultCard").classList.contains("show"))drawFlight(now);
   if(now-lastHud>90){
