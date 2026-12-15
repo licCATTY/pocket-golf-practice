@@ -280,15 +280,12 @@ body[data-swinging="1"] .bagDock,body[data-swinging="1"] .clubPicker{pointer-eve
   font-size:11.5px;line-height:1.45;color:var(--mut);font-variant-numeric:tabular-nums;
   white-space:normal;overflow-wrap:anywhere}
 .diagLine b{color:var(--acc)}
-.testPanel{position:fixed;left:12px;right:12px;z-index:60;max-width:720px;margin:0 auto;
-  bottom:calc(252px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-  max-height:58dvh;overflow-y:auto;
-  border:1px solid rgba(201,241,111,.4);background:rgba(13,22,15,.97);backdrop-filter:blur(14px);
-  border-radius:18px;padding:12px 14px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.testPanel{margin-top:12px;border:1px solid rgba(201,241,111,.4);
+  background:rgba(13,22,15,.6);border-radius:14px;padding:12px}
 .testHead{display:flex;align-items:baseline;gap:10px}
 .testHead b{font-size:13.5px;color:var(--acc)}
 .testHead span{font-size:11.5px;color:var(--mut)}
-.testGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.testGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
 .testCell{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:7px 9px;min-width:0}
 .testCell .k{font-size:10.5px;color:var(--mut);letter-spacing:.04em}
 .testCell .v{font-size:13.5px;font-weight:900;margin-top:2px;font-variant-numeric:tabular-nums;word-break:break-word}
@@ -307,8 +304,7 @@ body[data-swinging="1"] .bagDock,body[data-swinging="1"] .clubPicker{pointer-eve
 .result{position:absolute;inset:0;z-index:30;display:none;flex-direction:column;overflow:hidden;
   background:linear-gradient(180deg,rgba(10,18,11,.92),rgba(10,18,11,.97));backdrop-filter:blur(10px);
   border:1px solid var(--line);border-radius:24px;padding:12px}
-body[data-result="1"] .actionBar,body[data-result="1"] .topbar,
-body[data-result="1"] .testPanel{display:none!important}
+body[data-result="1"] .actionBar,body[data-result="1"] .topbar{display:none!important}
 body[data-result="1"] .tabBar{margin-top:8px;padding:4px}
 body[data-result="1"] .tabBar button{min-height:42px;padding:5px 4px}
 body[data-result="1"] .tabBar button small{display:none}
@@ -322,32 +318,32 @@ body[data-result="1"] .tabBar button b{font-size:14.5px}
 .cancelShot{display:block;margin:8px auto 0;padding:4px 14px;min-height:34px;
   font-size:13px;font-weight:800;color:var(--mut);text-decoration:underline;text-underline-offset:3px}
 .result details{margin-top:4px}
-.resBag{flex:none;width:142px;display:flex;align-items:center;justify-content:center;gap:7px;
+.resBag{flex:none;width:172px;display:flex;align-items:center;justify-content:center;gap:9px;
   border-radius:16px;border:1px solid rgba(201,241,111,.45);
   background:linear-gradient(155deg,rgba(38,58,40,.85),rgba(8,15,10,.85));
   box-shadow:inset 0 1px 0 rgba(255,255,255,.14);
-  padding:6px 9px;min-height:52px}
+  padding:8px 10px;min-height:64px}
 .resBag:active{transform:scale(.97)}
 .resClubStack{display:flex;flex-direction:column;align-items:center;flex:none}
-.resClubHead{display:block;width:46px;height:30px;margin-bottom:-11px;position:relative;z-index:1;
+.resClubHead{display:block;width:56px;height:37px;margin-bottom:-14px;position:relative;z-index:1;
   filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
 .resClubHead svg{display:block;width:100%;height:100%;overflow:visible}
 body[data-handed="L"] .resClubHead{transform:scaleX(-1)}
-.resBag .resClubCircle{width:42px;height:42px;border-radius:50%;flex:none;display:flex;flex-direction:column;
+.resBag .resClubCircle{width:50px;height:50px;border-radius:50%;flex:none;display:flex;flex-direction:column;
   align-items:center;justify-content:center;gap:0;
   background:radial-gradient(circle at 34% 28%,#2c4a30 0%,#12241a 62%,#0a1710 100%);
   border:2.5px solid var(--acc);box-shadow:0 0 0 3px rgba(201,241,111,.13)}
-.resBag .resClubCircle b{font-size:15px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.resBag .resClubCircle b{font-size:17px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
 .resBag .resClubCircle span{font-size:8px;color:var(--acc);letter-spacing:.14em;font-weight:800}
-.resBag .resBagSvg{display:block;width:48px;height:61px;flex:none;
+.resBag .resBagSvg{display:block;width:66px;height:84px;flex:none;
   filter:drop-shadow(0 6px 9px rgba(0,0,0,.5))}
-.resBag .resBagLab{font-size:13.5px;font-weight:900;color:var(--acc);letter-spacing:.34em;
+.resBag .resBagLab{font-size:15px;font-weight:900;color:var(--acc);letter-spacing:.34em;
   line-height:1.2;writing-mode:vertical-rl}
-@media(max-width:400px){.resBag{width:118px;gap:4px;padding:5px 6px}
-  .resBag .resBagSvg{width:40px;height:51px}
+@media(max-width:400px){.resBag{width:144px;gap:5px;padding:6px 6px}
+  .resBag .resBagSvg{width:54px;height:69px}
   #replayBtn{font-size:13.5px}
-  .resClubHead{width:40px;height:26px}
-  .resBag .resClubCircle{width:38px;height:38px}}
+  .resClubHead{width:50px;height:33px}
+  .resBag .resClubCircle{width:45px;height:45px}}
 .result details{margin-top:10px;flex:none}
 .result summary{list-style:none;text-align:center;border:1px solid var(--line);
   background:rgba(255,255,255,.05);border-radius:13px;padding:10px;min-height:44px;font-size:14px}
@@ -1043,7 +1039,7 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
       <button class="btn ghost" id="sceneBtn">放下 · Address</button>
       <button class="btn ghost" id="settingsBtn">⚙ 調整</button>
     </div>
-    <button class="diagLine" id="diagLine" aria-expanded="false" aria-controls="testPanel">感測器測試 ▸ 未啟用 · ①啟用感測器 ②舉起看全景 ③放下靜止校正 ④揮桿</button>
+    <button class="diagLine" id="diagLine" aria-label="開啟調整裡的感測器診斷">感測器 ▸ 未啟用 · ①啟用感測器 ②舉起看全景 ③放下靜止校正 ④揮桿</button>
     <div class="safetyLine"><b>開始前：</b>腕繩牢固握持 · 清空周圍 · 先慢速 · 不要真的擊球</div>
   </section>
 
@@ -1054,21 +1050,6 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
   </nav>
 </div>
 
-  <div class="testPanel hidden" id="testPanel" aria-label="感測器測試即時讀數">
-    <div class="testHead"><b>感測器測試</b><span>即時讀數 · 截圖可判斷卡在哪一步</span></div>
-    <div class="testGrid">
-      <div class="testCell"><div class="k">事件頻率</div><div class="v" id="testHz">0 Hz</div></div>
-      <div class="testCell"><div class="k">已收到事件</div><div class="v" id="testEvents">0 筆</div></div>
-      <div class="testCell"><div class="k">rotationRate α/β/γ °/s</div><div class="v" id="testGyro">—</div></div>
-      <div class="testCell"><div class="k">orientation α/β/γ °</div><div class="v" id="testOrient">—</div></div>
-      <div class="testCell"><div class="k">加速度 x/y/z m/s²</div><div class="v" id="testAccel">—</div></div>
-      <div class="testCell"><div class="k">模式 / 狀態</div><div class="v" id="testState">感測器模式（未啟用）</div></div>
-      <div class="testCell"><div class="k">桿頭位置 / 桿面</div><div class="v" id="testClub">0° / 0°</div></div>
-      <div class="testCell"><div class="k">畫面朝向判定</div><div class="v" id="testFace">—</div></div>
-      <div class="testCell"><div class="k">權限</div><div class="v" id="testPerm">未請求</div></div>
-    </div>
-    <p class="testHint">感測器模式下桿頭只由手機 IMU 即時驅動：手機不動，桿頭不動；沒有事件時請用 Safari 開 HTTPS 網址並允許「動作與方向」。示範動畫只在調整抽屜內，且會明確標示。</p>
-  </div>
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-hidden="true" aria-label="調整抽屜">
   <div class="drawerHandle" id="drawerHandle" aria-hidden="true"><i></i></div>
@@ -1248,6 +1229,21 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
           <div class="diagCell"><div class="k">最後事件時間</div><div class="v" id="diagLast">—</div></div>
           <div class="diagCell"><div class="k">畫面朝向（朝上全景／朝下 Address）</div><div class="v" id="diagPosture">未知</div></div>
         </div>
+  <div class="testPanel" id="testPanel" aria-label="感測器測試即時讀數">
+    <div class="testHead"><b>感測器測試</b><span>即時讀數 · 截圖可判斷卡在哪一步</span></div>
+    <div class="testGrid">
+      <div class="testCell"><div class="k">事件頻率</div><div class="v" id="testHz">0 Hz</div></div>
+      <div class="testCell"><div class="k">已收到事件</div><div class="v" id="testEvents">0 筆</div></div>
+      <div class="testCell"><div class="k">rotationRate α/β/γ °/s</div><div class="v" id="testGyro">—</div></div>
+      <div class="testCell"><div class="k">orientation α/β/γ °</div><div class="v" id="testOrient">—</div></div>
+      <div class="testCell"><div class="k">加速度 x/y/z m/s²</div><div class="v" id="testAccel">—</div></div>
+      <div class="testCell"><div class="k">模式 / 狀態</div><div class="v" id="testState">感測器模式（未啟用）</div></div>
+      <div class="testCell"><div class="k">桿頭位置 / 桿面</div><div class="v" id="testClub">0° / 0°</div></div>
+      <div class="testCell"><div class="k">畫面朝向判定</div><div class="v" id="testFace">—</div></div>
+      <div class="testCell"><div class="k">權限</div><div class="v" id="testPerm">未請求</div></div>
+    </div>
+    <p class="testHint">感測器模式下桿頭只由手機 IMU 即時驅動：手機不動，桿頭不動；沒有事件時請用 Safari 開 HTTPS 網址並允許「動作與方向」。示範動畫只在調整抽屜內，且會明確標示。</p>
+  </div>
         <div class="btnRow">
           <button class="btn ghost" id="diagDemoBtn">示範揮桿（動畫，非感測器）</button>
         </div>
@@ -1647,8 +1643,25 @@ function clubHeadIcon(c){
         '" stroke="#a9dc55" stroke-width="4.4" stroke-linecap="round"/>';
   }
   var head='',shaftSvg='',hoselSvg='';
-  if(c.type==="driver"||c.type==="wood"||c.type==="hybrid"){
-    var s=c.type==="driver"?1:c.type==="wood"?.92:.84;
+  if(c.type==="hybrid"){
+    /* Hybrid rescue head: visibly smaller than a fairway wood —
+       shorter toe-to-heel, taller deeper face, compact matte crown
+       with alignment chevron, twin sole rails, steeper lie. Reads
+       as "small wood / big iron" at badge and picker size. */
+    shaftSvg=shaft(44,27,60,27);
+    head='<path d="M11 36Q9.5 25 19 21.5Q32 17.5 41 22.5Q47 26 45.8 34.5Q44.8 44.5 35 46.8L19 47.2Q12 47 11 36Z" fill="url(#chCrown'+n+')" stroke="rgba(6,12,16,.65)"/>'+
+      '<path d="M17 23.5Q29 19.5 40 24" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="2" stroke-linecap="round"/>'+
+      '<path d="M11.2 35Q10.4 26 16.5 22.6L21.5 23.4Q18.6 33 20.6 46.6L18 47.1Q12.6 46.8 11.2 35Z" fill="url(#chFace'+n+')" stroke="rgba(20,30,40,.5)"/>'+
+      '<g stroke="rgba(38,50,62,.6)" stroke-width="1.4" stroke-linecap="round">'+
+      '<path d="M13.4 29Q16.4 29.9 19.6 29.3"/><path d="M13.2 34Q16.2 34.9 19.8 34.3"/>'+
+      '<path d="M13.6 39Q16.6 39.9 20 39.3"/></g>'+
+      '<path d="M27 21.8l4.6 3.2-4.6 3" fill="none" stroke="#eaffd0" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>'+
+      '<path d="M22 45.8Q33 45.8 43 39.5M21 42.6Q33 42.6 44.6 35.8" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="1.8" stroke-linecap="round"/>'+
+      '<path d="M31 46.6Q40 44.8 44.6 37" fill="none" stroke="#a9dc55" stroke-width="2.3" stroke-linecap="round" opacity=".9"/>'+
+      '<circle cx="39" cy="33" r="2.2" fill="#39485a" stroke="rgba(255,255,255,.55)"/>';
+    hoselSvg=hosel(44,27,60);
+  }else if(c.type==="driver"||c.type==="wood"){
+    var s=c.type==="driver"?1:.92;
     var hx=48*s+2,hy=52-(52-22)*s;
     shaftSvg=shaft(hx,hy,58,25);
     head='<g transform="translate(2 '+(52-52*s)+') scale('+s+')">'+
@@ -1665,7 +1678,7 @@ function clubHeadIcon(c){
       '<path d="M33 44.5Q45 42.5 49.5 33" fill="none" stroke="#a9dc55" stroke-width="2.4" stroke-linecap="round" opacity=".85"/>'+
       '<path d="M14 46.8Q30 49 44 45.5" fill="none" stroke="rgba(0,0,0,.55)" stroke-width="2.4" stroke-linecap="round"/>'+
       '<circle cx="42" cy="39" r="2.4" fill="#39485a" stroke="rgba(255,255,255,.55)"/>'+
-      (c.type==="hybrid"?'<path d="M25 45.5Q37 45.5 46 40M23 42.5Q36 42.5 48 36" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.7" stroke-linecap="round"/>':'')+
+
       '</g>';
     hoselSvg=hosel(hx,hy,58);
   }else if(c.type==="putter"){
@@ -1741,7 +1754,7 @@ function buildClubs(){
       var p=document.createElement("button");p.className="pickBtn"+(c.id===S.club?" on":"");
       p.innerHTML=clubIcon(c)+"<b>"+label+"</b>"+
         '<span class="pickDist">'+(c.target?c.target+"y":"果嶺專用")+"</span>"+
-        '<span class="pickLoft">Loft '+c.loft+"°</span>";
+        '<span class="pickLoft">'+(c.type==="hybrid"?"Hybrid · ":"")+"Loft "+c.loft+"°</span>";
       p.setAttribute("aria-label","選用 "+c.id+" "+c.name+"，建議目標 "+(c.target?c.target+" 碼":"果嶺專用")+(c.id===S.club?"，使用中":""));
       p.onclick=function(){pickClub(c.id);};
       pg.appendChild(p);
@@ -2005,12 +2018,14 @@ function updateDiag(){
     S.tiltSmooth==null?"":Math.round(S.tiltSmooth),S.postureCls||"",
     S.faceAngle==null?"":Math.round(S.faceAngle),
     S.topAngle==null?"":Math.round(S.topAngle),d.postureLocked?1:0,
-    Math.round(S.rawGyroMag||0),$("testPanel").classList.contains("hidden")?0:1].join("|");
+    Math.round(S.rawGyroMag||0)].join("|");
   if(sig===updateDiag._sig)return;
   updateDiag._sig=sig;
   $("diagMode").textContent=inputModeLabel();
   $("diagMode").className="v "+(S.inputMode==="sensor"?"ok":S.inputMode==="none"?"bad":"warn");
-  $("diagPerm").textContent="Motion："+d.permMotion+" · Orientation："+d.permOrient;
+  var permM=d.events&&d.permMotion==="未請求"?"已授權（事件已收到）":d.permMotion;
+  var permO=d.events&&d.permOrient==="未請求"?"已授權（事件已收到）":d.permOrient;
+  $("diagPerm").textContent="Motion："+permM+" · Orientation："+permO;
   $("diagEvent").textContent=d.events?("已收到 "+d.events+" 筆（"+d.lastType+"）"):"尚無事件";
   $("diagEvent").className="v "+(d.events?"ok":"bad");
   $("diagHz").textContent=hz+" Hz";
@@ -2038,7 +2053,7 @@ function updateDiag(){
     if(pp.textContent!==ptxt)pp.textContent=ptxt;
     pp.className="pill"+(S.postureCls==="mid"||S.faceAngle==null?" warn":" live");
   }
-  /* main-screen sensor test panel (collapsible, screenshot-friendly) */
+  /* sensor test panel: only inside 調整 -> 感測器診斷, never an overlay */
   $("testHz").textContent=hz+" Hz";
   $("testHz").className="v "+(hz>=15?"ok":hz>0?"warn":"bad");
   $("testEvents").textContent=d.events+" 筆"+(d.lastType?"（"+d.lastType+"）":"");
@@ -2048,18 +2063,17 @@ function updateDiag(){
   $("testAccel").textContent=d.accel?d.accel.map(function(v){return v.toFixed(1);}).join(" / "):"—";
   $("testState").textContent=stateTxt;
   $("testState").className="v "+(S.inputMode==="sensor"?"ok":S.inputMode==="none"?"bad":"warn");
-  $("testClub").textContent=Math.round(S.pos)+"° / 桿面 "+Math.round(S.face)+"°";
+  $("testClub").textContent=Math.round(normDeg(S.pos))+"° / 桿面 "+Math.round(normDeg(S.face))+"°";
   $("testFace").textContent=d.posture+(S.faceAngle!=null?
     "（畫面角 "+Math.round(S.faceAngle)+"° · 上端角 "+
     (S.topAngle==null?"—":Math.round(S.topAngle)+"°")+"）":"");
   $("testFace").className="v "+(S.postureCls==="mid"?"warn":"ok");
-  $("testPerm").textContent="Motion "+d.permMotion+" · Orient "+d.permOrient;
-  var open=!$("testPanel").classList.contains("hidden");
-  var line=$("diagLine"),pre="感測器測試 "+(open?"▾ ":"▸ ");
+  $("testPerm").textContent="Motion "+permM+" · Orient "+permO;
+  var line=$("diagLine"),pre="感測器 ▸ ";
   if(S.inputMode==="sensor"){
     var th=postureThresholds();
     line.innerHTML=pre+"感測器 <b>"+hz+"Hz</b> · "+phaseZh+" · "+
-      (S.calibrated?"已校正":"未校正")+" · 桿頭 "+Math.round(S.pos)+"° · 速度 "+
+      (S.calibrated?"已校正":"未校正")+" · 桿頭 "+Math.round(normDeg(S.pos))+"° · 速度 "+
       Math.round(Math.abs(S.vel||0))+"°/s · "+d.posture+
       " 畫面角"+(S.faceAngle==null?"—":Math.round(S.faceAngle))+"°"+
       (S.diagNote?" · "+S.diagNote:"");
@@ -2076,6 +2090,13 @@ function updateDiag(){
 function recordDiag(type,usable){
   var d=S.diag,now=performance.now();
   d.events++;d.lastType=type;d.lastT=now;d.times.push(now);
+  /* An arriving event is proof of permission (previously granted, or a
+     browser that needs no prompt): never keep showing 未請求 next to
+     a live event count. */
+  if(type==="devicemotion"&&(d.permMotion==="未請求"||d.permMotion==="請求中"))
+    d.permMotion="已授權（事件已收到）";
+  if(type==="deviceorientation"&&(d.permOrient==="未請求"||d.permOrient==="請求中"))
+    d.permOrient="已授權（事件已收到）";
   if(d.times.length>240)d.times.splice(0,d.times.length-240);
   var dt=new Date();
   d.lastClock=String(dt.getHours()).padStart(2,"0")+":"+String(dt.getMinutes()).padStart(2,"0")+":"+
@@ -2096,7 +2117,7 @@ function showSensorAlert(title,text){
 }
 function hideSensorAlert(){$("sensorAlert").classList.add("hidden");S.diag.alert=false;}
 function dismissSensorAlert(){hideSensorAlert();S.alertSnooze=performance.now()+30000;}
-var NO_SIGNAL_TEXT="2 秒內沒有收到任何感測器事件，桿頭不會自己動。若你是在 App 內建瀏覽器裡開啟，它可能不支援動作感測器：請改用 Safari 開啟 HTTPS 網址，點擊「啟用感測器」並允許「動作與方向」權限，再輕輕晃動手機，看「感測器測試」的事件數與 Hz 是否跳動。若 Safari 不再跳出詢問，請到 Safari 網站設定把「動作與方向」改為允許。桌機通常沒有陀螺儀，請用手機開啟；也可以先改用拖曳桿頭備援（非感測器，會明確標示）。";
+var NO_SIGNAL_TEXT="2 秒內沒有收到任何感測器事件，桿頭不會自己動。若你是在 App 內建瀏覽器裡開啟，它可能不支援動作感測器：請改用 Safari 開啟 HTTPS 網址，點擊「啟用感測器」並允許「動作與方向」權限，再輕輕晃動手機，看「調整 → 感測器診斷」的事件數與 Hz 是否跳動。若 Safari 不再跳出詢問，請到 Safari 網站設定把「動作與方向」改為允許。桌機通常沒有陀螺儀，請用手機開啟；也可以先改用拖曳桿頭備援（非感測器，會明確標示）。";
 var sensorAttached=false,lastMotionT=0,lastOrientT=0,lastMotionUsableT=0,sensorWatchdog=null;
 var prevAcc=null,prevAccT=0;
 function attachSensorListeners(){
@@ -2192,6 +2213,10 @@ function enableDragFallback(){
 }
 var orient={a:0,b:0,g:0};
 function wrapDeg(d){while(d>180)d-=360;while(d<-180)d+=360;return d;}
+/* Normalize any accumulated angle into (-180,180] before clamping, so
+   integration can never surface 360/520-degree style values. */
+function normDeg(d){if(!isFinite(d))return 0;d%=360;
+  if(d>180)d-=360;else if(d<=-180)d+=360;return d;}
 /* Unified posture rule, all three modes — TWO checks, never pitch alone:
    (1) screen facing: the signed angle between the screen normal (+z,
        out of the glass) and world up, from the gravity vector.
@@ -2962,16 +2987,29 @@ function feedSample(posVel,hingeVel,latVel,dt,source,faceVel){
   }
   S.vel=eff;
   if(resting&&eff===0){S.face*=.9;S.hingeImu*=.88;} /* settle, no drift */
-  S.pos=clamp(S.pos+eff*dt,-135,125);
-  S.hingeImu=clamp(S.hingeImu+hingeVel*dt,-140,140);
+  /* Drift re-anchor at rest: below the deadband the head eases back
+     to the calibrated zero (tau ~0.9s), so slow gyro bias can never
+     leave the clubhead parked tens of degrees off the ball. A real
+     takeaway leaves the resting phases, so this never fights it. */
+  if(source==="sensor"&&resting&&eff===0&&!S.swingPostureLock){
+    var decay=Math.exp(-dt/.9);
+    S.pos*=decay;S.lat*=decay;
+    if(Math.abs(S.pos)<.05)S.pos=0;
+  }
+  /* Per-event step caps + normalization: one bunched/janky event
+     (dt up to 50ms at 1400 deg/s = 70 deg) must not teleport the
+     head, and accumulated angles wrap into (-180,180] before the
+     swing-range clamp, so pos/face can never read 360/520 deg. */
+  S.pos=clamp(normDeg(S.pos+clamp(eff*dt,-26,26)),-135,125);
+  S.hingeImu=clamp(normDeg(S.hingeImu+clamp(hingeVel*dt,-20,20)),-140,140);
   if(source==="sensor"&&faceVel!==undefined)
-    S.face=clamp(S.face+faceVel*dt,-95,95);
+    S.face=clamp(normDeg(S.face+clamp(faceVel*dt,-18,18)),-80,80);
   var hingeFromPos=S.pos<0?clamp(-S.pos*.82,0,105):clamp(S.hinge,0,105);
   if(source==="sensor")
     S.hinge=clamp(Math.abs(S.hingeImu)*.45+hingeFromPos*.55,0,115);
   else
     S.hinge=clamp(hingeFromPos,0,115);
-  S.lat=clamp(S.lat+latVel*dt,-60,60);
+  S.lat=clamp(S.lat+clamp(latVel*dt,-14,14),-60,60);
   if(S.calibrating){
     /* Clubhead preview-follows the phone, but no shot counts before
        calibration completes (all modes): movement just resets the
@@ -3163,12 +3201,15 @@ function fmtDeg(v){return (v>0?"+":"")+v.toFixed(1)+"°";}
    Measured by the phone IMU: downswing peak angular velocity
    (maxVel, deg/s), back/down times (Tempo), hinge peak + release
    timing, plane wobble, face rotation, acceleration peak.
-   Mapping to Club Speed is monotonic and anchored to a typical
-   amateur: a full, normal swing peaks near 800 deg/s on the phone
-   and maps to that club's amateur reference club speed (Driver
-   94 mph, 7I 81 mph). Slow swing = proportionally short, fast
-   swing = proportionally far, capped at +8% so a wild swing never
-   becomes tour numbers. Smash Factor caps per club (Driver 1.50,
+   Mapping to Club Speed is monotonic and anchored per club to a
+   typical amateur: a full, normal phone swing peaks at that club's
+   refVel (Driver ~780, 7I ~650, SW ~500 deg/s — shorter clubs
+   swing a shorter arc and carry the wedge feel-gain, so one global
+   anchor made a normal SW read 42 mph / 23y) and maps to the club's
+   amateur reference club speed (Driver 94 mph, 7I 81 mph, SW
+   70 mph). A pow(.85) curve keeps a weak swing honestly short
+   while a normal swing lands at full amateur distance; capped at
+   +8% so a wild swing never becomes tour numbers. Smash Factor caps per club (Driver 1.50,
    7I 1.33) and is discounted by strike quality; Ball Speed =
    Club Speed x Smash. Spin comes from spin loft (dynamic loft -
    attack angle) x ball speed. Carry scales from the club's amateur
@@ -3177,24 +3218,24 @@ function fmtDeg(v){return (v>0?"+":"")+v.toFixed(1)+"°";}
    the same shot. All of it is a game estimate, not a launch
    monitor measurement. */
 var CLUB_REF={
-  "1W":{refSpeed:94,smashMax:1.50,refCarry:208,roll:16},
-  "3W":{refSpeed:90,smashMax:1.48,refCarry:192,roll:12},
-  "5W":{refSpeed:88,smashMax:1.47,refCarry:182,roll:11},
-  "4H":{refSpeed:86,smashMax:1.45,refCarry:172,roll:9},
-  "5I":{refSpeed:84,smashMax:1.38,refCarry:162,roll:7},
-  "6I":{refSpeed:82,smashMax:1.36,refCarry:154,roll:6.5},
-  "7I":{refSpeed:81,smashMax:1.33,refCarry:146,roll:6},
-  "8I":{refSpeed:79,smashMax:1.31,refCarry:138,roll:5.5},
-  "9I":{refSpeed:77,smashMax:1.29,refCarry:129,roll:5},
-  "PW":{refSpeed:74,smashMax:1.26,refCarry:112,roll:3.5},
-  "GW":{refSpeed:72,smashMax:1.24,refCarry:100,roll:3},
-  "SW":{refSpeed:70,smashMax:1.22,refCarry:84,roll:2.5},
-  "LW":{refSpeed:68,smashMax:1.20,refCarry:68,roll:2}
+  "1W":{refVel:780,refSpeed:94,smashMax:1.50,refCarry:208,roll:16},
+  "3W":{refVel:745,refSpeed:90,smashMax:1.48,refCarry:192,roll:12},
+  "5W":{refVel:720,refSpeed:88,smashMax:1.47,refCarry:182,roll:11},
+  "4H":{refVel:695,refSpeed:86,smashMax:1.45,refCarry:172,roll:9},
+  "5I":{refVel:675,refSpeed:84,smashMax:1.38,refCarry:162,roll:7},
+  "6I":{refVel:662,refSpeed:82,smashMax:1.36,refCarry:154,roll:6.5},
+  "7I":{refVel:650,refSpeed:81,smashMax:1.33,refCarry:146,roll:6},
+  "8I":{refVel:638,refSpeed:79,smashMax:1.31,refCarry:138,roll:5.5},
+  "9I":{refVel:625,refSpeed:77,smashMax:1.29,refCarry:129,roll:5},
+  "PW":{refVel:585,refSpeed:74,smashMax:1.26,refCarry:112,roll:3.5},
+  "GW":{refVel:545,refSpeed:72,smashMax:1.24,refCarry:100,roll:3},
+  "SW":{refVel:500,refSpeed:70,smashMax:1.22,refCarry:84,roll:2.5},
+  "LW":{refVel:465,refSpeed:68,smashMax:1.20,refCarry:68,roll:2}
 };
 function shotModel(c,maxVel,quality,est,lossPct){
   var ref=CLUB_REF[c.id]||CLUB_REF["7I"];
   var q=clamp(quality==null?.75:quality,0,1);
-  var ratio=clamp((maxVel||0)/800,.18,1.08);
+  var ratio=clamp(Math.pow(Math.max(maxVel||0,0)/(ref.refVel||650),.85),.16,1.08);
   var clubSpeed=ref.refSpeed*ratio;
   var smash=Math.min(ref.smashMax,
     ref.smashMax*(0.82+0.18*q)*(1-(lossPct||0)/100*0.7));
@@ -3303,7 +3344,7 @@ function estimateImpact(o){
 function onImpact(){
   var putt=isPuttContext();
   var velEq=putt?puttVelEq(Math.abs(S.vel)):Math.abs(S.vel);
-  var power=clamp(velEq/(putt?260:950),.12,1);
+  var power=clamp(velEq/(putt?260:780),.12,1);
   /* Provisional impact estimate from the contact-frame state; the result
      close-up re-estimates from the full swing samples at finalize. */
   S.impactSnap={lat:S.lat,hinge:S.hinge,face:S.face,vel:S.vel};
@@ -3346,7 +3387,7 @@ function onImpact(){
     compMs:hitStopMs,sepHoldMs:sepHoldMs,
     headReleaseAt:impactNow+hitStopMs+sepHoldMs,catchMs:120,
     quality:quality,fx:fx,
-    power:clamp(velEq/(putt?260:950),.15,1.15),
+    power:clamp(velEq/(putt?260:780),.15,1.15),
     dir:clamp(est.startDir/10,-1,1),attack:est.attack,
     divot:est.divot,ground:groundType(),teeH:est.teeH};
 }
@@ -3456,7 +3497,8 @@ function finalizeFullSwing(m){
   var hingeScore=scoreBand(m.hingePeak,hingeRange[0],hingeRange[1],16);
   var rel=releaseClass(m);
   var relScore=rel.k==="ok"?100:(rel.k==="early"?clamp(100-Math.abs(m.releasePos+45)*2.2,25,95):62);
-  var velScore=scoreBand(m.maxVel,520,980,260);
+  var refVel=(CLUB_REF[club().id]||CLUB_REF["7I"]).refVel||650;
+  var velScore=scoreBand(m.maxVel,refVel*.62,refVel*1.28,refVel*.45);
   var planeScore=clamp(100-m.planeStd*3.4,20,100);
   var finishScore=clamp(scoreBand(m.finishPos,62,105,26)*.7+(100-clamp(m.finishStd*6,0,70))*.3,15,100);
   var w={tempo:.22,hinge:.2,rel:.22,vel:.14,plane:.12,finish:.1};
@@ -3601,7 +3643,7 @@ function finalizeFullSwing(m){
   showResult(score,verdict,sub,tips,(courseGroup?[courseGroup]:[]).concat([
     {title:"感測器量測（手機 IMU）",items:[
       [Math.round(m.maxVel),"°/s","最大角速度（下桿峰值）",
-        "校準映射：800°/s ≈ "+c.id+" 業餘桿速 "+Math.round(CLUB_REF[c.id].refSpeed)+" mph",
+        "校準映射："+Math.round(CLUB_REF[c.id].refVel||650)+"°/s ≈ "+c.id+" 業餘桿速 "+Math.round(CLUB_REF[c.id].refSpeed)+" mph",
         velScore>=80?"ok":"warn"],
       [m.backT.toFixed(2),"s","上桿時間 Backswing","",""],
       [m.downT.toFixed(2),"s","下桿時間 Downswing","",""],
@@ -6332,8 +6374,9 @@ function drawLiveClubPreview(ctx,w,h){
   var faceGap=clubHeadDims(club().type).w/2*headScale*club().size;
   var contactX=ballX-tgt*(br+faceGap);
   var R=Math.min(w*.15,140);
-  var headX=stanceHeadX(S.pos,contactX,R,dirSign);
-  var headY=ballY+Math.sin(Math.min(Math.abs(S.pos),100)*Math.PI/180)*h*.03;
+  var previewPos=clamp(normDeg(S.pos),-70,55);
+  var headX=stanceHeadX(previewPos,contactX,R,dirSign);
+  var headY=ballY+Math.sin(Math.min(Math.abs(previewPos),100)*Math.PI/180)*h*.03;
   /* same no-through-ball rule on the panorama mat before impact */
   if(!S.impacted){
     var nearE=ballX-tgt*(teeHgt>0?br*(1+teeHgt*.07):br);
@@ -7563,10 +7606,13 @@ function runDemo(putt){
          instead of overshooting every green at full power. */
       var sitD=S.mode==="course"?courseSituation():null;
       var desired=sitD?clamp(sitD.need,12,260):S.target;
-      /* 945 not 800: frame-sampled segment derivative measures
-         ~15% under the true peak, so the labelled demo lands near
-         its target distance under the calibrated shot model */
-      var peakVel=clamp(945*desired/Math.max(club().base,40),300,1020)*q;
+      /* Invert the calibrated shot model (carry ~ ratio^1.4,
+         ratio=(vel/refVel)^.85) so the labelled demo lands near
+         its target; x1.22 because the frame-sampled segment
+         derivative measures under the true peak. */
+      var demoRef=(CLUB_REF[club().id]||CLUB_REF["7I"]).refVel||650;
+      var peakVel=clamp(demoRef*1.22*
+        Math.pow(desired/Math.max(club().base,40),1/(1.4*.85)),260,1050)*q;
       var amp=clamp(52+desired*.17,56,112);
       var top=-amp;
       var downT=clamp(2*amp/peakVel,.18,.7);
@@ -7796,11 +7842,9 @@ $("recalibBtn").onclick=function(){closeDrawer();enterAddress(false,true);};
 $("diagDemoBtn").onclick=function(){runDemo(isPuttContext());};
 $("demoPuttBtn").onclick=function(){runDemo(true);};
 $("courseDemoBtn").onclick=function(){runDemo(courseOnGreen());};
-$("diagLine").onclick=function(){
-  var panel=$("testPanel"),open=panel.classList.toggle("hidden")===false;
-  this.setAttribute("aria-expanded",open?"true":"false");
-  updateDiag._sig="";updateDiag();
-};
+/* The big sensor test panel lives only in 調整 -> 感測器診斷; the main
+   screen keeps just this one-line status, which opens that fold. */
+$("diagLine").onclick=function(){openDrawer("foldSensor");};
 document.addEventListener("pointerdown",function(){primeAudio();
   /* browsers that deliver sensor events without a prompt go live via
      recordDiag before any tap; the first tap after that is the gesture
