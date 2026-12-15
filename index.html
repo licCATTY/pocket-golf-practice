@@ -103,7 +103,7 @@ button.pill{pointer-events:auto;cursor:pointer;min-height:38px}
 /* live numbers as one slim edge strip — never stacked over the fairway */
 .hudBL{left:12px;bottom:62px;display:flex;align-items:center;gap:12px;
   background:rgba(8,14,9,.5);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);
-  border-radius:999px;padding:6px 14px;max-width:calc(100% - 204px);overflow:hidden}
+  border-radius:999px;padding:6px 14px;max-width:calc(100% - 228px);overflow:hidden}
 .stat{display:flex;align-items:baseline;gap:5px;white-space:nowrap}
 .stat .v{font-size:14px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
 .stat .v small{font-size:10px;color:var(--mut);font-weight:600}
@@ -112,15 +112,23 @@ button.pill{pointer-events:auto;cursor:pointer;min-height:38px}
 .phaseBig{font-size:22px;font-weight:900;text-shadow:0 2px 14px rgba(0,0,0,.75)}
 .phaseSub{font-size:12.5px;color:#e6f0dd;text-shadow:0 1px 8px rgba(0,0,0,.85);margin-top:2px}
 /* panorama quick settings */
-.quickBar{position:absolute;left:12px;bottom:12px;z-index:6;display:flex;gap:8px;flex-wrap:wrap;max-width:calc(100% - 192px)}
+.quickBar{position:absolute;left:12px;bottom:12px;z-index:6;display:flex;gap:8px;flex-wrap:wrap;max-width:calc(100% - 216px)}
 body[data-handed="L"] .quickBar{left:auto;right:12px;justify-content:flex-end}
 .quickBar button{background:rgba(8,14,9,.68);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.18);
   border-radius:999px;padding:9px 14px;font-size:13.5px;font-weight:800;min-height:40px}
 .quickBar button:active{transform:scale(.97)}
-/* time-of-day: icon-only round button, no text capsule */
-.quickBar button#quickTime{height:42px;min-height:42px;padding:0 13px 0 10px;border-radius:999px;
-  display:inline-flex;align-items:center;gap:5px;flex:none;font-size:13px}
-.quickBar button#quickTime svg{display:block;width:21px;height:21px}
+/* time-of-day: standalone pill under the score HUD, top-right of the
+   panorama — always visible in swing mode, never squeezed out of the
+   quick bar or covered by the bag dock */
+.timeBtn{position:absolute;top:88px;right:12px;z-index:7;height:45px;min-height:45px;
+  padding:0 16px 0 11px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;
+  font-size:13.5px;font-weight:900;color:#eaffd0;
+  background:rgba(8,14,9,.74);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1.5px solid rgba(201,241,111,.6);
+  box-shadow:0 12px 28px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.16)}
+.timeBtn svg{display:block;width:23px;height:23px}
+.timeBtn:active{transform:scale(.95)}
+body[data-scene="address"] .timeBtn{display:none!important}
 /* putting read bar: aim/power adjustable while raised in the panorama,
    without opening the drawer or ending the read */
 .puttReadBar{position:absolute;left:10px;bottom:56px;z-index:6;display:flex;align-items:center;
@@ -175,7 +183,7 @@ body[data-handed="L"] .clubHead{transform:scaleX(-1)}
 .clubCircle>span{font-size:9px;color:var(--acc);letter-spacing:.18em;font-weight:800;text-indent:.18em}
 .clubBadge.putter .clubCircle b{font-size:15px}
 .bagBtn{display:flex;flex-direction:column;align-items:center;gap:0;padding:0 2px;min-height:0;background:none}
-.bagBtn svg{display:block;width:68px;height:84px;filter:drop-shadow(0 6px 9px rgba(0,0,0,.45))}
+.bagBtn svg{display:block;width:86px;height:109px;filter:drop-shadow(0 8px 12px rgba(0,0,0,.5))}
 .bagBtn span{font-size:11px;font-weight:900;color:var(--acc);letter-spacing:.22em;text-indent:.22em;line-height:1.3}
 /* club picker panel, opened from the bag — game-style club selector */
 .clubPicker{position:absolute;right:12px;bottom:12px;z-index:45;width:min(372px,calc(100% - 24px));
@@ -266,6 +274,7 @@ body[data-scene="address"] .actionBtns{grid-template-columns:1fr 1.4fr}
 /* mode tabs + action buttons stay tappable even mid-swing: they are
    the escape hatch if a phantom swing ever locks the state machine */
 body[data-swinging="1"] .topbar,body[data-swinging="1"] .quickBar,
+body[data-swinging="1"] .timeBtn,
 body[data-swinging="1"] .bagDock,body[data-swinging="1"] .clubPicker{pointer-events:none;opacity:.55}
 .diagLine{display:block;width:100%;text-align:left;margin-top:8px;padding:2px 0;min-height:28px;
   font-size:11.5px;line-height:1.45;color:var(--mut);font-variant-numeric:tabular-nums;
@@ -307,16 +316,17 @@ body[data-result="1"] .tabBar button b{font-size:14.5px}
 .result .btnRow{margin-top:10px;flex:none}
 .result .btnRow .btn{min-height:52px;font-size:16px}
 #nextBallBtn{flex:1.55;min-width:0}
-.result .btnRow{flex-wrap:nowrap;align-items:stretch}
+.result .btnRow{flex-wrap:nowrap;align-items:stretch;gap:8px}
 .result .btnRow .btn{min-width:0;padding-left:8px;padding-right:8px;white-space:nowrap}
-#replayBtn{flex:.9}
+#replayBtn{flex:.9;font-size:14px;padding-left:4px;padding-right:4px}
 .cancelShot{display:block;margin:8px auto 0;padding:4px 14px;min-height:34px;
   font-size:13px;font-weight:800;color:var(--mut);text-decoration:underline;text-underline-offset:3px}
 .result details{margin-top:4px}
-.resBag{flex:none;width:122px;display:flex;align-items:flex-end;justify-content:center;gap:7px;
-  border-radius:14px;border:1px solid rgba(201,241,111,.45);
+.resBag{flex:none;width:142px;display:flex;align-items:center;justify-content:center;gap:7px;
+  border-radius:16px;border:1px solid rgba(201,241,111,.45);
   background:linear-gradient(155deg,rgba(38,58,40,.85),rgba(8,15,10,.85));
-  padding:5px 8px;min-height:52px}
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14);
+  padding:6px 9px;min-height:52px}
 .resBag:active{transform:scale(.97)}
 .resClubStack{display:flex;flex-direction:column;align-items:center;flex:none}
 .resClubHead{display:block;width:46px;height:30px;margin-bottom:-11px;position:relative;z-index:1;
@@ -329,9 +339,15 @@ body[data-handed="L"] .resClubHead{transform:scaleX(-1)}
   border:2.5px solid var(--acc);box-shadow:0 0 0 3px rgba(201,241,111,.13)}
 .resBag .resClubCircle b{font-size:15px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
 .resBag .resClubCircle span{font-size:8px;color:var(--acc);letter-spacing:.14em;font-weight:800}
-.resBag .resBagSvg{display:block;width:34px;height:44px;flex:none}
-.resBag .resBagLab{font-size:13px;font-weight:900;color:var(--acc);letter-spacing:.1em;line-height:1.2;text-align:left;padding-bottom:12px}
-@media(max-width:400px){.resBag{width:104px;gap:5px}.resBag .resBagSvg{display:none}.resBag .resBagLab{padding-bottom:14px}}
+.resBag .resBagSvg{display:block;width:48px;height:61px;flex:none;
+  filter:drop-shadow(0 6px 9px rgba(0,0,0,.5))}
+.resBag .resBagLab{font-size:13.5px;font-weight:900;color:var(--acc);letter-spacing:.34em;
+  line-height:1.2;writing-mode:vertical-rl}
+@media(max-width:400px){.resBag{width:118px;gap:4px;padding:5px 6px}
+  .resBag .resBagSvg{width:40px;height:51px}
+  #replayBtn{font-size:13.5px}
+  .resClubHead{width:40px;height:26px}
+  .resBag .resClubCircle{width:38px;height:38px}}
 .result details{margin-top:10px;flex:none}
 .result summary{list-style:none;text-align:center;border:1px solid var(--line);
   background:rgba(255,255,255,.05);border-radius:13px;padding:10px;min-height:44px;font-size:14px}
@@ -565,15 +581,16 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
   .safetyLine{font-size:11px}
   .hudTR .big{font-size:25px}
   .hudBL{display:none}
-  .quickBar{max-width:calc(100% - 178px);gap:6px}
+  .quickBar{max-width:calc(100% - 198px);gap:6px}
   .quickBar button{font-size:12.5px;padding:8px 11px}
   .stat .v{font-size:13px}.stat .k{font-size:9.5px}
   .bagDock{right:8px;bottom:6px;gap:8px;padding:6px 9px 5px 7px;border-radius:25px}
   body[data-handed="L"] .bagDock{right:auto;left:8px}
-  body[data-scene="panorama"][data-mode="course"] .quickBar{max-width:calc(100% - 174px)}
+  body[data-scene="panorama"][data-mode="course"] .quickBar{max-width:calc(100% - 198px)}
   .clubBadge{width:60px}.clubHead{width:60px;height:40px;margin-bottom:-14px}
   .clubCircle{width:52px;height:52px}.clubCircle b{font-size:17px}
-  .bagBtn svg{width:62px;height:77px}
+  .bagBtn svg{width:76px;height:97px}
+  .timeBtn{top:80px;right:10px;height:43px;min-height:43px}
   .clubPicker{right:10px;bottom:10px;max-height:calc(100% - 20px)}
   .phaseBig{font-size:18px}.phaseSub{display:none}
   .addrInfo p{-webkit-line-clamp:2}
@@ -649,7 +666,6 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
         <button id="quickHole" class="hidden" aria-label="開啟選洞畫面，單洞練習或完整 18 洞">選洞練習</button>
         <button id="quickStrategy" class="hidden" aria-label="開啟本洞策略預覽：球道圖、距離、建議落點與危險區">策略預覽</button>
         <button id="quickRestartHole" class="hidden" aria-label="重新開始這一洞單洞練習">重打本洞</button>
-        <button id="quickTime" aria-label="練習場時段：上午，點按切換上午、下午、黃昏、夜間" title="練習場時段：上午（點按切換）"></button>
       </div>
       <div class="learnOverlay hidden" id="postureLearn" role="dialog" aria-label="學習抬起與放下角度">
         <div class="learnCard">
@@ -678,83 +694,120 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
           <span class="clubCircle"><b id="clubBadgeId">7I</b><span id="clubBadgeTarget">150y</span></span>
         </button>
         <button class="bagBtn" id="bagBtn" aria-label="開啟球袋選球桿" aria-expanded="false" aria-controls="clubPicker">
-          <svg viewBox="0 0 68 84" aria-hidden="true">
+          <svg viewBox="0 0 96 122" aria-hidden="true">
             <defs>
-              <linearGradient id="bagBody" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#3d8149"/><stop offset=".55" stop-color="#1e4d2a"/>
-                <stop offset="1" stop-color="#102a17"/>
+              <linearGradient id="bagBody" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#35794a"/><stop offset=".38" stop-color="#1e5230"/>
+                <stop offset=".78" stop-color="#12331d"/><stop offset="1" stop-color="#0a2111"/>
               </linearGradient>
-              <linearGradient id="bagPanel" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#f6f2df"/><stop offset="1" stop-color="#d9d2b2"/>
+              <linearGradient id="bagPanel" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#f8f3e0"/><stop offset=".6" stop-color="#e7dec0"/>
+                <stop offset="1" stop-color="#c4b98f"/>
               </linearGradient>
-              <linearGradient id="coverGrad" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#fbf8ec"/><stop offset="1" stop-color="#c9c2a4"/>
+              <linearGradient id="bagCover" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#fdfaf0"/><stop offset=".55" stop-color="#efe7cd"/>
+                <stop offset="1" stop-color="#c9bd97"/>
               </linearGradient>
-              <linearGradient id="metalGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#eef3ea"/><stop offset="1" stop-color="#93a696"/>
+              <linearGradient id="bagCover2" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#2c6b3e"/><stop offset="1" stop-color="#123a20"/>
               </linearGradient>
-              <linearGradient id="cuffGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#1c3d24"/><stop offset="1" stop-color="#0b1f11"/>
+              <linearGradient id="bagMetal" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#f4f7f2"/><stop offset=".45" stop-color="#c3cec2"/>
+                <stop offset=".8" stop-color="#8b9a8d"/><stop offset="1" stop-color="#6d7f70"/>
+              </linearGradient>
+              <linearGradient id="bagCuff" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#274d31"/><stop offset=".5" stop-color="#14301c"/>
+                <stop offset="1" stop-color="#081a0e"/>
+              </linearGradient>
+              <linearGradient id="bagPocket" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#1d4a29"/><stop offset="1" stop-color="#0d2a15"/>
+              </linearGradient>
+              <linearGradient id="bagTowel" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#fbf8ec"/><stop offset="1" stop-color="#d8d0b4"/>
               </linearGradient>
             </defs>
-            <ellipse cx="34" cy="80" rx="22" ry="3" fill="rgba(0,0,0,.38)"/>
-            <g stroke="#4a5d4f" stroke-width="3.4" stroke-linecap="round">
-              <line x1="26" y1="54" x2="13" y2="78"/><line x1="42" y1="54" x2="55" y2="78"/>
-            </g>
-            <rect x="8.5" y="76.5" width="9.5" height="3.4" rx="1.7" fill="#2c3a2f" stroke="rgba(255,255,255,.25)" transform="rotate(-8 13 78)"/>
-            <rect x="50.5" y="76.5" width="9.5" height="3.4" rx="1.7" fill="#2c3a2f" stroke="rgba(255,255,255,.25)" transform="rotate(8 55 78)"/>
-            <path d="M19 36C7.5 45 8.5 60 19.5 68" fill="none" stroke="#2c5f38" stroke-width="5" stroke-linecap="round"/>
-            <path d="M19 36C9.5 45 10.5 59 19.5 66.5" fill="none" stroke="rgba(201,241,111,.5)" stroke-width="1.4" stroke-linecap="round"/>
+            <ellipse cx="48" cy="117.5" rx="31" ry="4" fill="rgba(0,0,0,.42)"/>
             <g stroke-linecap="round">
-              <line x1="24" y1="34" x2="20.5" y2="23" stroke="#b9c8b4" stroke-width="2.6"/>
-              <line x1="31" y1="34" x2="30" y2="16" stroke="#a7b8a4" stroke-width="2.4"/>
-              <line x1="38" y1="34" x2="40" y2="15" stroke="#c7d2c4" stroke-width="2.4"/>
-              <line x1="46" y1="34" x2="55" y2="22" stroke="#9fb0a2" stroke-width="2.4"/>
+              <line x1="37" y1="66" x2="14" y2="113" stroke="#1a2620" stroke-width="5"/>
+              <line x1="59" y1="66" x2="82" y2="113" stroke="#1a2620" stroke-width="5"/>
+              <line x1="36" y1="68" x2="15" y2="111" stroke="rgba(255,255,255,.28)" stroke-width="1.6"/>
+              <line x1="58" y1="68" x2="80.5" y2="111" stroke="rgba(255,255,255,.28)" stroke-width="1.6"/>
             </g>
-            <path d="M21 22c-7-2-11.5-7-11-13C10.5 3.8 15 .8 19.5 2.2 24.5 3.7 26.5 9 24.8 14.5 23.6 18.5 22.5 20.5 21 22Z"
-              fill="url(#coverGrad)" stroke="rgba(20,36,15,.35)"/>
-            <path d="M10.8 12.5Q17 15.5 24.6 12.8" fill="none" stroke="#a9dc55" stroke-width="3.4" stroke-linecap="round"/>
-            <ellipse cx="15" cy="6" rx="3.6" ry="2.1" fill="rgba(255,255,255,.55)" transform="rotate(-24 15 6)"/>
-            <path d="M18.5 20.5l4.5 1-.6 4.5-4.4-1Z" fill="#1d4a29"/>
-            <line x1="30" y1="16.5" x2="29.2" y2="9.5" stroke="#223128" stroke-width="5" stroke-linecap="round"/>
-            <line x1="29.2" y1="9.5" x2="29" y2="7.6" stroke="#a9dc55" stroke-width="5" stroke-linecap="round"/>
-            <path d="M34.5 15.5 48 8q2.5-1.2 2.2 2l-.8 5.2q-.4 2.8-3.4 3l-8 .6q-3.2 0-3.5-3.3Z"
-              fill="url(#metalGrad)" stroke="rgba(20,36,15,.3)"/>
-            <g stroke="rgba(30,45,32,.45)" stroke-width="1.2" stroke-linecap="round">
-              <line x1="38.5" y1="14.8" x2="47.5" y2="10.6"/><line x1="39.2" y1="16.8" x2="47.8" y2="12.8"/>
+            <rect x="7" y="111.5" width="14" height="5" rx="2.5" fill="#101a12" stroke="rgba(255,255,255,.3)" transform="rotate(-10 14 114)"/>
+            <rect x="75" y="111.5" width="14" height="5" rx="2.5" fill="#101a12" stroke="rgba(255,255,255,.3)" transform="rotate(10 82 114)"/>
+            <path d="M27 46C11 55 9.5 84 25 100" fill="none" stroke="#0e2c17" stroke-width="8" stroke-linecap="round"/>
+            <path d="M27 46C13.5 55 12 83 25 98" fill="none" stroke="#2c6b3e" stroke-width="4.6" stroke-linecap="round"/>
+            <path d="M27 46C13.5 55 12 83 25 98" fill="none" stroke="rgba(201,241,111,.75)" stroke-width="1.3" stroke-dasharray="3.4 3" stroke-linecap="round"/>
+            <rect x="12.5" y="68" width="7" height="10" rx="2" fill="#223128" stroke="rgba(255,255,255,.4)" transform="rotate(9 16 73)"/>
+            <g stroke-linecap="round">
+              <line x1="34" y1="44" x2="30" y2="30" stroke="#aebfae" stroke-width="3"/>
+              <line x1="47" y1="44" x2="46" y2="27" stroke="#9db09e" stroke-width="2.8"/>
+              <line x1="57" y1="44" x2="62" y2="24" stroke="#c2cfc0" stroke-width="2.8"/>
+              <line x1="65" y1="44" x2="73" y2="30" stroke="#8fa393" stroke-width="2.6"/>
             </g>
-            <g transform="rotate(24 57 18)">
-              <rect x="50.5" y="14.5" width="13.5" height="7.5" rx="3.6" fill="#232f25" stroke="rgba(255,255,255,.45)"/>
-              <line x1="52.5" y1="18.2" x2="62" y2="18.2" stroke="rgba(255,255,255,.35)" stroke-width="1.2"/>
-              <line x1="57.2" y1="16" x2="57.2" y2="20.5" stroke="#c9f16f" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M20 29C13.5 20 15.5 6 25 3.4 35.5.6 43 8.5 41.4 19 40.2 26.5 35 31 30.5 31.6L25 31C22.6 30.7 21 30.1 20 29Z"
+              fill="url(#bagCover)" stroke="rgba(18,38,20,.4)" stroke-width="1.1"/>
+            <path d="M16.4 17.5Q29 21.5 41.8 16.6L41.2 22.6Q29 27.4 17.6 23.4Z" fill="#1d5c33"/>
+            <path d="M16.4 17.5Q29 21.5 41.8 16.6" fill="none" stroke="#c9f16f" stroke-width="1.8" stroke-linecap="round"/>
+            <ellipse cx="24.5" cy="8.5" rx="5" ry="2.8" fill="rgba(255,255,255,.65)" transform="rotate(-26 24.5 8.5)"/>
+            <path d="M25.5 30.5h9l-.8 13h-7.4Z" fill="url(#bagCover2)" stroke="rgba(0,0,0,.35)"/>
+            <line x1="26" y1="35" x2="33.8" y2="35" stroke="#c9f16f" stroke-width="2"/>
+            <path d="M40.5 26C37 19.5 39 10 45.5 8.6 52.5 7.2 57 13 55.8 20.5 55 25.5 51.5 28.5 48 28.8L44 28.4C42.4 28.1 41.2 27.3 40.5 26Z"
+              fill="url(#bagCover2)" stroke="rgba(0,0,0,.4)" stroke-width="1.1"/>
+            <path d="M38.6 18.4Q47.5 21.4 56.2 17.8L55.7 22.4Q47.5 25.8 39.4 23Z" fill="#f2ecd6"/>
+            <ellipse cx="44.5" cy="12.4" rx="3.6" ry="2" fill="rgba(255,255,255,.35)" transform="rotate(-24 44.5 12.4)"/>
+            <path d="M44 28h8l-.6 15.5h-6.8Z" fill="#0e2c17" stroke="rgba(0,0,0,.35)"/>
+            <line x1="44.2" y1="32.5" x2="51.4" y2="32.5" stroke="#e9b44c" stroke-width="1.8"/>
+            <path d="M58.5 25.5 78 15.5q4.4-2 4.6 2.6l.2 6.4q.1 4-4.4 4.6l-13 1.6q-5 .4-6-4.2Z"
+              fill="url(#bagMetal)" stroke="rgba(18,38,20,.45)" stroke-width="1.1"/>
+            <g stroke="rgba(28,44,30,.5)" stroke-width="1.5" stroke-linecap="round">
+              <line x1="64" y1="23.4" x2="79.5" y2="17.2"/><line x1="64.8" y1="26.2" x2="79.8" y2="20.4"/>
+              <line x1="65.8" y1="28.8" x2="79.6" y2="23.6"/>
             </g>
-            <path d="M17.5 31h33l-2.7 40.5q-.4 5-5.6 5H25.8q-5.2 0-5.6-5Z" fill="url(#bagBody)" stroke="rgba(0,0,0,.4)"/>
-            <path d="M41.5 31h9l-2.7 40.5q-.4 5-5.6 5h-1.4q2.4-23.5.7-45.5Z" fill="url(#bagPanel)"/>
-            <path d="M41.5 31q1.7 22-.7 45.5" fill="none" stroke="#a9dc55" stroke-width="2"/>
-            <path d="M19 32.5h4.5l-.9 41.5q-2-.6-2.2-3.5Z" fill="rgba(255,255,255,.12)"/>
-            <circle cx="45.6" cy="45" r="3.6" fill="none" stroke="#1d4a29" stroke-width="1.7"/>
-            <circle cx="45.6" cy="45" r="1.3" fill="#7fb83a"/>
-            <line x1="45.6" y1="54" x2="45.6" y2="68" stroke="rgba(29,74,41,.45)" stroke-width="1.4" stroke-dasharray="2.4 2.4"/>
-            <rect x="44.4" y="55" width="2.4" height="4.6" rx="1.2" fill="#e9b44c"/>
-            <rect x="23.5" y="45.5" width="15.5" height="22.5" rx="5.5" fill="#15331e" stroke="rgba(255,255,255,.18)"/>
-            <rect x="25.2" y="47.2" width="12.1" height="19.1" rx="4" fill="none"
-              stroke="rgba(201,241,111,.4)" stroke-width="1.1" stroke-dasharray="3 3"/>
-            <line x1="31.2" y1="49.5" x2="31.2" y2="64" stroke="rgba(255,255,255,.4)" stroke-width="1.4" stroke-dasharray="2.2 2.2"/>
-            <rect x="29.9" y="50.5" width="2.6" height="5" rx="1.3" fill="#e9b44c" stroke="rgba(0,0,0,.25)"/>
-            <path d="M27.5 72.5 31.2 69.8l3.7 2.7" fill="none" stroke="#c9f16f" stroke-width="2.2"
+            <path d="M60 21.5 76.5 13.6" stroke="rgba(255,255,255,.75)" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M68.5 31.5 83 25q3.4-1.4 3.4 2.2l-.2 4.6q-.2 3-3.6 3.4l-9.4 1q-3.8.2-4.4-3Z"
+              fill="url(#bagMetal)" stroke="rgba(18,38,20,.45)"/>
+            <g stroke="rgba(28,44,30,.45)" stroke-width="1.2" stroke-linecap="round">
+              <line x1="73" y1="30.6" x2="83.6" y2="27"/><line x1="73.6" y1="33" x2="83.4" y2="29.8"/>
+            </g>
+            <path d="M25 43h46l-3.4 62.5q-.5 7.5-8 7.5H36.4q-7.5 0-8-7.5Z" fill="url(#bagBody)" stroke="rgba(0,0,0,.45)" stroke-width="1.1"/>
+            <path d="M56.5 43H71l-3.4 62.5q-.5 7.5-8 7.5h-4.4q3.4-35 1.3-70Z" fill="url(#bagPanel)"/>
+            <path d="M56.5 43q2.1 35-1.3 70" fill="none" stroke="#a9dc55" stroke-width="2.2"/>
+            <path d="M28.5 44.5h5l-1.6 64q-2.6-.8-3-4.4Z" fill="rgba(255,255,255,.13)"/>
+            <path d="M25.8 96 55 84l-.4 6.4L26.4 102Z" fill="rgba(201,241,111,.16)"/>
+            <circle cx="63.6" cy="54" r="5.4" fill="none" stroke="#1d5c33" stroke-width="1.9"/>
+            <path d="M63.6 50.6v6.8M63.6 50.6l4 1.7-4 1.7" fill="none" stroke="#1d5c33" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="57.5" y="65" width="12.6" height="26" rx="6" fill="url(#bagPocket)" stroke="rgba(18,38,20,.4)"/>
+            <path d="M59.5 72q4.3-3 8.6 0" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.4" stroke-dasharray="2.2 2.2" stroke-linecap="round"/>
+            <rect x="62.6" y="70.4" width="2.5" height="5.4" rx="1.2" fill="#e9b44c" stroke="rgba(0,0,0,.3)"/>
+            <line x1="32" y1="54.5" x2="50" y2="54.5" stroke="rgba(255,255,255,.5)" stroke-width="1.5" stroke-dasharray="2.4 2.4" stroke-linecap="round"/>
+            <rect x="47.6" y="53" width="2.6" height="5.6" rx="1.3" fill="#e9b44c" stroke="rgba(0,0,0,.3)"/>
+            <rect x="31" y="61" width="21" height="38" rx="7.5" fill="url(#bagPocket)" stroke="rgba(255,255,255,.2)"/>
+            <rect x="33.2" y="63.2" width="16.6" height="33.6" rx="5.6" fill="none"
+              stroke="rgba(201,241,111,.45)" stroke-width="1.1" stroke-dasharray="3.2 3"/>
+            <line x1="41.5" y1="65.5" x2="41.5" y2="93" stroke="rgba(255,255,255,.45)" stroke-width="1.5" stroke-dasharray="2.4 2.4" stroke-linecap="round"/>
+            <rect x="40.1" y="66.5" width="2.8" height="6" rx="1.4" fill="#e9b44c" stroke="rgba(0,0,0,.3)"/>
+            <path d="M36.8 105.5 41.5 101.8l4.7 3.7" fill="none" stroke="#c9f16f" stroke-width="2.4"
               stroke-linecap="round" stroke-linejoin="round"/>
-            <rect x="15.8" y="26" width="36.4" height="11" rx="5.5" fill="url(#cuffGrad)" stroke="rgba(201,241,111,.5)" stroke-width="1.2"/>
-            <ellipse cx="34" cy="29.2" rx="15.8" ry="3.7" fill="#04100a"/>
-            <g stroke="rgba(255,255,255,.2)" stroke-width="1.6" stroke-linecap="round">
-              <line x1="26.5" y1="27.8" x2="26.5" y2="30.6"/><line x1="34" y1="26.2" x2="34" y2="32.2"/>
-              <line x1="41.5" y1="27.8" x2="41.5" y2="30.6"/>
+            <circle cx="70.5" cy="60" r="3.4" fill="none" stroke="#c8d4c2" stroke-width="2"/>
+            <path d="M68 62.5h8.5l1.2 27q.1 3.5-3.4 3.5h-4.6q-3.5 0-3.4-3.5Z" fill="url(#bagTowel)" stroke="rgba(18,38,20,.35)"/>
+            <path d="M66.6 84.5h10.6l.3 5H66.8Z" fill="#1d5c33"/>
+            <line x1="71" y1="65" x2="71.6" y2="82" stroke="rgba(18,38,20,.18)" stroke-width="1.6"/>
+            <path d="M28.6 104.5h38.8l-.4 3.4H29Z" fill="rgba(0,0,0,.32)"/>
+            <rect x="22" y="35" width="52" height="14" rx="7" fill="url(#bagCuff)" stroke="rgba(201,241,111,.55)" stroke-width="1.3"/>
+            <ellipse cx="48" cy="38.6" rx="22.5" ry="4.6" fill="#030c06"/>
+            <g stroke="rgba(255,255,255,.22)" stroke-width="1.7" stroke-linecap="round">
+              <line x1="37" y1="35.8" x2="37" y2="41.4"/><line x1="48" y1="34.6" x2="48" y2="42.6"/>
+              <line x1="59" y1="35.8" x2="59" y2="41.4"/>
             </g>
-            <rect x="18" y="27.2" width="32" height="2.6" rx="1.3" fill="rgba(255,255,255,.1)"/>
-            <line x1="17.5" y1="34.8" x2="50.5" y2="34.8" stroke="rgba(201,241,111,.85)" stroke-width="2"/>
+            <rect x="25" y="36.4" width="46" height="3" rx="1.5" fill="rgba(255,255,255,.12)"/>
+            <line x1="26" y1="46.2" x2="70" y2="46.2" stroke="rgba(201,241,111,.5)" stroke-width="1.2" stroke-dasharray="3.4 3" stroke-linecap="round"/>
+            <line x1="25" y1="49.6" x2="71" y2="49.6" stroke="rgba(201,241,111,.85)" stroke-width="2.2"/>
           </svg>
           <span>選桿</span>
         </button>
       </div>
+      <button class="timeBtn" id="quickTime" aria-label="練習場時段：上午，點按切換上午、下午、黃昏、夜間" title="練習場時段：上午（點按切換）"><span>上午</span></button>
       <div class="sensorAlert hidden" id="sensorAlert" role="alert">
         <b id="alertTitle">還沒收到感測器訊號</b>
         <p id="alertText">若你是在 App 內建瀏覽器裡開啟，可能不支援動作感測器。建議改用 Safari 開啟 HTTPS 網址，點擊「啟用感測器」並允許「動作與方向」權限，再輕輕晃動手機確認診斷面板有事件進來。</p>
@@ -788,15 +841,115 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
             <span class="resClubHead" id="resClubHead" aria-hidden="true"></span>
             <span class="resClubCircle"><b id="resClubId">7I</b><span id="resClubTarget">150y</span></span>
           </span>
-          <svg class="resBagSvg" viewBox="0 0 40 52" aria-hidden="true">
-            <g stroke="#b9c8b4" stroke-width="2" stroke-linecap="round">
-              <line x1="15" y1="16" x2="11" y2="5"/><line x1="21" y1="16" x2="21" y2="3"/><line x1="27" y1="16" x2="32" y2="6"/>
+          <svg class="resBagSvg" viewBox="0 0 96 122" aria-hidden="true">
+            <defs>
+              <linearGradient id="resBagBody" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#35794a"/><stop offset=".38" stop-color="#1e5230"/>
+                <stop offset=".78" stop-color="#12331d"/><stop offset="1" stop-color="#0a2111"/>
+              </linearGradient>
+              <linearGradient id="resBagPanel" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#f8f3e0"/><stop offset=".6" stop-color="#e7dec0"/>
+                <stop offset="1" stop-color="#c4b98f"/>
+              </linearGradient>
+              <linearGradient id="resBagCover" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#fdfaf0"/><stop offset=".55" stop-color="#efe7cd"/>
+                <stop offset="1" stop-color="#c9bd97"/>
+              </linearGradient>
+              <linearGradient id="resBagCover2" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#2c6b3e"/><stop offset="1" stop-color="#123a20"/>
+              </linearGradient>
+              <linearGradient id="resBagMetal" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#f4f7f2"/><stop offset=".45" stop-color="#c3cec2"/>
+                <stop offset=".8" stop-color="#8b9a8d"/><stop offset="1" stop-color="#6d7f70"/>
+              </linearGradient>
+              <linearGradient id="resBagCuff" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#274d31"/><stop offset=".5" stop-color="#14301c"/>
+                <stop offset="1" stop-color="#081a0e"/>
+              </linearGradient>
+              <linearGradient id="resBagPocket" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#1d4a29"/><stop offset="1" stop-color="#0d2a15"/>
+              </linearGradient>
+              <linearGradient id="resBagTowel" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#fbf8ec"/><stop offset="1" stop-color="#d8d0b4"/>
+              </linearGradient>
+            </defs>
+            <ellipse cx="48" cy="117.5" rx="31" ry="4" fill="rgba(0,0,0,.42)"/>
+            <g stroke-linecap="round">
+              <line x1="37" y1="66" x2="14" y2="113" stroke="#1a2620" stroke-width="5"/>
+              <line x1="59" y1="66" x2="82" y2="113" stroke="#1a2620" stroke-width="5"/>
+              <line x1="36" y1="68" x2="15" y2="111" stroke="rgba(255,255,255,.28)" stroke-width="1.6"/>
+              <line x1="58" y1="68" x2="80.5" y2="111" stroke="rgba(255,255,255,.28)" stroke-width="1.6"/>
             </g>
-            <circle cx="11" cy="5" r="3.4" fill="#f6f2df"/><rect x="18.6" y="1.5" width="4.8" height="5" rx="2" fill="#223128"/>
-            <path d="M8 15h24l-1.8 30q-.3 4-4.2 4H14q-3.9 0-4.2-4Z" fill="#1e4d2a" stroke="rgba(201,241,111,.5)"/>
-            <rect x="6.5" y="12.5" width="27" height="6.5" rx="3.2" fill="#0b1f11" stroke="rgba(201,241,111,.6)"/>
-            <rect x="14" y="26" width="12" height="15" rx="4" fill="#15331e" stroke="rgba(255,255,255,.25)"/>
-            <path d="M17.5 45.5 20 43.4l2.5 2.1" fill="none" stroke="#c9f16f" stroke-width="1.8" stroke-linecap="round"/>
+            <rect x="7" y="111.5" width="14" height="5" rx="2.5" fill="#101a12" stroke="rgba(255,255,255,.3)" transform="rotate(-10 14 114)"/>
+            <rect x="75" y="111.5" width="14" height="5" rx="2.5" fill="#101a12" stroke="rgba(255,255,255,.3)" transform="rotate(10 82 114)"/>
+            <path d="M27 46C11 55 9.5 84 25 100" fill="none" stroke="#0e2c17" stroke-width="8" stroke-linecap="round"/>
+            <path d="M27 46C13.5 55 12 83 25 98" fill="none" stroke="#2c6b3e" stroke-width="4.6" stroke-linecap="round"/>
+            <path d="M27 46C13.5 55 12 83 25 98" fill="none" stroke="rgba(201,241,111,.75)" stroke-width="1.3" stroke-dasharray="3.4 3" stroke-linecap="round"/>
+            <rect x="12.5" y="68" width="7" height="10" rx="2" fill="#223128" stroke="rgba(255,255,255,.4)" transform="rotate(9 16 73)"/>
+            <g stroke-linecap="round">
+              <line x1="34" y1="44" x2="30" y2="30" stroke="#aebfae" stroke-width="3"/>
+              <line x1="47" y1="44" x2="46" y2="27" stroke="#9db09e" stroke-width="2.8"/>
+              <line x1="57" y1="44" x2="62" y2="24" stroke="#c2cfc0" stroke-width="2.8"/>
+              <line x1="65" y1="44" x2="73" y2="30" stroke="#8fa393" stroke-width="2.6"/>
+            </g>
+            <path d="M20 29C13.5 20 15.5 6 25 3.4 35.5.6 43 8.5 41.4 19 40.2 26.5 35 31 30.5 31.6L25 31C22.6 30.7 21 30.1 20 29Z"
+              fill="url(#resBagCover)" stroke="rgba(18,38,20,.4)" stroke-width="1.1"/>
+            <path d="M16.4 17.5Q29 21.5 41.8 16.6L41.2 22.6Q29 27.4 17.6 23.4Z" fill="#1d5c33"/>
+            <path d="M16.4 17.5Q29 21.5 41.8 16.6" fill="none" stroke="#c9f16f" stroke-width="1.8" stroke-linecap="round"/>
+            <ellipse cx="24.5" cy="8.5" rx="5" ry="2.8" fill="rgba(255,255,255,.65)" transform="rotate(-26 24.5 8.5)"/>
+            <path d="M25.5 30.5h9l-.8 13h-7.4Z" fill="url(#resBagCover2)" stroke="rgba(0,0,0,.35)"/>
+            <line x1="26" y1="35" x2="33.8" y2="35" stroke="#c9f16f" stroke-width="2"/>
+            <path d="M40.5 26C37 19.5 39 10 45.5 8.6 52.5 7.2 57 13 55.8 20.5 55 25.5 51.5 28.5 48 28.8L44 28.4C42.4 28.1 41.2 27.3 40.5 26Z"
+              fill="url(#resBagCover2)" stroke="rgba(0,0,0,.4)" stroke-width="1.1"/>
+            <path d="M38.6 18.4Q47.5 21.4 56.2 17.8L55.7 22.4Q47.5 25.8 39.4 23Z" fill="#f2ecd6"/>
+            <ellipse cx="44.5" cy="12.4" rx="3.6" ry="2" fill="rgba(255,255,255,.35)" transform="rotate(-24 44.5 12.4)"/>
+            <path d="M44 28h8l-.6 15.5h-6.8Z" fill="#0e2c17" stroke="rgba(0,0,0,.35)"/>
+            <line x1="44.2" y1="32.5" x2="51.4" y2="32.5" stroke="#e9b44c" stroke-width="1.8"/>
+            <path d="M58.5 25.5 78 15.5q4.4-2 4.6 2.6l.2 6.4q.1 4-4.4 4.6l-13 1.6q-5 .4-6-4.2Z"
+              fill="url(#resBagMetal)" stroke="rgba(18,38,20,.45)" stroke-width="1.1"/>
+            <g stroke="rgba(28,44,30,.5)" stroke-width="1.5" stroke-linecap="round">
+              <line x1="64" y1="23.4" x2="79.5" y2="17.2"/><line x1="64.8" y1="26.2" x2="79.8" y2="20.4"/>
+              <line x1="65.8" y1="28.8" x2="79.6" y2="23.6"/>
+            </g>
+            <path d="M60 21.5 76.5 13.6" stroke="rgba(255,255,255,.75)" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M68.5 31.5 83 25q3.4-1.4 3.4 2.2l-.2 4.6q-.2 3-3.6 3.4l-9.4 1q-3.8.2-4.4-3Z"
+              fill="url(#resBagMetal)" stroke="rgba(18,38,20,.45)"/>
+            <g stroke="rgba(28,44,30,.45)" stroke-width="1.2" stroke-linecap="round">
+              <line x1="73" y1="30.6" x2="83.6" y2="27"/><line x1="73.6" y1="33" x2="83.4" y2="29.8"/>
+            </g>
+            <path d="M25 43h46l-3.4 62.5q-.5 7.5-8 7.5H36.4q-7.5 0-8-7.5Z" fill="url(#resBagBody)" stroke="rgba(0,0,0,.45)" stroke-width="1.1"/>
+            <path d="M56.5 43H71l-3.4 62.5q-.5 7.5-8 7.5h-4.4q3.4-35 1.3-70Z" fill="url(#resBagPanel)"/>
+            <path d="M56.5 43q2.1 35-1.3 70" fill="none" stroke="#a9dc55" stroke-width="2.2"/>
+            <path d="M28.5 44.5h5l-1.6 64q-2.6-.8-3-4.4Z" fill="rgba(255,255,255,.13)"/>
+            <path d="M25.8 96 55 84l-.4 6.4L26.4 102Z" fill="rgba(201,241,111,.16)"/>
+            <circle cx="63.6" cy="54" r="5.4" fill="none" stroke="#1d5c33" stroke-width="1.9"/>
+            <path d="M63.6 50.6v6.8M63.6 50.6l4 1.7-4 1.7" fill="none" stroke="#1d5c33" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="57.5" y="65" width="12.6" height="26" rx="6" fill="url(#resBagPocket)" stroke="rgba(18,38,20,.4)"/>
+            <path d="M59.5 72q4.3-3 8.6 0" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.4" stroke-dasharray="2.2 2.2" stroke-linecap="round"/>
+            <rect x="62.6" y="70.4" width="2.5" height="5.4" rx="1.2" fill="#e9b44c" stroke="rgba(0,0,0,.3)"/>
+            <line x1="32" y1="54.5" x2="50" y2="54.5" stroke="rgba(255,255,255,.5)" stroke-width="1.5" stroke-dasharray="2.4 2.4" stroke-linecap="round"/>
+            <rect x="47.6" y="53" width="2.6" height="5.6" rx="1.3" fill="#e9b44c" stroke="rgba(0,0,0,.3)"/>
+            <rect x="31" y="61" width="21" height="38" rx="7.5" fill="url(#resBagPocket)" stroke="rgba(255,255,255,.2)"/>
+            <rect x="33.2" y="63.2" width="16.6" height="33.6" rx="5.6" fill="none"
+              stroke="rgba(201,241,111,.45)" stroke-width="1.1" stroke-dasharray="3.2 3"/>
+            <line x1="41.5" y1="65.5" x2="41.5" y2="93" stroke="rgba(255,255,255,.45)" stroke-width="1.5" stroke-dasharray="2.4 2.4" stroke-linecap="round"/>
+            <rect x="40.1" y="66.5" width="2.8" height="6" rx="1.4" fill="#e9b44c" stroke="rgba(0,0,0,.3)"/>
+            <path d="M36.8 105.5 41.5 101.8l4.7 3.7" fill="none" stroke="#c9f16f" stroke-width="2.4"
+              stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="70.5" cy="60" r="3.4" fill="none" stroke="#c8d4c2" stroke-width="2"/>
+            <path d="M68 62.5h8.5l1.2 27q.1 3.5-3.4 3.5h-4.6q-3.5 0-3.4-3.5Z" fill="url(#resBagTowel)" stroke="rgba(18,38,20,.35)"/>
+            <path d="M66.6 84.5h10.6l.3 5H66.8Z" fill="#1d5c33"/>
+            <line x1="71" y1="65" x2="71.6" y2="82" stroke="rgba(18,38,20,.18)" stroke-width="1.6"/>
+            <path d="M28.6 104.5h38.8l-.4 3.4H29Z" fill="rgba(0,0,0,.32)"/>
+            <rect x="22" y="35" width="52" height="14" rx="7" fill="url(#resBagCuff)" stroke="rgba(201,241,111,.55)" stroke-width="1.3"/>
+            <ellipse cx="48" cy="38.6" rx="22.5" ry="4.6" fill="#030c06"/>
+            <g stroke="rgba(255,255,255,.22)" stroke-width="1.7" stroke-linecap="round">
+              <line x1="37" y1="35.8" x2="37" y2="41.4"/><line x1="48" y1="34.6" x2="48" y2="42.6"/>
+              <line x1="59" y1="35.8" x2="59" y2="41.4"/>
+            </g>
+            <rect x="25" y="36.4" width="46" height="3" rx="1.5" fill="rgba(255,255,255,.12)"/>
+            <line x1="26" y1="46.2" x2="70" y2="46.2" stroke="rgba(201,241,111,.5)" stroke-width="1.2" stroke-dasharray="3.4 3" stroke-linecap="round"/>
+            <line x1="25" y1="49.6" x2="71" y2="49.6" stroke="rgba(201,241,111,.85)" stroke-width="2.2"/>
           </svg>
           <span class="resBagLab">換桿</span>
         </button>
