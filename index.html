@@ -602,7 +602,7 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
       <div class="hud hudTL">
         <div class="hudRow">
           <span class="pill warn" id="sensorPill"><span class="dot"></span><span id="sensorTxt">未啟用感測器</span></span>
-          <span class="pill" id="posturePill" aria-label="即時俯仰角與姿態判定">俯仰 —°</span>
+          <span class="pill" id="posturePill" aria-label="即時畫面朝向判定與角度">畫面 —°</span>
         </div>
         <button class="pill" id="contextPill" aria-label="開啟目前模式調整">7I · 球道 · 目標 150y</button>
         <button class="pill" id="countChip" aria-label="揮桿次數與歷史紀錄">Count 0</button>
@@ -881,6 +881,7 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
       <div class="testCell"><div class="k">加速度 x/y/z m/s²</div><div class="v" id="testAccel">—</div></div>
       <div class="testCell"><div class="k">模式 / 狀態</div><div class="v" id="testState">感測器模式（未啟用）</div></div>
       <div class="testCell"><div class="k">桿頭位置 / 桿面</div><div class="v" id="testClub">0° / 0°</div></div>
+      <div class="testCell"><div class="k">畫面朝向判定</div><div class="v" id="testFace">—</div></div>
       <div class="testCell"><div class="k">權限</div><div class="v" id="testPerm">未請求</div></div>
     </div>
     <p class="testHint">感測器模式下桿頭只由手機 IMU 即時驅動：手機不動，桿頭不動；沒有事件時請用 Safari 開 HTTPS 網址並允許「動作與方向」。示範動畫只在調整抽屜內，且會明確標示。</p>
@@ -1062,7 +1063,7 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
           <div class="diagCell"><div class="k">模式 / 場景 / 階段</div><div class="v" id="diagState">—</div></div>
           <div class="diagCell"><div class="k">三軸加速度 m/s²（x/y/z）</div><div class="v" id="diagAccel">—</div></div>
           <div class="diagCell"><div class="k">最後事件時間</div><div class="v" id="diagLast">—</div></div>
-          <div class="diagCell"><div class="k">手機姿態（抬起／放下）</div><div class="v" id="diagPosture">未知</div></div>
+          <div class="diagCell"><div class="k">畫面朝向（朝上全景／朝下 Address）</div><div class="v" id="diagPosture">未知</div></div>
         </div>
         <div class="btnRow">
           <button class="btn ghost" id="diagDemoBtn">示範揮桿（動畫，非感測器）</button>
@@ -1343,10 +1344,12 @@ var S={
     typeof prefs.postureLearn.down==="number")?prefs.postureLearn:null,
   postureLearnSkip:!!prefs.postureLearnSkip,
   tilt:null,tiltSmooth:null,learnFlow:null,
+  faceCos:null,topCos:null,faceAngle:null,topAngle:null,
+  swingPostureLock:false,dirFlipAt:0,
   clubByMode:{swing:prefs.club||null,putt:"Putter",course:null},
   sessionCount:0,lastReplay:null,pathTrail:[],replayAnim:null,formalStash:null,
   diag:{permMotion:"未請求",permOrient:"未請求",events:0,times:[],lastT:0,lastType:"",lastClock:"",
-    gyro:null,accel:null,orient:null,source:"",posture:"未知",nz:null,beta:null,gamma:null,alert:false}
+    gyro:null,accel:null,orient:null,source:"",posture:"未知",nz:null,beta:null,gamma:null,alert:false,faceAngle:null,topAngle:null,postureLocked:false}
 };
 if(!S.course||!S.course.scores) S.course=freshCourse();
 function freshCourse(){return {hole:0,strokes:0,scores:[],bx:0,by:0,lie:"發球台",shots:[],done:false,started:false};}
@@ -1716,6 +1719,8 @@ function updateDiag(){
     d.accel?d.accel.map(function(v){return v.toFixed(1);}).join(","):"",
     d.lastClock,d.posture,stateTxt,Math.round(S.pos),Math.round(S.face),
     S.tiltSmooth==null?"":Math.round(S.tiltSmooth),S.postureCls||"",
+    S.faceAngle==null?"":Math.round(S.faceAngle),
+    S.topAngle==null?"":Math.round(S.topAngle),d.postureLocked?1:0,
     Math.round(S.rawGyroMag||0),$("testPanel").classList.contains("hidden")?0:1].join("|");
   if(sig===updateDiag._sig)return;
   updateDiag._sig=sig;
@@ -1732,17 +1737,22 @@ function updateDiag(){
   $("diagAccel").textContent=d.accel?d.accel.map(function(v){return v.toFixed(1);}).join(" / "):"—";
   $("diagLast").textContent=d.lastClock||"—";
   var pth=postureThresholds();
+  var faceTxt=S.faceAngle==null?"—":Math.round(S.faceAngle)+"°";
+  var topTxt=S.topAngle==null?"—":Math.round(S.topAngle)+"°";
   $("diagPosture").textContent=d.posture+(S.tiltSmooth!=null?
-    "（俯仰 "+Math.round(S.tiltSmooth)+"° · "+(d.tiltSource||"—")+
-    " · 門檻 抬起≥"+Math.round(pth.up)+"° 放下≤"+Math.round(pth.down)+"°"+
+    "（畫面角 "+faceTxt+" · 機身上端角 "+topTxt+
+    " · 俯仰 "+Math.round(S.tiltSmooth)+"° · "+(d.tiltSource||"—")+
+    " · 雙重檢查：朝上=俯仰≥"+Math.round(pth.up)+"°+上端朝上+畫面朝向自己"+
+    "；朝下=俯仰≤"+Math.round(pth.down)+"°+畫面放平"+
     (pth.learned?" · 已學習 "+S.postureLearn.up+"°/"+S.postureLearn.down+"°":" · 預設門檻")+"）":"");
   var pp=$("posturePill");
   if(pp){
-    var ptxt=S.tiltSmooth==null?"俯仰 —°":
-      "俯仰 "+Math.round(S.tiltSmooth)+"° · "+
-      (S.postureCls==="up"?"抬起":S.postureCls==="down"?"放下":"中間");
+    var ptxt=S.faceAngle==null?"畫面 —°":
+      (S.postureCls==="up"?"畫面朝上·全景":
+       S.postureCls==="down"?"畫面朝下·Address":"畫面中間")+
+      " "+faceTxt+(d.postureLocked?"·鎖定":"");
     if(pp.textContent!==ptxt)pp.textContent=ptxt;
-    pp.className="pill"+(S.postureCls==="mid"||S.tiltSmooth==null?" warn":" live");
+    pp.className="pill"+(S.postureCls==="mid"||S.faceAngle==null?" warn":" live");
   }
   /* main-screen sensor test panel (collapsible, screenshot-friendly) */
   $("testHz").textContent=hz+" Hz";
@@ -1755,6 +1765,10 @@ function updateDiag(){
   $("testState").textContent=stateTxt;
   $("testState").className="v "+(S.inputMode==="sensor"?"ok":S.inputMode==="none"?"bad":"warn");
   $("testClub").textContent=Math.round(S.pos)+"° / 桿面 "+Math.round(S.face)+"°";
+  $("testFace").textContent=d.posture+(S.faceAngle!=null?
+    "（畫面角 "+Math.round(S.faceAngle)+"° · 上端角 "+
+    (S.topAngle==null?"—":Math.round(S.topAngle)+"°")+"）":"");
+  $("testFace").className="v "+(S.postureCls==="mid"?"warn":"ok");
   $("testPerm").textContent="Motion "+d.permMotion+" · Orient "+d.permOrient;
   var open=!$("testPanel").classList.contains("hidden");
   var line=$("diagLine"),pre="感測器測試 "+(open?"▾ ":"▸ ");
@@ -1762,8 +1776,8 @@ function updateDiag(){
     var th=postureThresholds();
     line.innerHTML=pre+"感測器 <b>"+hz+"Hz</b> · "+phaseZh+" · "+
       (S.calibrated?"已校正":"未校正")+" · 桿頭 "+Math.round(S.pos)+"° · 速度 "+
-      Math.round(Math.abs(S.vel||0))+"°/s · "+d.posture.split("（")[0]+
-      " 俯仰"+(S.tiltSmooth==null?"—":Math.round(S.tiltSmooth))+"°"+
+      Math.round(Math.abs(S.vel||0))+"°/s · "+d.posture+
+      " 畫面角"+(S.faceAngle==null?"—":Math.round(S.faceAngle))+"°"+
       (S.diagNote?" · "+S.diagNote:"");
   }
   else if(S.inputMode==="wait")
@@ -1894,20 +1908,25 @@ function enableDragFallback(){
 }
 var orient={a:0,b:0,g:0};
 function wrapDeg(d){while(d>180)d-=360;while(d<-180)d+=360;return d;}
-/* Unified posture rule, all three modes, from the gravity vector:
-   pitch = angle of the screen from flat. Raised upright, screen
-   facing the player (pitch ~75-90) = panorama; lowered flat, screen
-   up, head down over the ball (pitch ~0-35) = Address. The two
-   poses are far apart, so thresholds are wide and loose with a
-   hysteresis band between them, and switching is immediate.
-   Gravity (devicemotion) is the primary source — it does not drift
-   and does not depend on deviceorientation being granted or alive;
-   orientation beta/gamma is only a fallback when gravity is stale.
-   A learned pair of personal angles may nudge the midpoint, but
-   only inside hard clamps and only when the pair is sane, so a bad
-   learn can never lock the player out of either scene (the old
-   nz-based learned threshold could demand pitch>=83 to raise). */
-var LOWER_CONFIRM_MS=80,RAISE_HOLD_MS=80,CALIB_STILL_MS=1200;
+/* Unified posture rule, all three modes — TWO checks, never pitch alone:
+   (1) screen facing: the signed angle between the screen normal (+z,
+       out of the glass) and world up, from the gravity vector.
+       faceAngle 0 = glass facing straight up (lowered flat over the
+       ball), 90 = glass facing the player (raised upright),
+       180 = glass facing straight down.
+   (2) phone-top direction + unsigned pitch (tilt from flat):
+       topAngle 0 = top of the phone pointing up (raised to look at
+       the panorama), 180 = top pointing down (lowered into the
+       Address grip).
+   朝上全景 (panorama) requires tilt high AND top clearly up AND the
+   glass facing the player; 朝下 Address requires tilt low AND the
+   glass flat (up toward the eyes, or literally facing down) AND the
+   top not raised. A swing rotates pitch through 60-80 deg, but the
+   top/glass check plus the swing lock below keep that from ever
+   reading as "raised". Gravity (devicemotion) is primary;
+   orientation beta/gamma is the signed fallback. A learned pair of
+   personal pitch angles may nudge the pitch midpoint inside clamps. */
+var LOWER_CONFIRM_MS=80,RAISE_HOLD_MS=220,CALIB_STILL_MS=900;
 var lastGravityT=0;
 function postureLearnValid(L){
   return !!L&&L.up>=60&&L.down<=48&&L.up-L.down>=18;
@@ -1920,11 +1939,33 @@ function postureThresholds(){
   }
   return {up:58,down:42,learned:false};
 }
-function postureClassify(tilt){
+/* Dual-confirm classification. faceCos/topCos are signed cosines of
+   faceAngle/topAngle; null (no signed source yet) falls back to pitch
+   only so a stale-orientation device still switches. */
+function postureClassify(tilt,faceCos,topCos){
   var th=postureThresholds();
-  return tilt>=th.up?"up":tilt<=th.down?"down":"mid";
+  if(faceCos===undefined)faceCos=S.faceCos;
+  if(topCos===undefined)topCos=S.topCos;
+  var glassToPlayer=faceCos==null||(faceCos>=-0.58&&faceCos<=0.62);
+  var topUp=topCos==null||topCos>=0.40;
+  if(tilt>=th.up&&glassToPlayer&&topUp)return "up";
+  var glassFlat=faceCos==null||faceCos>=0.45||faceCos<=-0.45;
+  var topNotRaised=topCos==null||topCos<=0.55;
+  if(tilt<=th.down&&glassFlat&&topNotRaised)return "down";
+  return "mid";
 }
-function setTilt(tilt,source){
+function postureLabel(cls){
+  return cls==="down"?"畫面朝下 · Address":cls==="up"?"畫面朝上 · 全景":"畫面中間姿態";
+}
+/* While a swing/putt is in motion (or impact/flight/result is on
+   screen) posture is fully locked: angles keep updating for
+   diagnostics, but the classification and scene never change. */
+function postureLocked(){
+  return !!S.swingPostureLock||swingActive()||S.resultPending||
+    S.awaitingNext||!!S.impactOverlay||S.phase==="replay"||
+    $("resultCard").classList.contains("show");
+}
+function setTilt(tilt,source,faceCos,topCos){
   var nowT=performance.now();
   if(S.tilt!=null&&S.tiltT&&nowT>S.tiltT){
     var tv=(tilt-S.tilt)/((nowT-S.tiltT)/1000);
@@ -1933,26 +1974,46 @@ function setTilt(tilt,source){
   S.tiltT=nowT;
   S.tilt=tilt;
   S.tiltSmooth=S.tiltSmooth==null?tilt:S.tiltSmooth*.5+tilt*.5;
-  S.nzSmooth=Math.cos(S.tiltSmooth*Math.PI/180); /* legacy diag value */
-  S.postureCls=postureClassify(S.tiltSmooth);
+  if(typeof faceCos==="number"&&isFinite(faceCos))
+    S.faceCos=S.faceCos==null?faceCos:S.faceCos*.5+faceCos*.5;
+  if(typeof topCos==="number"&&isFinite(topCos))
+    S.topCos=S.topCos==null?topCos:S.topCos*.5+topCos*.5;
+  S.faceAngle=S.faceCos==null?null:Math.acos(clamp(S.faceCos,-1,1))*180/Math.PI;
+  S.topAngle=S.topCos==null?null:Math.acos(clamp(S.topCos,-1,1))*180/Math.PI;
+  S.nzSmooth=S.faceCos; /* signed screen-normal cosine, legacy diag */
   S.diag.tilt=S.tiltSmooth;S.diag.tiltSource=source;
-  S.diag.posture=S.postureCls==="down"?"放下（Address 姿勢）":
-    S.postureCls==="up"?"抬起（看全景）":"中間姿態";
+  S.diag.faceAngle=S.faceAngle;S.diag.topAngle=S.topAngle;
+  S.diag.postureLocked=postureLocked();
+  if(S.diag.postureLocked){
+    /* frozen verdict during the swing; only the angles move */
+    if(!S.postureCls)S.postureCls=S.scene==="address"?"down":"up";
+    S.diag.posture=postureLabel(S.postureCls)+"（揮桿鎖定）";
+    return S.postureCls;
+  }
+  S.postureCls=postureClassify(S.tiltSmooth);
+  S.diag.posture=postureLabel(S.postureCls);
   return S.postureCls;
 }
 function postureFromGravity(acc){
   var mag=Math.hypot(acc.x||0,acc.y||0,acc.z||0);
   if(mag<6||mag>14)return false; /* swing acceleration: keep last pose */
   lastGravityT=performance.now();
-  var tilt=Math.acos(clamp(Math.abs(acc.z||0)/mag,0,1))*180/Math.PI;
-  setTilt(tilt,"重力");
+  /* accelerationIncludingGravity at rest points along world up in
+     device coordinates: +z out of the glass, +y toward the top. */
+  var faceCos=clamp((acc.z||0)/mag,-1,1);
+  var topCos=clamp((acc.y||0)/mag,-1,1);
+  var tilt=Math.acos(clamp(Math.abs(faceCos),0,1))*180/Math.PI;
+  setTilt(tilt,"重力",faceCos,topCos);
   return true;
 }
 function postureFromOrientation(beta,gamma){
-  var nz=Math.abs(Math.cos(beta*Math.PI/180)*Math.cos(gamma*Math.PI/180));
-  S.diag.nz=nz;S.diag.beta=beta;S.diag.gamma=gamma;
+  var br=beta*Math.PI/180,gr=gamma*Math.PI/180;
+  var faceCos=clamp(Math.cos(br)*Math.cos(gr),-1,1);
+  var topCos=clamp(Math.sin(br)*Math.cos(gr),-1,1);
+  S.diag.nz=faceCos;S.diag.beta=beta;S.diag.gamma=gamma;
   if(performance.now()-lastGravityT<=600)return S.postureCls; /* gravity wins */
-  return setTilt(Math.acos(clamp(nz,0,1))*180/Math.PI,"orientation");
+  return setTilt(Math.acos(clamp(Math.abs(faceCos),0,1))*180/Math.PI,
+    "orientation",faceCos,topCos);
 }
 /* ---- first-use raise/lower learning ----
    Two held poses, captured only when still and in a sane range,
@@ -1985,7 +2046,7 @@ function tickPostureLearn(now){
   if(!f){maybeStartPostureLearn(now);return;}
   if(!S.sensorOn||S.tiltSmooth==null)return;
   $("learnTilt").textContent=Math.round(S.tiltSmooth);
-  var tilt=S.tiltSmooth,still=(S.rawGyroMag||0)<30;
+  var tilt=S.tiltSmooth,still=(S.rawGyroMag||0)<55;
   var inRange=f.step===1?tilt>=55:(tilt<=50&&f.up-tilt>=18);
   if(!inRange){
     f.stableSince=0;$("learnBarFill").style.width="0%";
@@ -1995,7 +2056,7 @@ function tickPostureLearn(now){
         "和舉起的角度太接近了，請再放平一點。"));
     return;
   }
-  if(!still||f.candidate==null||Math.abs(tilt-f.candidate)>3.5){
+  if(!still||f.candidate==null||Math.abs(tilt-f.candidate)>6){
     f.candidate=tilt;f.stableSince=still?now:0;
     $("learnBarFill").style.width="0%";
     syncLearnUI("角度對了，保持靜止…");
@@ -2170,6 +2231,7 @@ function resetFlowState(){
   S.samples=[];S.pathTrail=[];S.trail=[];
   S.pos=0;S.vel=0;S.hinge=0;S.hingeImu=0;S.lat=0;S.face=0;
   S.armAt=0;S.transitUntil=0;S.calibrating=false;S.calibrated=false;
+  S.swingPostureLock=false;
   S.flightAnim=null;S.flightDone=false;
   $("resultCard").classList.remove("show");
   setAddr("idle");
@@ -2199,13 +2261,19 @@ function panoHint(){
    Swing/impact/flight/result stay locked; drawer/pickers pause it. */
 function tickPosture(now){
   if(!S.sensorOn||S.demoAnim||S.learnFlow)return;
+  /* A small aborted takeaway that never became a swing releases the
+     lock once the hand is settled back at Address, so raising to the
+     panorama always works again. */
+  if(S.swingPostureLock&&(S.phase==="ready"||S.phase==="address")&&
+     Math.abs(S.pos)<3.5&&(S.rawGyroMag||0)<70&&!S.resultPending&&!S.awaitingNext)
+    S.swingPostureLock=false;
   if(document.body.classList.contains("drawer-open")||
      !$("clubPicker").classList.contains("hidden")||
      !$("holePicker").classList.contains("hidden")||
      !$("holePreview").classList.contains("hidden")){
     S.lowerSince=0;S.raiseSince=0;return;
   }
-  if(flowLocked()||S.phase==="replay"){S.lowerSince=0;S.raiseSince=0;return;}
+  if(postureLocked()||flowLocked()){S.lowerSince=0;S.raiseSince=0;return;}
   if(S.phase!=="ready"&&S.phase!=="address")return;
   if(S.tiltSmooth==null)return;
   if(S.manualSceneUntil&&now<S.manualSceneUntil&&S.scene===S.manualScene){
@@ -2213,7 +2281,10 @@ function tickPosture(now){
   }
   if(S.scene==="address"){
     S.lowerSince=0;
-    if(S.postureCls==="up"){
+    /* Raise only on the dual check (glass to player + top up, already
+       in postureCls) held with a settled hand: a backswing sweeping
+       pitch through 60-80 deg at speed can never cut to panorama. */
+    if(S.postureCls==="up"&&(S.rawGyroMag||0)<150){
       if(!S.raiseSince)S.raiseSince=now;
       else if(now-S.raiseSince>=RAISE_HOLD_MS){S.raiseSince=0;raiseToPanorama(true);}
     }else S.raiseSince=0;
@@ -2267,6 +2338,7 @@ function enterAddress(auto,force){
        has lowered the phone — that bounce reads as "no reaction" */
     S.manualScene="address";S.manualSceneUntil=performance.now()+2600;
   }
+  S.swingPostureLock=false;
   closeDrawer();closeClubPicker();
   S.postureSince=0;S.raiseSince=0;S.lowerSince=0;S.puttHoldShown=false;
   setScene("address");
@@ -2283,6 +2355,7 @@ function raiseToPanorama(auto){
      never interrupts swing/impact/flight/result. Calibration is void:
      lowering again recalibrates. */
   if(swingActive()||S.resultPending||S.awaitingNext)return;
+  S.swingPostureLock=false;
   hideSensorAlert();closeClubPicker();
   S.calibrating=false;S.calibrated=false;setAddr("idle");
   S.phase="address";S.samples=[];S.pos=0;S.vel=0;S.hinge=0;S.lat=0;S.trail=[];
@@ -2383,7 +2456,7 @@ function setAddr(state,pct){
     $("addrDesc").textContent="保持靜止，正在校正漂移與球位。";
   }else if(state==="shaky"){
     $("addrTitle").textContent="晃動過大 · 請靜止";
-    $("addrDesc").textContent="偵測到晃動，校正重新累積。雙手握穩、呼吸放慢，靜止 1–2 秒即可完成。";
+    $("addrDesc").textContent="晃動稍大，校正累積放慢。雙手握穩、呼吸放慢，靜止約 1 秒即可完成。";
   }else if(S.scene==="address"){
     $("addrTitle").textContent="Address 校正";
     $("addrDesc").textContent="雙手握手機像握球桿，擺出站姿靜止 1–2 秒：同時完成陀螺儀零偏／漂移校正、重力與握持方向歸零，並確定虛擬球位。";
@@ -2403,7 +2476,7 @@ function startCalibration(force){
   if(S.calibrating&&S.sensorOn)return;
   closeDrawer();
   if(S.scene!=="address")setScene("address");
-  S.calibSamples=[];S.calibPct=0;S.calibStillSince=0;
+  S.calibSamples=[];S.calibPct=0;S.calibStillMs=0;S.calibTickT=0;
   S.calibStart=performance.now();S.pos=0;S.hinge=0;S.hingeImu=0;S.face=0;S.vel=0;S.lat=0;
   S.trail=[];S.ballAnim=null;
   S.phase="address";S.samples=[];S.impacted=false;S.resultPending=false;S.awaitingNext=false;
@@ -2442,28 +2515,32 @@ function tickCalibration(now){
     return;
   }
   var arr=S.calibSamples;
-  var still=(S.rawGyroMag||0)<30&&(S.orientVel||0)<70;
-  if(still){if(!S.calibStillSince)S.calibStillSince=now;}
-  else S.calibStillSince=0;
-  var stillMs=still&&S.calibStillSince?now-S.calibStillSince:0;
+  var still=(S.rawGyroMag||0)<58&&(S.orientVel||0)<130;
+  /* Stillness accumulates and only decays when shaky — a small wobble
+     no longer zeroes the whole countdown and traps calibration. */
+  var dtMs=S.calibTickT?clamp(now-S.calibTickT,0,100):16;
+  S.calibTickT=now;
+  S.calibStillMs=clamp((S.calibStillMs||0)+(still?dtMs:-dtMs*.6),0,CALIB_STILL_MS);
+  var stillMs=S.calibStillMs;
   if(arr.length>8){
     var mean=calibBiasEstimate();
     var varSum=0;
     arr.forEach(function(x){varSum+=Math.pow(x.raw.b-mean.b,2)+Math.pow(x.raw.g-mean.g,2);});
     var sd=Math.sqrt(varSum/arr.length);
-    if(sd>38&&elapsed>.45&&!still){
+    if(sd>68&&elapsed>.6&&!still){
       /* Movement restarts the stillness countdown, but the clubhead
          has been following the phone the whole time (see onMotion).
          The Address scene itself never waits for calibration. */
-      S.calibSamples=[];S.calibStillSince=0;setAddr("shaky",0);
-      setPhase("Address 打擊位置","晃動過大，保持靜止重新倒數校正");return;
+      S.calibSamples=[];S.calibStillMs=Math.min(S.calibStillMs||0,CALIB_STILL_MS*.35);
+      setAddr("shaky",clamp(S.calibStillMs/CALIB_STILL_MS*100,0,100));
+      setPhase("Address 打擊位置","晃動稍大，保持靜止校正累積中");return;
     }
     setAddr(still?"calibrating":"shaky",clamp(stillMs/CALIB_STILL_MS*100,0,100));
     if(still&&stillMs<CALIB_STILL_MS)
       setPhase("Address 打擊位置","靜止校正中… "+
         Math.max(0,(CALIB_STILL_MS-stillMs)/1000).toFixed(1)+" 秒");
     if(stillMs>=CALIB_STILL_MS||
-       (elapsed>=3.2&&now-S.diag.lastT<600&&(S.rawGyroMag||0)<58)){
+       (elapsed>=2.4&&now-S.diag.lastT<600&&(S.rawGyroMag||0)<90)){
       var last=arr[arr.length-1];
       if(last&&last.acc)S.gravity={x:last.acc.x||0,y:last.acc.y||0,z:last.acc.z||0};
       finishCalibration(mean);
@@ -2531,6 +2608,17 @@ function feedSample(posVel,hingeVel,latVel,dt,source,faceVel){
   var resting=(S.phase==="ready"||S.phase==="address");
   var pv=source==="sensor"?posVel*clubFeel().gain:posVel;
   var eff=Math.abs(pv)<(resting?7:2)?0:pv;
+  var puttCtx=isPuttContext();
+  /* Swing/putt start at a calibrated Address locks posture at once,
+     before pitch has a chance to rise into the "raised" band: from
+     here to the result, pitch/face-angle changes never switch scene
+     and never freeze integration. A takeaway-direction move counts
+     as starting; a strong move the other way is left to the
+     direction check below, which flips first if the sign is wrong. */
+  var swingStarting=source==="sensor"&&resting&&S.calibrated&&
+    S.scene==="address"&&!S.calibrating&&
+    (eff<-(puttCtx?16:50)||S.pos<-(puttCtx?2:4));
+  if(swingStarting)S.swingPostureLock=true;
   /* Posture-transition gate: raising/lowering the phone is a large
      rotation that must never be read as a swing. While at rest in
      the transition band (mid), or raised while still showing
@@ -2539,7 +2627,7 @@ function feedSample(posVel,hingeVel,latVel,dt,source,faceVel){
      motion, and calibration re-anchors the ball afterwards.
      Once a real backswing has started (phase leaves ready/address
      while lowered), the gate is off for the whole swing. */
-  if(source==="sensor"&&resting&&S.postureCls&&
+  if(source==="sensor"&&resting&&!S.swingPostureLock&&S.postureCls&&
      (S.postureCls==="mid"||(S.scene==="address"&&S.postureCls==="up"))){
     S.vel=0;return;
   }
@@ -2547,7 +2635,7 @@ function feedSample(posVel,hingeVel,latVel,dt,source,faceVel){
      before the tilt crosses a threshold band. Freeze integration
      through the transition, then re-anchor the virtual ball to
      the settled pose so no phantom backswing/impact can follow. */
-  if(source==="sensor"&&resting){
+  if(source==="sensor"&&resting&&!S.swingPostureLock){
     if(Math.abs(S.tiltVel||0)>45)S.transitUntil=now+280;
     if(S.transitUntil&&now<S.transitUntil){S.vel=0;return;}
     if(S.transitUntil&&now>=S.transitUntil){
@@ -2574,19 +2662,21 @@ function feedSample(posVel,hingeVel,latVel,dt,source,faceVel){
   }
   var putt=isPuttContext();
   /* Takeaway direction check: from Address the first real movement is by
-     definition the takeaway, so it must drive pos negative. If it drives
-     pos positive instead, the axis sign is reversed for this grip: flip
-     dirFlip, mirror the accumulated position so the clubhead jumps to the
-     correct side, save, and let the same motion continue as the backswing. */
+     definition the takeaway, so it must drive pos negative. Confirming
+     "correct" is easy (small takeaway); flipping demands unambiguous
+     evidence — a large, fast, sustained move toward the target while
+     the glass is still in the Address (朝下) verdict — so a forward
+     press, waggle, or the start of a normal swing can never flip the
+     mapping by mistake (the old symmetric 6-degree flip did). */
   if(source==="sensor"&&S.dirCheckPending&&S.calibrated&&S.scene==="address"&&
-     Math.abs(S.tiltVel||0)<35&&
      (S.phase==="ready"||S.phase==="address")){
     var chkThresh=putt?3:6; /* below the backswing-start threshold */
     if(S.pos<=-chkThresh){
       S.dirCheckPending=false;S.dirVerifiedKey=dirKey();persistPrefs();
       updateDirUI();toast("揮桿方向確認正確，已記住");
-    }else if(S.pos>=chkThresh){
-      S.dirFlip*=-1;S.pos=-S.pos;prevPos=-prevPos;eff=-eff;S.vel=eff;S.face=-S.face;
+    }else if(S.pos>=(putt?7:14)&&eff>(putt?26:60)&&
+       S.postureCls==="down"&&Math.abs(S.tiltVel||0)<30){
+      S.dirFlip*=-1;S.dirFlipAt=now;S.pos=-S.pos;prevPos=-prevPos;eff=-eff;S.vel=eff;S.face=-S.face;
       S.dirCheckPending=false;S.dirVerifiedKey=dirKey();persistPrefs();
       updateDirUI();toast("偵測到方向相反，已自動修正並記住");
       setPhase(putt?"後擺":"上桿中","方向已修正，桿頭跟著你的上桿移動");
@@ -2599,11 +2689,17 @@ function feedSample(posVel,hingeVel,latVel,dt,source,faceVel){
      sign is reversed for this grip: flip, mirror, save, and let the
      same motion continue as the backswing. Thresholds sit well above
      a forward press / waggle. */
+  /* Never during a swing already under way, never right after a flip,
+     and only with the glass still in the Address verdict: a normal
+     downswing/follow-through crossing toward the target is not
+     evidence of a reversed sign. */
   if(source==="sensor"&&S.calibrated&&S.scene==="address"&&
-     (S.phase==="ready"||S.phase==="address")&&
+     (S.phase==="ready"||S.phase==="address")&&!S.swingPostureLock&&
+     !S.dirCheckPending&&now-(S.dirFlipAt||0)>6000&&
      now>(S.dirRecoveryBlockUntil||0)&&Math.abs(S.tiltVel||0)<25&&
-     S.pos>=(putt?9:18)&&eff>0){
-    S.dirFlip*=-1;S.pos=-S.pos;prevPos=-prevPos;eff=-eff;S.vel=eff;S.face=-S.face;
+     S.postureCls==="down"&&
+     S.pos>=(putt?12:26)&&eff>(putt?34:80)){
+    S.dirFlip*=-1;S.dirFlipAt=now;S.pos=-S.pos;prevPos=-prevPos;eff=-eff;S.vel=eff;S.face=-S.face;
     S.dirCheckPending=false;S.dirVerifiedKey=dirKey();persistPrefs();updateDirUI();
     S.diagNote="方向自動修正";
     toast("偵測到揮桿方向相反，已自動修正並記住");
@@ -2637,7 +2733,7 @@ function feedSample(posVel,hingeVel,latVel,dt,source,faceVel){
   }
   var canScore=!S.awaitingNext&&!resultShown&&now>=(S.impactCooldownUntil||0)&&
     now>=(S.armAt||0)&&
-    (source!=="sensor"||active||Math.abs(S.tiltVel||0)<50)&&
+    (source!=="sensor"||active||S.swingPostureLock||Math.abs(S.tiltVel||0)<50)&&
     S.calibrated&&(S.scene==="address"||active);
   if(!canScore&&S.scene==="address"&&!S.calibrated&&!S.calibrating&&
      (S.phase==="ready"||S.phase==="address")&&S.pos<backThresh&&source==="sensor")
@@ -2675,7 +2771,7 @@ function feedSample(posVel,hingeVel,latVel,dt,source,faceVel){
       S.phase="downswing";S.topTime=S.topTime||now-120;
       setPhase(putt?"前推":"下桿中",putt?"加速通過球，不要減速":"保持 hinge，晚一點 release");
     }else if(S.pos>-3&&Math.abs(eff)<25&&now-S.swingStart>1500){
-      S.phase="ready";S.samples=[];S.swingStart=0;setPhase("待命","重新回到 Address 再開始");
+      S.phase="ready";S.swingPostureLock=false;S.samples=[];S.swingStart=0;setPhase("待命","重新回到 Address 再開始");
     }
   }
   if(S.phase==="backswing"&&prevPos<0&&S.pos>=0&&eff>40){
@@ -2708,7 +2804,7 @@ function feedSample(posVel,hingeVel,latVel,dt,source,faceVel){
          continues past the ball, or it reads as a reversed takeaway
          and flips the mapping mid-rehearsal. */
       S.dirRecoveryBlockUntil=now+3000;
-      S.phase="ready";S.samples=[];S.swingStart=0;S.downPeak=0;
+      S.phase="ready";S.swingPostureLock=false;S.samples=[];S.swingStart=0;S.downPeak=0;
       S.diagNote="未觸發：通過速度 "+Math.round(eff)+"°/s 太低";
       setPhase("慢揮排練，未計桿",
         putt?"回到 Address，正式推桿請加速通過球位":"回到 Address，正式揮桿請加速通過球位；慢揮只練動作不計桿");
@@ -2733,7 +2829,7 @@ function feedSample(posVel,hingeVel,latVel,dt,source,faceVel){
   }
   if(S.swingStart&&now-S.swingStart>8000&&S.phase!=="ready"&&source!=="demo"){
     if(S.impacted)finalizeSwing();
-    else{S.phase="ready";S.samples=[];S.swingStart=0;setPhase("待命","這一桿未完成，回到 Address 重來");}
+    else{S.phase="ready";S.swingPostureLock=false;S.samples=[];S.swingStart=0;setPhase("待命","這一桿未完成，回到 Address 重來");}
   }
 }
 /* ================= impact estimate (TrackMan-style, all inferred) =================
@@ -2907,7 +3003,7 @@ function finalizeSwing(){
   if(m&&S.samples.length>8)
     S.lastReplay={samples:S.samples.slice(),putt:isPuttContext(),mode:S.mode};
   S.phase="ready";S.swingStart=0;
-  if(!m){setPhase("待命","訊號太短，回到 Address 重來");return;}
+  if(!m){S.swingPostureLock=false;setPhase("待命","訊號太短，回到 Address 重來");return;}
   if(isPuttContext())finalizePutt(m);else finalizeFullSwing(m);
   S.impacted=false;
   S.calibrated=false;S.calibPct=0;setAddr("idle");
@@ -6895,6 +6991,7 @@ stage.addEventListener("pointercancel",endDrag);
    Address calibration prep. Posture never auto-advances out of
    the result itself. */
 function goPanoramaFresh(){
+  S.swingPostureLock=false;
   S.calibrated=false;S.calibrating=false;setAddr("idle");
   S.phase="address";S.samples=[];S.pos=0;S.vel=0;S.hinge=0;S.lat=0;S.trail=[];
   S.ballAnim=null;S.postureSince=0;S.raiseSince=0;S.puttHoldShown=false;
@@ -6912,12 +7009,14 @@ function goPanoramaFresh(){
 }
 function goNextByPosture(){
   if(S.inputMode==="demo"){S.demo=false;S.sensorSuppressed=false;setInputMode("none");}
+  if(S.tiltSmooth!=null)S.postureCls=postureClassify(S.tiltSmooth);
   var lowered=S.sensorOn&&S.postureCls==="down";
   var courseDone=S.mode==="course"&&S.course.done;
   if(lowered&&!courseDone)enterAddress(false);
   else goPanoramaFresh();
 }
 function nextBall(auto){
+  S.swingPostureLock=false;
   hideImpactOverlay();closeClubPicker();closeHolePicker();closeHolePreview();
   S.shotSnapshot=null;
   S.awaitingNext=false;S.resultPending=false;S.demoAnim=null;
@@ -7109,7 +7208,7 @@ $("courseRestartBtn").onclick=restartFullCourse;
 $("holePickBtn").onclick=openHolePicker;
 $("learnSkipBtn").onclick=function(){
   S.postureLearnSkip=true;persistPrefs();endPostureLearn();
-  toast("用預設角度：舉起≥58°看全景，放下≤42°準備打球");
+  toast("用預設判定：畫面朝上（抬起朝向自己）看全景，畫面朝下（放下打擊位置）準備打球");
 };
 $("relearnPostureBtn").onclick=function(){
   if(!S.sensorOn){toast("先啟用感測器，再學習抬起／放下角度");return;}
