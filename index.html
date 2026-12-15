@@ -73,25 +73,33 @@ button.pill{pointer-events:auto;cursor:pointer;min-height:38px}
 .stat .v{font-size:14px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
 .stat .v small{font-size:10px;color:var(--mut);font-weight:600}
 .stat .k{font-size:10px;color:var(--mut);letter-spacing:.06em}
-.hudBR{bottom:14px;right:14px;text-align:right;max-width:60%}
+.hudBR{bottom:106px;left:14px;text-align:left;max-width:52%}
 .phaseBig{font-size:22px;font-weight:900;text-shadow:0 2px 14px rgba(0,0,0,.75)}
 .phaseSub{font-size:12.5px;color:#e6f0dd;text-shadow:0 1px 8px rgba(0,0,0,.85);margin-top:2px}
 /* panorama quick settings */
-.quickBar{position:absolute;left:12px;bottom:12px;z-index:6;display:flex;gap:8px;flex-wrap:wrap;max-width:calc(100% - 24px)}
+.quickBar{position:absolute;left:12px;bottom:12px;z-index:6;display:flex;gap:8px;flex-wrap:wrap;max-width:calc(100% - 152px)}
+body[data-handed="L"] .quickBar{left:auto;right:12px;justify-content:flex-end}
 .quickBar button{background:rgba(8,14,9,.68);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.18);
   border-radius:999px;padding:9px 14px;font-size:13.5px;font-weight:800;min-height:40px}
 .quickBar button:active{transform:scale(.97)}
-/* ===== golf bag dock: glass FAB group — current-club circle + stand bag ===== */
-.bagDock{position:absolute;right:12px;bottom:60px;z-index:7;display:flex;align-items:center;gap:9px;
-  padding:7px 10px 7px 8px;border-radius:26px;
-  background:linear-gradient(155deg,rgba(38,58,40,.82),rgba(8,15,10,.8));
+/* time-of-day: icon-only round button, no text capsule */
+.quickBar button#quickTime{width:42px;height:42px;min-height:42px;padding:0;border-radius:50%;
+  display:grid;place-items:center;flex:none}
+.quickBar button#quickTime svg{display:block;width:23px;height:23px}
+/* ===== golf bag at the bay: stand bag beside the mat (RH right,
+   LH mirrored left) with the current-club badge next to it ===== */
+.bagDock{position:absolute;right:10px;bottom:8px;z-index:7;display:flex;align-items:flex-end;gap:8px;
+  padding:6px 9px 5px 7px;border-radius:24px;
+  background:linear-gradient(155deg,rgba(38,58,40,.55),rgba(8,15,10,.5));
   backdrop-filter:blur(14px) saturate(1.25);-webkit-backdrop-filter:blur(14px) saturate(1.25);
   border:1px solid rgba(255,255,255,.18);
   box-shadow:0 18px 42px rgba(0,0,0,.52),inset 0 1px 0 rgba(255,255,255,.16),inset 0 -12px 24px rgba(0,0,0,.28);
   transition:transform .16s ease,border-color .16s ease}
+body[data-handed="L"] .bagDock{right:auto;left:10px;flex-direction:row-reverse}
+body[data-handed="L"] .clubPicker{right:auto;left:12px}
 .bagDock:active{transform:scale(.965)}
 .bagDock:has(.bagBtn[aria-expanded="true"]){border-color:rgba(201,241,111,.6)}
-.clubBadge{width:54px;height:54px;border-radius:50%;flex:none;display:flex;flex-direction:column;
+.clubBadge{width:50px;height:50px;margin-bottom:8px;border-radius:50%;flex:none;display:flex;flex-direction:column;
   align-items:center;justify-content:center;gap:1px;padding:0;min-height:0;
   background:radial-gradient(circle at 34% 28%,#2c4a30 0%,#12241a 62%,#0a1710 100%);
   border:2.5px solid var(--acc);
@@ -100,7 +108,7 @@ button.pill{pointer-events:auto;cursor:pointer;min-height:38px}
 .clubBadge span{font-size:9px;color:var(--acc);letter-spacing:.18em;font-weight:800;text-indent:.18em}
 .clubBadge.putter b{font-size:15px}
 .bagBtn{display:flex;flex-direction:column;align-items:center;gap:0;padding:0 2px;min-height:0;background:none}
-.bagBtn svg{display:block;width:50px;height:62px;filter:drop-shadow(0 5px 7px rgba(0,0,0,.4))}
+.bagBtn svg{display:block;width:48px;height:60px;filter:drop-shadow(0 5px 7px rgba(0,0,0,.4))}
 .bagBtn span{font-size:10.5px;font-weight:900;color:var(--acc);letter-spacing:.22em;text-indent:.22em;line-height:1.25}
 /* club picker panel, opened from the bag — game-style club selector */
 .clubPicker{position:absolute;right:12px;bottom:12px;z-index:16;width:min(372px,calc(100% - 24px));
@@ -376,11 +384,14 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
   .actionBtns .btn{font-size:13.5px}
   .safetyLine{font-size:11px}
   .hudTR .big{font-size:25px}
-  .hudBL{left:10px;bottom:58px;gap:8px;padding:5px 10px;max-width:calc(100% - 152px)}
+  .hudBL{display:none}
+  .quickBar{max-width:calc(100% - 136px);gap:6px}
+  .quickBar button{font-size:12.5px;padding:8px 11px}
   .stat .v{font-size:13px}.stat .k{font-size:9.5px}
-  .bagDock{right:10px;bottom:56px;gap:8px;padding:6px 9px 6px 7px;border-radius:23px}
-  .clubBadge{width:49px;height:49px}.clubBadge b{font-size:16px}
-  .bagBtn svg{width:45px;height:56px}
+  .bagDock{right:8px;bottom:6px;gap:7px;padding:5px 8px 4px 6px;border-radius:22px}
+  body[data-handed="L"] .bagDock{right:auto;left:8px}
+  .clubBadge{width:46px;height:46px}.clubBadge b{font-size:16px}
+  .bagBtn svg{width:44px;height:55px}
   .clubPicker{right:10px;bottom:10px;max-height:calc(100% - 20px)}
   .phaseBig{font-size:18px}.phaseSub{display:none}
   .addrInfo p{-webkit-line-clamp:2}
@@ -443,7 +454,7 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
         <button id="quickContext">球道 · 150y ▾</button>
         <button id="quickBall">球色 ▾</button>
         <button id="quickHand" aria-label="切換右打或左打">右打 ⇄</button>
-        <button id="quickTime" aria-label="切換練習場時段：上午、下午、黃昏、夜間">上午 ▾</button>
+        <button id="quickTime" aria-label="練習場時段：上午，點按切換上午、下午、黃昏、夜間" title="練習場時段：上午（點按切換）"></button>
       </div>
       <div class="bagDock" id="bagDock">
         <button class="clubBadge" id="clubBadge" aria-label="目前使用的球桿，點按開啟球袋選桿">
@@ -942,7 +953,7 @@ var S={
   vibrate:prefs.vibrate!==false,
   volume:typeof prefs.volume==="number"?clamp(prefs.volume,0,1):.8,
   /* Swing-direction sign. Base mapping below is set so a right-handed
-     takeaway drives pos negative (clubhead to the right-rear); dirFlip=-1
+     takeaway drives pos negative (RH clubhead right, away from ball); dirFlip=-1
      reverses it for grips/phones that report the opposite sign. The
      Takeaway check after calibration verifies and saves this per
      handedness+grip combination. */
@@ -1183,7 +1194,7 @@ function updateContextPill(){
   $("contextPill").textContent=txt+" ▾";
   $("quickBall").textContent=ballDef().name+" ▾";
   var qt=$("quickTime");
-  if(qt){qt.textContent=DAYTIME[S.dayTime].label+" ▾";
+  if(qt){if(typeof syncTimeBtn==="function")syncTimeBtn();
     qt.classList.toggle("hidden",S.mode!=="swing");}
   $("quickContext").textContent=S.mode==="swing"?(scenario().g+" · "+S.target+"y ▾"):
     S.mode==="putt"?(S.putt.dist.toFixed(1)+"m · S"+S.putt.stimp+" ▾"):
@@ -1491,9 +1502,11 @@ function onOrientation(e){
   /* Orientation-only fallback: angle differences are the angular velocity.
      No scene/calibration gate: any real movement moves the clubhead. */
   var main=(dBeta/dt)*.85+(dGamma/dt)*.45;
-  /* Coordinate convention: target = top of screen, ball centre, clubhead
-     behind the ball. pos<0 = backswing (RH: clubhead arcs right-rear),
-     pos>0 = follow-through toward target; LH mirrors via sign. */
+  /* Coordinate convention (stance top-down): RH target = left of
+     screen, ball just left of the face, toe up / heel down.
+     pos<0 = backswing (RH: clubhead right along the target line,
+     away from the ball), pos>0 = through the ball toward the
+     target (RH: left); LH mirrors via sign. */
   var posVel=clamp(main*sign*S.dirFlip,-1400,1400);
   var hingeVel=clamp((dAlpha/dt)*sign,-900,900);
   var latVel=clamp((dGamma/dt)*.3,-200,200);
@@ -1550,7 +1563,7 @@ function onMotion(e){
   var hingeAxis=a*.7+(S.grip==="vertical"?g*.3:b*.3);
   var sign=S.handed==="R"?1:-1;
   /* Same convention as onOrientation: RH takeaway must drive pos negative
-     (clubhead right-rear), downswing returns through 0, follow-through
+     (RH clubhead right along the target line), downswing returns through 0, follow-through
      positive toward target; LH mirrored by sign, grip sign by dirFlip. */
   var posVel=clamp(main*sign*S.dirFlip,-1400,1400);
   var hingeVel=clamp(hingeAxis*sign,-900,900);
@@ -1813,12 +1826,12 @@ function finishCalibration(bias,preserve){
      if reversed) before the first real swing. */
   S.dirCheckPending=S.sensorOn&&dirNeedsCheck();
   if(S.dirCheckPending){
-    var side=S.handed==="R"?"右後方":"左後方";
+    var side=S.handed==="R"?"右邊（沿目標線離開球）":"左邊（沿目標線離開球）";
     setPhase("方向確認：往上桿方向輕移一小段",
       "桿頭應往"+side+"移動；若方向相反，系統會自動修正並記住");
     $("addrTitle").textContent="方向確認（只需一次）";
     $("addrDesc").textContent="往上桿方向輕移一小段：桿頭應往"+side+
-      "弧線移動。若感測器正負號相反，系統會自動翻轉並保存，之後不用再確認。";
+      "移動。若感測器正負號相反，系統會自動翻轉並保存，之後不用再確認。";
   }else{
     setPhase(isPuttContext()?"已校正，可以推桿":"已校正，可以揮桿",
       isPuttContext()?"肩膀帶動，後擺—前推，手腕保持安靜":"上桿開始，桿頭即時跟著手機移動，手機停桿頭就停");
@@ -2034,25 +2047,31 @@ function onImpact(){
   var est=estimateImpact({putt:putt,lat:S.lat,hinge:S.hinge,relK:relK,
     low:!!(sc&&sc.low)});
   S.lastImpact=est;
-  /* strike quality: centredness of the inferred contact point;
-     off-centre -> duller sound */
-  var quality=clamp(1-Math.hypot(est.locX,est.locY)/24,0,1);
-  if(!putt)quality=clamp(quality*.75+(S.hinge>=35&&S.hinge<=115?.25:.05),0,1);
+  /* Strike quality 0..1: centredness of the inferred contact point
+     plus face squareness (a twisted face sounds/feels mishit even
+     near centre). Drives sound, hit-stop, shake, flash, face twist
+     and follow-through drag — sweet spot vs mishit must differ
+     obviously in every channel. */
+  var centreQ=clamp(1-Math.hypot(est.locX,est.locY)/22,0,1);
+  var faceQ=clamp(1-Math.abs(est.face)/(putt?5:8),0,1);
+  var quality=clamp(centreQ*.62+faceQ*.38,0,1);
+  if(!putt)quality=clamp(quality*.85+(S.hinge>=35&&S.hinge<=115?.15:.02),0,1);
+  var fx=impactFxParams(quality,power,putt);
   impactFeedback(power,quality);
   /* Hit-stop: brief freeze at contact so the strike registers.
-     Solid strike = short crisp stop; mishit = longer duller stop.
+     Solid = short crisp stop; mishit = longer, heavier drag.
      Sensor integration keeps running; rendering resumes at the true
      clubhead position, so follow-through stays in sync. */
-  var solid=quality>.72;
-  var hitStopMs=putt?35:(solid?55:115);
+  var hitStopMs=fx.hitStopMs;
   S.hitStop={until:performance.now()+hitStopMs,pos:S.pos,hinge:S.hinge,
     lat:S.lat,face:S.face};
-  S.shake={t0:performance.now(),amp:putt?1.2:(solid?3.2:5.2)};
+  S.shake={t0:performance.now(),amp:fx.shake};
   setPhase(putt?"觸球":"擊球瞬間（推定）","送桿繼續往目標方向");
   /* Ball departure is phased in drawCleanAddress: contact compression
      first, then separation along the inferred launch direction. The
      ball never moves before the face reaches it. */
   S.ballAnim={t0:performance.now(),putt:putt,est:est,hitStop:hitStopMs,
+    quality:quality,fx:fx,
     power:clamp(Math.abs(S.vel)/(putt?260:950),.15,1.15),
     dir:clamp(est.startDir/10,-1,1),attack:est.attack,
     divot:est.divot,ground:groundType(),teeH:est.teeH};
@@ -2246,14 +2265,47 @@ function puttModel(){
     grainFactor:grainFactor,stimpFactor:stimpFactor,
     entrySpeed:clamp(1.6-(p.dist*.06),.7,1.6)};
 }
+/* Putt outcome from the actual ball-centre path — the single source of
+   truth for the holed call, the drawn roll path and the stop position.
+   Lateral position (cm, + = right of the hole line) at distance
+   `alongM` from the ball: aim + face error grow linearly toward the
+   hole, break accumulates late (quadratic). Holed ONLY if the ball
+   centre passes within the hole radius (5.4cm) of the cup centre AND
+   its speed there is under the capture threshold (faster at the edge
+   lips out). A ball stopping beside the hole is never holed. */
+function puttLatAt(alongM,dist,aimCm,breakCm,faceErrCm){
+  var r=alongM/Math.max(dist,.1);
+  return (aimCm+faceErrCm)*r+breakCm*Math.pow(clamp(r,0,1.3),2);
+}
+function puttOutcome(dist,roll,aimCm,breakCm,faceErrCm,stimp){
+  var holeR=.054; /* 10.8cm cup */
+  var latCm=puttLatAt(roll,dist,aimCm,breakCm,faceErrCm);
+  var along=roll-dist;
+  var minD=1e9,minAlong=0;
+  var steps=Math.max(24,Math.round(roll*200));
+  for(var i=0;i<=steps;i++){
+    var a=roll*i/steps;
+    var d=Math.hypot(a-dist,puttLatAt(a,dist,aimCm,breakCm,faceErrCm)/100);
+    if(d<minD){minD=d;minAlong=a;}
+  }
+  /* rolling deceleration from Stimp; speed left at the cup */
+  var decel=.55*(10/Math.max(stimp||10,4));
+  var entrySpeed=Math.sqrt(2*decel*Math.max(roll-minAlong,0));
+  var captureV=1.15*(1-.55*clamp(minD/holeR,0,1));
+  var overCup=minD<=holeR;
+  var holed=overCup&&entrySpeed<=captureV;
+  return {holed:holed,lipOut:overCup&&!holed,latCm:latCm,along:along,
+    minDistCm:minD*100,entrySpeed:entrySpeed,
+    remainCm:holed?0:Math.hypot(along*100,latCm),
+    endAlong:holed?dist:roll,endLatCm:holed?0:latCm};
+}
 function finalizePutt(m){
   var p=S.putt,model=puttModel();
   var executed=3*Math.pow(Math.max(m.maxVel,1)/130,2); /* 有效距離 m */
   var actualRoll=executed/(model.slopeFactor*model.grainFactor*model.stimpFactor);
   var faceErrCm=clamp(m.latAtImpact*1.1,-25,25)*(S.handed==="R"?1:-1);
-  var latCm=p.aim+model.breakCm*Math.pow(clamp(actualRoll/p.dist,0,1.25),2)+faceErrCm;
-  var along=actualRoll-p.dist;
-  var holed=Math.abs(along)<.22&&Math.abs(latCm)<11&&actualRoll>p.dist-.08;
+  var out=puttOutcome(p.dist,actualRoll,p.aim,model.breakCm,faceErrCm,p.stimp);
+  var latCm=out.latCm,along=out.along,holed=out.holed;
   var aimErr=Math.abs(p.aim-(-model.breakCm));
   var powerErr=Math.abs(p.power-model.required)/Math.max(model.required,.3);
   var readScore=Math.round(clamp(100-aimErr*1.5-powerErr*90,15,100));
@@ -2264,9 +2316,19 @@ function finalizePutt(m){
     clamp(100-execPowerErr*130,10,100)*.25,10,100));
   var score=Math.round(readScore*.45+execScore*.55);
   if(holed)score=Math.min(100,score+8);
-  p.lastPath={roll:actualRoll,latCm:latCm,along:along,holed:holed};
+  p.lastPath={roll:actualRoll,latCm:latCm,along:along,holed:holed,
+    faceErrCm:faceErrCm,endAlong:out.endAlong,endLatCm:out.endLatCm,
+    remainCm:out.remainCm,lipOut:out.lipOut};
+  var stopTxt="停球距洞 "+Math.round(out.remainCm)+"cm（"+
+    (along>=0?"過洞 ":"短了 ")+Math.abs(Math.round(along*100))+"cm、偏"+
+    (latCm>=0?"右":"左")+" "+Math.abs(Math.round(latCm))+"cm）";
   var tips=[];
   if(holed)tips.push("進洞！判讀與手腕執行都到位，記住這個後擺長度與節奏感。");
+  if(out.lipOut)tips.push("球有壓到洞口但速度太快（入洞速度約 "+
+    out.entrySpeed.toFixed(1)+" m/s）掠洞而過：力道收一點，讓球以能衝過洞口約 30cm 的速度進洞。");
+  if(!holed&&!out.lipOut&&out.remainCm<=40)tips.push("沒進洞："+stopTxt+
+    "。下一推把瞄準往反方向修 "+Math.abs(Math.round(latCm))+"cm、力道"+
+    (along>=0?"收一點":"再多送一點")+"。");
   if(aimErr>14)tips.push("判讀：預測轉折約 "+Math.abs(Math.round(model.breakCm))+"cm，建議瞄準"+
     (model.breakCm>0?"左":"右")+"側 "+Math.abs(Math.round(model.breakCm))+"cm，你瞄了 "+p.aim+"cm。");
   if(powerErr>.14)tips.push("判讀：有效距離約 "+model.required.toFixed(1)+"m（坡度／草紋／Stimp 修正後），你的力道目標 "+p.power.toFixed(1)+"m 偏"+(p.power>model.required?"大":"小")+"。");
@@ -2277,7 +2339,7 @@ function finalizePutt(m){
   if(!tips.length)tips.push("手腕穩定、節奏良好，維持這個鐘擺感重複練習。");
   var verdict=holed?"進洞！":score>=80?"判讀與執行都好":score>=65?"接近了":score>=50?"再調整判讀":"先練手腕穩定";
   var sub=p.dist.toFixed(1)+"m · 判讀 "+readScore+" 分 · 執行 "+execScore+" 分 · "+
-    (holed?"球進洞":("停球距洞 "+Math.hypot(along,latCm/100).toFixed(2)+"m（"+(along>=0?"過洞":"短")+" "+Math.abs(along).toFixed(2)+"m、偏"+(latCm>=0?"右":"左")+" "+Math.abs(Math.round(latCm))+"cm）"));
+    (holed?"球進洞":stopTxt);
   var conf2=confidenceLevel(m);
   var estP=estimateImpact({putt:true,lat:m.latAtImpact,hinge:m.hingeAtImpact});
   showResult(score,verdict,sub,tips.slice(0,3),[
@@ -2310,9 +2372,11 @@ function finalizePutt(m){
     {title:"信心",items:[
       [conf2.v+"%","","推估信心",conf2.txt,conf2.v>=55?"ok":"warn"]]}
   ],{putt:true,dist:p.dist,roll:actualRoll,aim:p.aim,breakCm:model.breakCm,holed:holed,
-     carryTxt:actualRoll.toFixed(1),unit:" m",
-     carryLab:holed?"滾動距離 · 進洞！":"滾動距離（推估）· 停球距洞 "+Math.hypot(along,latCm/100).toFixed(2)+"m",
-     shapeTxt:holed?"進洞！":"停球："+(along>=0?"過洞 ":"短 ")+Math.abs(along).toFixed(2)+"m · 偏"+(latCm>=0?"右":"左")+" "+Math.abs(Math.round(latCm))+"cm",
+     faceErrCm:faceErrCm,endAlong:out.endAlong,endLatCm:out.endLatCm,
+     remainCm:out.remainCm,lipOut:out.lipOut,
+     carryTxt:(holed?p.dist:actualRoll).toFixed(1),unit:" m",
+     carryLab:holed?"滾動距離 · 進洞！":"滾動距離（推估）· "+stopTxt,
+     shapeTxt:holed?"進洞！":stopTxt,
      weakTxt:tips[0],
      pathDiag:"Impact 診斷（推估）："+estP.diag,
      impact:estP,ground:"green",
@@ -2863,24 +2927,50 @@ function drawFlight(now){
     var pxM=(by-hy)/Math.max(f.dist,1),pxCm=pxM/100;
     ctx.strokeStyle="rgba(255,255,255,.6)";ctx.setLineDash([5,5]);ctx.lineWidth=1.6;
     ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(hx,hy);ctx.stroke();ctx.setLineDash([]);
+    /* Same ball-centre path as puttOutcome: the drawn roll, the stop
+       point and the holed call can never disagree. A holed ball ends
+       at the cup centre and drops in; anything else stops where the
+       path ends, beside / short of / past the hole. */
+    var faceErr=f.faceErrCm||0;
+    var stopAlong=f.endAlong!=null?f.endAlong:f.roll;
     ctx.strokeStyle="#ffd76a";ctx.lineWidth=3.4;ctx.lineCap="round";ctx.beginPath();
     for(var tt=0;tt<=ease;tt+=.03){
-      var along=f.roll*tt;
-      var lat=f.aim*tt+f.breakCm*Math.pow(clamp(along/f.dist,0,1.25),2);
+      var along=stopAlong*tt;
+      var lat=puttLatAt(along,f.dist,f.aim,f.breakCm,faceErr);
       var x=bx+lat*pxCm,y=by-along*pxM;
       tt===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
     }
     ctx.stroke();
-    var endAlong=f.roll*ease,endLat=f.aim*ease+f.breakCm*Math.pow(clamp(endAlong/f.dist,0,1.25),2);
+    var endAlong=stopAlong*ease;
+    var endLat=f.holed&&ease>=1?0:puttLatAt(endAlong,f.dist,f.aim,f.breakCm,faceErr);
     var ex=bx+endLat*pxCm,ey=by-endAlong*pxM;
-    ctx.fillStyle="#12300f";ctx.beginPath();ctx.ellipse(hx,hy,10,6,0,0,7);ctx.fill();
+    if(f.holed&&ease>=1){ex=hx;ey=hy;}
+    /* cup with a white rim so beside-the-hole reads clearly */
+    ctx.fillStyle="#0d240c";ctx.beginPath();ctx.ellipse(hx,hy,9,6.5,0,0,7);ctx.fill();
+    ctx.strokeStyle="rgba(255,255,255,.85)";ctx.lineWidth=1.8;
+    ctx.beginPath();ctx.ellipse(hx,hy,9,6.5,0,0,7);ctx.stroke();
     ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(hx,hy-36);ctx.stroke();
     ctx.fillStyle="#e5484d";ctx.beginPath();ctx.moveTo(hx,hy-36);ctx.lineTo(hx+18,hy-29);ctx.lineTo(hx,hy-22);ctx.closePath();ctx.fill();
-    var bd=ballDef(),bg=ctx.createRadialGradient(ex-2,ey-2,1,ex,ey,8);
-    bg.addColorStop(0,bd.c1);bg.addColorStop(1,bd.c2);
-    ctx.fillStyle=bg;ctx.beginPath();ctx.arc(ex,ey,7.5,0,7);ctx.fill();
-    ctx.fillStyle="rgba(255,255,255,.92)";ctx.font="800 13px sans-serif";ctx.textAlign="center";
-    ctx.fillText(f.holed?"進洞！":"停球位置",ex,ey-15);
+    /* remaining-distance dashed line when the ball did not drop */
+    if(!f.holed&&ease>=1){
+      ctx.strokeStyle="rgba(255,255,255,.75)";ctx.setLineDash([3,4]);ctx.lineWidth=1.6;
+      ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(hx,hy);ctx.stroke();ctx.setLineDash([]);
+    }
+    /* holed: ball sinks into the cup and disappears */
+    var sink=f.holed?clamp((ease-.9)/.1,0,1):0;
+    var ballR=6.5*(1-sink*.85);
+    if(ballR>.8){
+      ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();
+      ctx.ellipse(ex+2,ey+4,ballR,ballR*.4,0,0,7);ctx.fill();
+      var bd=ballDef(),bg=ctx.createRadialGradient(ex-2,ey-2,1,ex,ey,8);
+      bg.addColorStop(0,bd.c1);bg.addColorStop(1,bd.c2);
+      ctx.globalAlpha=1-sink*.9;
+      ctx.fillStyle=bg;ctx.beginPath();ctx.arc(ex,ey+sink*2,ballR,0,7);ctx.fill();
+      ctx.globalAlpha=1;
+    }
+    ctx.fillStyle="rgba(255,255,255,.95)";ctx.font="800 13px sans-serif";ctx.textAlign="center";
+    if(ease>=1)ctx.fillText(f.holed?"進洞！":
+      "停球 · 距洞 "+Math.round(f.remainCm||0)+"cm",ex,ey-16);
     ctx.fillText(f.dist.toFixed(1)+" m",bx,by+22);
     return;
   }
@@ -3128,16 +3218,18 @@ function courseApplyShot(m,score,rel){
 }
 function courseApplyPutt(rollM,latCm,holed){
   var c=S.course;c.started=true;c.strokes++;
-  var remY=courseRemaining();
-  if(holed||remY*0.914<.28){
-    finishHole(c.strokes,holed?"進洞！":"洞邊輕推進洞");return;
-  }
+  /* Only a ball that actually dropped finishes the hole here; a ball
+     stopping beside the cup stays in play at its real stop position. */
+  if(holed){finishHole(c.strokes,"進洞！");return;}
   var h=courseHole(),gx=h.bend*38,gy=h.y;
   var rollY=rollM/0.914;
   var ang=Math.atan2(gx-c.bx,gy-c.by);
   c.bx+=Math.sin(ang)*rollY+Math.cos(ang)*(latCm/100/0.914);
   c.by+=Math.cos(ang)*rollY-Math.sin(ang)*(latCm/100/0.914);
   c.lie="果嶺";
+  if(courseRemaining()*0.914<.25){
+    finishHole(c.strokes,"停在洞邊，輕推進洞");return;
+  }
   c.shots.push({x1:c.bx,y1:c.by,x2:c.bx,y2:c.by,putt:true});
   if(c.strokes>=12){finishHole(12,"拾球（上限 12 桿）");return;}
   setupCoursePutt();saveCourse();syncCourseUI();
@@ -3330,11 +3422,11 @@ function drawGreen(){
   ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(aimX,holeY,4,0,7);ctx.fill();
   ctx.font="700 11px sans-serif";ctx.fillText("你的瞄準",aimX,holeY-12);
   /* predicted curve */
-  function curvePath(aimCm,rollM,color,width){
+  function curvePath(aimCm,rollM,color,width,faceErrCm){
     ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();
     for(var t=0;t<=1.001;t+=.04){
       var along=rollM*t;
-      var lat=aimCm*t+model.breakCm*Math.pow(clamp(along/p.dist,0,1.25),2);
+      var lat=puttLatAt(along,p.dist,aimCm,model.breakCm,faceErrCm||0);
       var x=ballX+lat*pxPerCm,y=ballY-along*pxPerM;
       t===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
     }
@@ -3350,14 +3442,24 @@ function drawGreen(){
     curvePath(-model.breakCm,p.dist+.3,"rgba(255,215,106,.55)",2);
   }
   if(p.lastPath){
-    curvePath(p.aim,p.lastPath.roll,"#ffb03a",3.5);
-    var endX=ballX+p.lastPath.latCm*pxPerCm,endY=ballY-p.lastPath.roll*pxPerM;
-    ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(endX+2,endY+3,7,3,0,0,7);ctx.fill();
-    var bd=ballDef(),bg3=ctx.createRadialGradient(endX-2,endY-2,1,endX,endY,7);
-    bg3.addColorStop(0,bd.c1);bg3.addColorStop(1,bd.c2);
-    ctx.fillStyle=bg3;ctx.beginPath();ctx.arc(endX,endY,6.5,0,7);ctx.fill();
+    var lp=p.lastPath;
+    var lpEnd=lp.endAlong!=null?lp.endAlong:lp.roll;
+    curvePath(p.aim,lpEnd,"#ffb03a",3.5,lp.faceErrCm||0);
+    var endX=ballX+(lp.holed?0:(lp.endLatCm!=null?lp.endLatCm:lp.latCm))*pxPerCm;
+    var endY=ballY-lpEnd*pxPerM;
+    if(lp.holed){endX=holeX;endY=holeY;}
+    else{
+      ctx.strokeStyle="rgba(255,255,255,.75)";ctx.setLineDash([3,4]);ctx.lineWidth=1.6;
+      ctx.beginPath();ctx.moveTo(endX,endY);ctx.lineTo(holeX,holeY);ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(endX+2,endY+3,7,3,0,0,7);ctx.fill();
+      var bd=ballDef(),bg3=ctx.createRadialGradient(endX-2,endY-2,1,endX,endY,7);
+      bg3.addColorStop(0,bd.c1);bg3.addColorStop(1,bd.c2);
+      ctx.fillStyle=bg3;ctx.beginPath();ctx.arc(endX,endY,6.5,0,7);ctx.fill();
+    }
     ctx.fillStyle="#fff";ctx.font="800 12px sans-serif";
-    ctx.fillText(p.lastPath.holed?"進洞！":"停球位置",endX,endY-14);
+    ctx.fillText(lp.holed?"進洞！":
+      "停球 · 距洞 "+Math.round(lp.remainCm||0)+"cm",endX,endY-14);
   }
   /* hole + flag */
   ctx.fillStyle="#12300f";ctx.beginPath();ctx.ellipse(holeX,holeY,9,5.5,0,0,7);ctx.fill();
@@ -3449,18 +3551,29 @@ var DAYTIME={
     trees:["#1c3a26","#24462e","#2e5438"],treeShadow:"rgba(4,14,8,.65)",
     deck:["#1d3a24","#102216"],mat:["#23462b","#142c1a"],lamps:true,stars:true,moon:true}
 };
+var TIME_ICONS={
+  morning:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#ffd76a" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="14" r="4.2" fill="#ffd76a" stroke="none"/><path d="M12 4.5v2.4M4.8 8.2l1.7 1.7M19.2 8.2l-1.7 1.7M2.8 14h2.4M18.8 14h2.4"/><path d="M3 20.5h18" stroke="#c9f16f"/></svg>',
+  afternoon:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#ffe9a8" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4.6" fill="#ffe9a8" stroke="none"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8"/></svg>',
+  dusk:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#ffb03a" stroke-width="1.9" stroke-linecap="round"><path d="M6.5 16.5a5.5 5.5 0 0 1 11 0Z" fill="#ffb03a" stroke="none"/><path d="M12 5.5v2.2M5 8.6l1.5 1.5M19 8.6l-1.5 1.5"/><path d="M3 16.5h18M6 20.5h12" stroke="#e08a4c"/></svg>',
+  night:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#cfe0ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.4 6.4 0 0 0 10 10Z" fill="#cfe0ff" stroke="none"/><path d="M18 3.5v3M16.5 5h3" stroke="#ffe9a8"/></svg>'
+};
+function syncTimeBtn(){
+  var qt=$("quickTime");if(!qt)return;
+  qt.innerHTML=TIME_ICONS[S.dayTime]||TIME_ICONS.morning;
+  qt.title="練習場時段："+DAYTIME[S.dayTime].label+"（點按切換）";
+  qt.setAttribute("aria-label","練習場時段："+DAYTIME[S.dayTime].label+"，點按切換上午、下午、黃昏、夜間");
+}
 function updateTimeUI(){
   document.querySelectorAll("[data-time]").forEach(function(b){
     b.classList.toggle("on",b.dataset.time===S.dayTime);});
-  var qt=$("quickTime");
-  if(qt)qt.textContent=DAYTIME[S.dayTime].label+" ▾";
+  syncTimeBtn();
 }
 function setDayTime(t,quiet){
   if(!DAYTIME[t])return;
   S.dayTime=t;persistPrefs();sceneCache.key="";
   updateTimeUI();
   if(S.flight&&$("resultCard").classList.contains("show"))drawFlight(performance.now());
-  if(!quiet)toast("練習場時段："+DAYTIME[t].label+(DAYTIME[t].lamps?" · 燈柱已開":""));
+  if(!quiet)toast(DAYTIME[t].label);
 }
 /* Smooth value noise for natural ridge lines (never regular semicircles) */
 function vnoise(x,seed){
@@ -3538,25 +3651,28 @@ function drawStage(now){
     }else drawCleanAddress(ctx,w,h,now);
   }
 }
-/* Live clubhead on the panorama mat: even while choosing settings, any
-   real IMU movement is immediately visible here (and in the test panel). */
+/* Live clubhead on the panorama mat, same stance top-down as Address
+   (RH target left, ball left of the face, toe up / heel down, shaft
+   down): even while choosing settings, any real IMU movement is
+   immediately visible here in the correct direction. */
 function drawLiveClubPreview(ctx,w,h){
-  var dirSign=S.handed==="R"?1:-1,cx=w/2;
-  var ballX=cx,groundY=h*.82,br=clamp(Math.min(w,h)*.03,13,20);
+  var dirSign=S.handed==="R"?1:-1,tgt=-dirSign,cx=w/2;
+  var br=clamp(Math.min(w,h)*.03,13,20);
+  var ballX=cx+tgt*48,groundY=h*.845;
   /* Driver auto-tees high (half a ball above the crown), woods low,
      irons sit on the mat — the peg and raised ball say it instantly */
   var teeHgt=teeHeight(),teePx=teeHgt*br*.95,ballY=groundY-teePx;
-  var posRad=S.pos*Math.PI/180,R=Math.min(w*.34,280);
-  var headX=ballX-Math.sin(posRad)*R*dirSign;
-  var headY=groundY+br+12-Math.abs(Math.sin(posRad))*h*.2;
+  var headScale=.62;
+  var faceGap=clubHeadDims(club().type).w/2*headScale*club().size;
+  var contactX=ballX-tgt*(br+faceGap);
+  var R=Math.min(w*.15,140);
+  var headX=stanceHeadX(S.pos,contactX,R,dirSign);
+  var headY=ballY+Math.sin(Math.min(Math.abs(S.pos),100)*Math.PI/180)*h*.03;
+  /* faint target line from the ball toward the target side */
   ctx.strokeStyle="rgba(255,255,255,.3)";ctx.setLineDash([2,7]);ctx.lineWidth=2;
-  ctx.beginPath();ctx.moveTo(ballX,ballY-br-4);ctx.lineTo(ballX,h*.55);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(ballX+tgt*(br+4),ballY);
+  ctx.lineTo(ballX+tgt*Math.min(w*.3,170),ballY);ctx.stroke();
   ctx.setLineDash([]);
-  var shaftLen=86,handX=headX+dirSign*shaftLen*.34,handY=headY+shaftLen*.94;
-  var sg=ctx.createLinearGradient(headX,headY,handX,handY);
-  sg.addColorStop(0,"rgba(215,222,230,.95)");sg.addColorStop(1,"rgba(90,102,116,0)");
-  ctx.strokeStyle=sg;ctx.lineWidth=4;ctx.lineCap="round";
-  ctx.beginPath();ctx.moveTo(headX,headY-3);ctx.lineTo(handX,handY);ctx.stroke();
   ctx.fillStyle="rgba(0,0,0,.32)";
   ctx.beginPath();ctx.ellipse(ballX+3+teeHgt*5,groundY+br*.88,br*.95,br*.32,0,0,7);ctx.fill();
   if(teeHgt>0){
@@ -3569,7 +3685,7 @@ function drawLiveClubPreview(ctx,w,h){
     ctx.strokeStyle="rgba(20,36,15,.3)";ctx.lineWidth=1;ctx.stroke();
   }
   drawBall(ctx,ballX,ballY,br);
-  drawClubHead(ctx,headX,headY,.82,dirSign);
+  drawClubHead(ctx,headX,headY,headScale,dirSign,h-4);
 }
 /* Low-key life over the cached panorama: drifting cloud, distant birds.
    Speed/direction follow the wind setting; reduced motion stills it. */
@@ -3655,27 +3771,20 @@ function drawRangeScene(ctx,w,h,horizon,targetDist,opts){
   drawRidge(ctx,w,horizon,horizon+5,horizon*.62,17.9,.0046,pal.ridgeMid,pal);
   mistBand(ctx,w,horizon-horizon*.2,horizon+6,pal,.17);
   drawRidge(ctx,w,horizon,horizon+8,horizon*.38,41.3,.0068,pal.ridgeNear,pal);
-  ridgePath(ctx,w,horizon+10,9,77.7,.045);
-  ctx.fillStyle=pal.treeline;ctx.fill();
-  ridgePath(ctx,w,horizon+13,6.5,99.1,.06);
-  ctx.fillStyle=pal.treeline;ctx.globalAlpha=.82;ctx.fill();ctx.globalAlpha=1;
-  /* horizon haze so turf melts into the hills instead of a hard seam */
-  var hz=ctx.createLinearGradient(0,horizon-8,0,horizon+34);
-  hz.addColorStop(0,pal.haze+"0)");hz.addColorStop(.4,pal.haze+".30)");
-  hz.addColorStop(1,pal.haze+"0)");
-  ctx.fillStyle=hz;ctx.fillRect(0,horizon-8,w,42);
-  /* rough base */
-  var rg=ctx.createLinearGradient(0,horizon,0,h);
-  rg.addColorStop(0,pal.rough[0]);rg.addColorStop(1,pal.rough[1]);
-  ctx.fillStyle=rg;ctx.fillRect(0,horizon,w,h-horizon);
-  /* fairway trapezoid */
+  /* rough base starts above the horizon line so no straight seam
+     ever forms; the far turf then melts into mist + treeline below */
+  var rg=ctx.createLinearGradient(0,horizon-16,0,h);
+  rg.addColorStop(0,pal.rough[0]);rg.addColorStop(.25,pal.rough[0]);
+  rg.addColorStop(1,pal.rough[1]);
+  ctx.fillStyle=rg;ctx.fillRect(0,horizon-16,w,h-horizon+16);
+  /* fairway trapezoid, far end narrowed and pushed into the haze */
   function fairwayPath(){
     ctx.beginPath();
-    ctx.moveTo(cx-w*.13,horizon+2);ctx.lineTo(cx+w*.13,horizon+2);
+    ctx.moveTo(cx-w*.1,horizon-14);ctx.lineTo(cx+w*.1,horizon-14);
     ctx.lineTo(cx+G.hw(0),h+4);ctx.lineTo(cx-G.hw(0),h+4);
     ctx.closePath();
   }
-  var fg=ctx.createLinearGradient(0,horizon,0,h);
+  var fg=ctx.createLinearGradient(0,horizon-14,0,h);
   fg.addColorStop(0,pal.fairway[0]);fg.addColorStop(.45,pal.fairway[1]);fg.addColorStop(1,pal.fairway[2]);
   fairwayPath();ctx.fillStyle=fg;ctx.fill();
   /* Horizontal mowing bands: light/dark passes run across the field,
@@ -3697,11 +3806,54 @@ function drawRangeScene(ctx,w,h,horizon,targetDist,opts){
   ctx.save();fairwayPath();ctx.clip();
   mowBands(.05,.075);
   ctx.restore();
-  /* fairway edge lines */
-  ctx.strokeStyle="rgba(255,255,255,.32)";ctx.lineWidth=1.6;
+  /* fairway edge lines, fading out into the distance haze */
+  var edgeG=ctx.createLinearGradient(0,horizon,0,h);
+  edgeG.addColorStop(0,"rgba(255,255,255,0)");
+  edgeG.addColorStop(.55,"rgba(255,255,255,.16)");
+  edgeG.addColorStop(1,"rgba(255,255,255,.34)");
+  ctx.strokeStyle=edgeG;ctx.lineWidth=1.6;
   [-1,1].forEach(function(s){
-    ctx.beginPath();ctx.moveTo(cx+s*w*.13,horizon+2);ctx.lineTo(cx+s*G.hw(0),h+4);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(cx+s*w*.1,horizon-10);ctx.lineTo(cx+s*G.hw(0),h+4);ctx.stroke();
   });
+  /* ---- far-end blend: distant turf dissolves into mist and an
+     irregular tree canopy, so range / treeline / hills share one
+     soft boundary in every time of day (no hard cut anywhere) ---- */
+  var blendH=Math.max(56,(h-horizon)*.34);
+  /* long, soft haze ramp: starts transparent well above the horizon
+     so there is never a straight fog edge across the scene */
+  var bl=ctx.createLinearGradient(0,horizon-blendH*.9,0,horizon+blendH);
+  bl.addColorStop(0,pal.haze+"0)");
+  bl.addColorStop(.42,pal.haze+".34)");
+  bl.addColorStop(.55,pal.haze+".5)");
+  bl.addColorStop(.78,pal.haze+".18)");
+  bl.addColorStop(1,pal.haze+"0)");
+  ctx.fillStyle=bl;ctx.fillRect(0,horizon-blendH*.9,w,blendH*1.9);
+  /* irregular treeline silhouette where hills meet turf: noise-shaped
+     top edge, semi-transparent so haze shows through the gaps */
+  ridgePath(ctx,w,horizon+15,15,77.7,.045);
+  ctx.fillStyle=pal.treeline;ctx.globalAlpha=.5;ctx.fill();
+  ridgePath(ctx,w,horizon+19,10,99.1,.06);
+  ctx.globalAlpha=.42;ctx.fill();ctx.globalAlpha=1;
+  /* canopy bumps merged into that silhouette, denser at the sides */
+  for(var ci2=0;ci2<72;ci2++){
+    var cxx=(ci2/71)*w+(rangeHash(ci2*3.7)-.5)*18;
+    var sideK=clamp(Math.abs(cxx-cx)/(w*.5),0,1);
+    if(rangeHash(ci2*9.1)>0.3+sideK*.7)continue;
+    var cr2=4+rangeHash(ci2*5.3)*9*(0.55+sideK*.65);
+    var cyy=horizon+7+(rangeHash(ci2*7.9)-.5)*7-cr2*.3;
+    ctx.globalAlpha=.4+rangeHash(ci2*4.1)*.42;
+    ctx.fillStyle=pal.treeline;
+    ctx.beginPath();ctx.arc(cxx,cyy,cr2,0,7);ctx.fill();
+    ctx.beginPath();ctx.arc(cxx+cr2*.62,cyy+cr2*.32,cr2*.64,0,7);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  /* mist veil over the canopy bases, fading both ways */
+  mistBand(ctx,w,horizon-blendH*.35,horizon+blendH*.8,pal,.26);
+  /* gentle light falloff toward the far end, same sun direction */
+  var farShade=ctx.createLinearGradient(0,horizon-10,0,horizon+blendH*1.25);
+  farShade.addColorStop(0,"rgba(10,24,16,.14)");
+  farShade.addColorStop(1,"rgba(10,24,16,0)");
+  ctx.fillStyle=farShade;ctx.fillRect(0,horizon-10,w,blendH*1.25+10);
   /* side trees along the rough, shrinking with distance */
   [-1,1].forEach(function(side){
     for(var k=0;k<26;k++){
@@ -3774,7 +3926,8 @@ function drawRangeScene(ctx,w,h,horizon,targetDist,opts){
   ctx.textAlign="center";
   [50,100,150,200,250].forEach(function(d){
     var yy=G.y(d),tt=G.t(d),hw=G.hw(d);
-    ctx.strokeStyle="rgba(255,255,255,.34)";ctx.lineWidth=Math.max(1,2.2*tt);
+    ctx.strokeStyle="rgba(255,255,255,"+(.1+.26*tt).toFixed(3)+")";
+    ctx.lineWidth=Math.max(1,2.2*tt);
     ctx.beginPath();
     ctx.moveTo(cx-hw*.94,yy);
     ctx.quadraticCurveTo(cx,yy+9*tt,cx+hw*.94,yy);
@@ -3872,18 +4025,23 @@ function drawRangePanorama(ctx,w,h,now){
   vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(4,10,5,.26)");
   ctx.fillStyle=vg;ctx.fillRect(0,0,w,h);
 }
-/* Lowered phone: extremely clean top-down Address.
-   Only ground, ball, clubhead + a short shaft segment, faint target line. */
+/* Lowered phone: extremely clean stance top-down Address, the
+   golfer's own view. Right-handed: target LEFT, ball just left of
+   the face, toe up / heel down, shaft down to the grip. Backswing
+   moves the head right along the target line, downswing brings it
+   left through the ball. Left-handed mirrors (target right).
+   Only ground, ball, clubhead + shaft, faint target line. */
 function drawCleanAddress(ctx,w,h,now){
   var putt=isPuttContext(),ground=groundType(),cx=w/2;
   var sc=S.mode==="swing"?scenario():null;
-  /* ---- ball position ---- */
+  var dirSign=S.handed==="R"?1:-1,tgt=-dirSign;
+  /* ---- ball position: forward ball position shifts toward target ---- */
   var ballPosOff=(club().ballPos+S.ballPosAdj)*12;
-  var ballX=cx+ballPosOff*(S.handed==="R"?1:-1)*.4;
-  var ballY=h*.56;
+  var ballX=cx+tgt*w*.06+tgt*ballPosOff*.4;
+  var ballY=h*.5;
   var br=clamp(Math.min(w,h)*.062,26,38);
   /* static ground is cached; per frame only ball/club/ring are drawn */
-  var gkey="addr|"+Math.round(w/4)+"x"+Math.round(h/4)+"|"+dprKey()+"|"+S.mode+"|"+ground+"|"+(sc?sc.id:"")+"|"+
+  var gkey="addr|"+Math.round(w/4)+"x"+Math.round(h/4)+"|"+dprKey()+"|"+S.mode+"|"+ground+"|"+(sc?sc.id:"")+"|"+S.handed+"|"+
     Math.round(ballX/4)+"|"+Math.round(ballY/4)+"|"+Math.round(br);
   if(sceneCache.key!==gkey){
     var gcv=document.createElement("canvas");
@@ -3898,10 +4056,8 @@ function drawCleanAddress(ctx,w,h,now){
   else{g.addColorStop(0,"#529544");g.addColorStop(1,"#2c5f2a");}
   gctx.fillStyle=g;gctx.fillRect(0,0,w,h);
   if(ground!=="sand"){
-    /* Horizontal top-down mowing bands (target is up-screen, so the
-       light/dark passes run across, never along the target line),
-       kept low-key. Course-mode green stays a single colour; banded
-       turf is for putting practice reading only. */
+    /* Horizontal mowing bands, kept low-key. Course-mode green stays
+       a single colour; banded turf is for putting practice reading. */
     if(!(ground==="green"&&S.mode==="course")){
       var band=Math.max(54,h/9);
       for(var by0=0,bi=0;by0<h;by0+=band,bi++){
@@ -3930,9 +4086,14 @@ function drawCleanAddress(ctx,w,h,now){
     sh.addColorStop(1,"rgba(255,255,255,.07)");
     gctx.fillStyle=sh;gctx.fillRect(0,0,w,h);
   }
-  /* faint target line, ball to top edge */
-  gctx.strokeStyle="rgba(255,255,255,.34)";gctx.setLineDash([3,9]);gctx.lineWidth=2;
-  gctx.beginPath();gctx.moveTo(ballX,ballY-br-8);gctx.lineTo(ballX,14);gctx.stroke();
+  /* faint target line through the ball: RH toward the left edge,
+     LH mirrored to the right; a weaker extension behind the ball */
+  gctx.strokeStyle="rgba(255,255,255,.16)";gctx.setLineDash([3,9]);gctx.lineWidth=2;
+  gctx.beginPath();gctx.moveTo(ballX-tgt*(br+8),ballY);
+  gctx.lineTo(tgt<0?w-14:14,ballY);gctx.stroke();
+  gctx.strokeStyle="rgba(255,255,255,.36)";
+  gctx.beginPath();gctx.moveTo(ballX+tgt*(br+8),ballY);
+  gctx.lineTo(tgt<0?14:w-14,ballY);gctx.stroke();
   gctx.setLineDash([]);
   /* divot / buried lie under the ball */
   if(sc&&sc.divot){
@@ -3945,72 +4106,50 @@ function drawCleanAddress(ctx,w,h,now){
     sceneCache={key:gkey,cv:gcv};
   }
   ctx.drawImage(sceneCache.cv,0,0,w,h);
-  /* ---- clubhead arc from swing position ---- */
-  var dirSign=S.handed==="R"?1:-1;
+  /* ---- clubhead from swing position, stance top-down ----
+     pos<0 backswing/backstroke: head travels away from the target
+     along the target line (RH: right). pos>0: head comes back
+     toward the target (RH: left) through the ball. Slight arc
+     toward the player (down-screen) at both ends; putter stays
+     almost straight on the line. */
   var posRad=S.pos*Math.PI/180;
-  var R=Math.min(w*.44,330)*clubFeel().arc;
-  /* Contact geometry: at pos=0 the face edge must exactly touch the
-     ball's near edge — no gap (ball flying before the face arrives)
-     and no overlap (club passing through the ball). faceGap is the
-     head-centre-to-face-edge distance for this club type at address
-     scale; woods/driver are drawn smaller so the crown fits. */
+  var R=(putt?Math.min(w*.95,400):Math.min(w*.31,300))*clubFeel().arc;
+  /* Contact geometry: at pos=0 the face edge exactly touches the
+     ball's near edge — no gap, no overlap. faceGap is the
+     head-centre-to-face-edge distance at address scale. */
   var cType=club().type;
-  var typeScale=cType==="driver"?.62:(cType==="wood"||cType==="hybrid")?.78:1;
-  var headScale0=1.55*(w<520?.92:1.05)*typeScale;
-  var faceGap=((cType==="driver"||cType==="wood"||cType==="hybrid")?30:13)*
-    headScale0*club().size;
-  var baseY=ballY+br+faceGap;
-  /* Top-down arc: target is up-screen. Backswing (pos<0) arcs to the
-     rear (down-screen) on the trail side — right for RH, left for LH;
-     follow-through (pos>0) arcs up-screen toward the target. */
+  var typeScale=cType==="driver"?.8:(cType==="wood"||cType==="hybrid")?.9:1;
+  var headScale0=1.3*(w<520?.92:1.05)*typeScale;
+  var faceGap=clubHeadDims(cType).w/2*headScale0*club().size;
+  var contactX=ballX-tgt*(br+faceGap);
   function arcY(pd){
-    var s=Math.sin(pd*Math.PI/180);
-    return baseY-(s>=0?s*h*.34:s*h*.17);
+    if(putt)return ballY+Math.min(Math.abs(pd),24)*.32;
+    var a=Math.sin(Math.min(Math.abs(pd),100)*Math.PI/180);
+    return ballY+a*h*(pd<0?.085:.05);
   }
-  var headX=ballX-Math.sin(posRad)*R*dirSign;
+  var headX=stanceHeadX(S.pos,contactX,R,dirSign);
   var headY=arcY(S.pos);
-  if(putt){headX=ballX-Math.sin(posRad)*R*1.6*dirSign;headY=baseY-Math.abs(S.pos)*.55;}
-  var headScale=clamp(1.55-Math.abs(Math.sin(posRad))*.35,1.05,1.6)*
+  /* resistance: after contact the head visibly lags the sensor
+     position, more after a mishit, then catches up in follow-through */
+  if(S.ballAnim&&S.ballAnim.fx){
+    var fxAge=now-S.ballAnim.t0;
+    if(fxAge<420)headX-=tgt*S.ballAnim.fx.dragPx*Math.exp(-fxAge/150);
+  }
+  var headScale=clamp(1.3-Math.abs(Math.sin(posRad))*.22,1,1.35)*
     (w<520?.92:1.05)*typeScale;
-  /* ---- ground guide: arc + three points (Takeaway / Top / Impact) ---- */
   function headPosFor(pd,latOff){
-    var pr=pd*Math.PI/180;
-    var hx=ballX-Math.sin(pr)*R*dirSign+(latOff||0)*1.1;
-    var hy=arcY(pd);
-    if(putt){hx=ballX-Math.sin(pr)*R*1.6*dirSign+(latOff||0)*1.1;
-      hy=baseY-Math.abs(pd)*.55;}
-    return {x:hx,y:hy};
+    return {x:stanceHeadX(pd,contactX,R,dirSign),
+      y:arcY(pd)+(latOff||0)*.55};
   }
-  function guideLabel(x,y,txt){
-    ctx.font="700 11px sans-serif";
-    var tw=ctx.measureText(txt).width+16;
-    ctx.fillStyle="rgba(8,20,10,.55)";
-    ctx.beginPath();ctx.roundRect(x-tw/2,y-24,tw,19,8);ctx.fill();
-    ctx.fillStyle="rgba(255,255,255,.92)";ctx.textAlign="center";
-    ctx.fillText(txt,x,y-11);
+  /* faint swing arc only — no guide dots, no labels in Address */
+  ctx.strokeStyle="rgba(255,255,255,.2)";ctx.setLineDash([2,9]);
+  ctx.lineWidth=2.4;ctx.lineCap="round";ctx.beginPath();
+  var arcFrom=putt?-20:-98,arcTo=putt?14:42;
+  for(var pd=arcFrom;pd<=arcTo;pd+=4){
+    var gp=headPosFor(pd);
+    pd===arcFrom?ctx.moveTo(gp.x,gp.y):ctx.lineTo(gp.x,gp.y);
   }
-  function guideDot(pt,txt,color,below){
-    ctx.fillStyle=color;ctx.beginPath();ctx.arc(pt.x,pt.y,6,0,7);ctx.fill();
-    ctx.strokeStyle="rgba(255,255,255,.85)";ctx.lineWidth=2;ctx.stroke();
-    guideLabel(pt.x,below?pt.y+34:pt.y-8,txt);
-  }
-  ctx.strokeStyle="rgba(255,255,255,.32)";ctx.setLineDash([2,8]);
-  ctx.lineWidth=2.6;ctx.lineCap="round";ctx.beginPath();
-  if(putt){
-    var gp0=headPosFor(-20),gp1=headPosFor(14);
-    ctx.moveTo(gp0.x,gp0.y);ctx.lineTo(gp1.x,gp1.y);ctx.stroke();ctx.setLineDash([]);
-    guideDot(headPosFor(-16),"後擺點","#ffd76a");
-    guideDot(headPosFor(0),"擊球點","#c9f16f",true);
-  }else{
-    for(var pd=-98;pd<=42;pd+=4){
-      var gp=headPosFor(pd);
-      pd===-98?ctx.moveTo(gp.x,gp.y):ctx.lineTo(gp.x,gp.y);
-    }
-    ctx.stroke();ctx.setLineDash([]);
-    guideDot(headPosFor(-32),"Takeaway","#ffd76a");
-    guideDot(headPosFor(-92),"頂點","#ffb03a");
-    guideDot(headPosFor(0),"擊球點","#c9f16f",true);
-  }
+  ctx.stroke();ctx.setLineDash([]);
   /* actual clubhead path, coloured by deviation from the guide */
   if(S.pathTrail&&S.pathTrail.length>1){
     ctx.lineCap="round";ctx.lineJoin="round";
@@ -4037,15 +4176,7 @@ function drawCleanAddress(ctx,w,h,now){
       ctx.beginPath();ctx.moveTo(ta.x,ta.y);ctx.lineTo(tb.x,tb.y);ctx.stroke();
     }
   }
-  /* short shaft segment only, fading toward the hands */
-  var shaftLen=118*headScale;
-  var handX=headX+dirSign*shaftLen*.34,handY=headY+shaftLen*.94;
-  var shaftG=ctx.createLinearGradient(headX,headY,handX,handY);
-  shaftG.addColorStop(0,"rgba(215,222,230,.95)");
-  shaftG.addColorStop(.75,"rgba(150,162,176,.75)");
-  shaftG.addColorStop(1,"rgba(90,102,116,0)");
-  ctx.strokeStyle=shaftG;ctx.lineWidth=5*headScale;ctx.lineCap="round";
-  ctx.beginPath();ctx.moveTo(headX,headY-4*headScale);ctx.lineTo(handX,handY);ctx.stroke();
+  /* shaft + grip are drawn by drawClubHead, heel down to the hands */
   /* ---- ball: contact compression, then separation ----
      The ball stays put while the face compresses it (near edge pinned
      to the face), and only leaves after the compression phase, along
@@ -4062,26 +4193,31 @@ function drawCleanAddress(ctx,w,h,now){
     /* end state persists (ball gone downrange / putt ball at rest,
        divot visible) until the next calibration clears ballAnim */
     if(baMs<compMs){
-      /* compression: squash against the face, centre shifts target-side,
-         near edge stays exactly where the face touches it */
-      var ck=baMs<45?Math.sin(Math.PI*.5*baMs/45):1; /* compress fast, hold through hit-stop */
-      brrY=br*(1-(ba.putt?.13:.3)*ck);
-      brr=br*(1+(ba.putt?.05:.14)*ck);
-      by=ballY+br-brrY;bx=ballX;
+      /* compression along the target axis: squash against the face,
+         centre shifts target-side, near edge pinned to the face */
+      var ck=(baMs<45?Math.sin(Math.PI*.5*baMs/45):1)*
+        (ba.fx?ba.fx.compScale:1); /* solid+fast squashes deepest */
+      brr=br*(1-(ba.putt?.13:.3)*ck);
+      brrY=br*(1+(ba.putt?.05:.14)*ck);
+      bx=ballX-tgt*(br-brr);by=ballY;
     }else{
       var fu=clamp((baMs-compMs)/flyMs,0,1);
       var fe=1-Math.pow(1-fu,ba.putt?1.7:2.6); /* fast separation */
       var reach=ba.putt?clamp(ba.power,.25,1.05):1;
-      by=ballY-fe*(ballY-26)*reach;
-      bx=ballX+ba.dir*fe*fe*w*.17;
+      /* ball leaves toward the target (RH: left); start-direction
+         deviation tilts it across the line (RH right = up-screen) */
+      var travelX=(tgt<0?ballX-24:w-24-ballX)*reach;
+      bx=ballX+tgt*fe*travelX;
+      by=ballY-dirSign*ba.dir*fe*fe*h*.15;
       brr=Math.max(3,br*(1-fe*(ba.putt?.5:.84)));
       brrY=brr;
-      if(ba.putt)ballRoll=fe*(ballY-26)*reach/Math.max(br,1);
+      if(ba.putt)ballRoll=fe*travelX/Math.max(br,1);
       /* trail only behind the separated ball */
       ctx.strokeStyle="rgba(255,225,150,.7)";ctx.lineWidth=2.4;
       ctx.lineCap="round";ctx.beginPath();
       for(var ft=0;ft<=fe;ft+=.05){
-        var tx2=ballX+ba.dir*ft*ft*w*.17,ty2=ballY-ft*(ballY-26)*reach;
+        var tx2=ballX+tgt*ft*travelX,
+          ty2=ballY-dirSign*ba.dir*ft*ft*h*.15;
         ft===0?ctx.moveTo(tx2,ty2):ctx.lineTo(tx2,ty2);
       }
       ctx.stroke();
@@ -4091,13 +4227,14 @@ function drawCleanAddress(ctx,w,h,now){
       var dg=clamp((baMs-compMs*.7)/260,0,1);
       ctx.fillStyle=ba.ground==="sand"?"rgba(150,118,64,.85)":"rgba(74,54,32,.88)";
       ctx.beginPath();
-      ctx.ellipse(ballX+ba.dir*br*.35,ballY-br*(.45+.75*dg),
-        br*(.34+.2*dg),br*(.3+.72*dg),ba.dir*.2,0,7);
+      var turfK=ba.quality!=null?(.75+.55*(1-ba.quality)):1;
+      ctx.ellipse(ballX+tgt*br*(.45+.75*dg),ballY,
+        br*(.3+.72*dg)*turfK,br*(.34+.2*dg)*turfK,0,0,7);
       ctx.fill();
       var dpt=clamp((baMs-compMs)/420,0,1);
       if(dpt>0&&dpt<1){
         for(var dpi=0;dpi<16;dpi++){
-          var dang=-Math.PI/2+((dpi*37)%10-5)/10*.9+ba.dir*.35;
+          var dang=Math.atan2(0,tgt)+((dpi*37)%10-5)/10*.9;
           var dsp=br*(1.2+((dpi*53)%10)/10*2.4);
           ctx.globalAlpha=(1-dpt)*.9;
           ctx.fillStyle=ba.ground==="sand"?"#e6cf9a":(dpi%3===0?"#5da24e":"#6b4e2e");
@@ -4130,8 +4267,8 @@ function drawCleanAddress(ctx,w,h,now){
       ctx.restore();
       if(!ba){
         ctx.fillStyle="rgba(255,255,255,.8)";ctx.font="800 10.5px sans-serif";
-        ctx.textAlign="left";
-        ctx.fillText(teeHgt>=1?"高 Tee":"低 Tee",ballX+br*.85,ballY-br*.72);
+        ctx.textAlign="center";
+        ctx.fillText(teeHgt>=1?"高 Tee":"低 Tee",ballX,ballY-br-14);
       }
     }
     drawBall(ctx,bx,by,brr,brrY,ballRoll);
@@ -4168,9 +4305,9 @@ function drawCleanAddress(ctx,w,h,now){
   if(Math.abs(S.vel)>430&&
      ["downswing","follow","backswing"].indexOf(S.phase)>=0){
     var spd=clamp((Math.abs(S.vel)-430)/700,0,1);
-    var mvx=-Math.cos(posRad)*dirSign,mvy=-Math.cos(posRad)*.55;
+    /* head travels along the target line: toward target when vel>0 */
+    var mvx=tgt*(S.vel>0?1:-1),mvy=.12*(S.vel>0?-1:1);
     var mlen=Math.hypot(mvx,mvy)||1;mvx/=mlen;mvy/=mlen;
-    if(S.vel<0){mvx=-mvx;mvy=-mvy;}
     ctx.lineCap="round";
     for(var sli=-3;sli<=3;sli++){
       var off=sli*13,llen=(34+spd*74)*(1-Math.abs(sli)*.14);
@@ -4181,7 +4318,7 @@ function drawCleanAddress(ctx,w,h,now){
       ctx.lineTo(sx2-mvx*llen,sy2-mvy*llen);ctx.stroke();
     }
   }
-  drawClubHead(ctx,headX,headY,headScale,dirSign);
+  drawClubHead(ctx,headX,headY,headScale,dirSign,h-6);
 }
 
 
@@ -4190,13 +4327,54 @@ function drawCleanAddress(ctx,w,h,now){
    voiced per club type. power (0..1, from swing speed) drives loudness;
    quality (0..1, centredness of the strike) drives brightness: a solid
    strike rings crisp, a mishit sounds dull and thuddy. */
+/* Impact feedback parameters from strike quality + clubhead speed.
+   Pure functions so sweet-spot vs mishit can be QC-checked without
+   audio hardware: every channel must move the right way. */
+function impactVoiceParams(type,power,quality){
+  var p=clamp(power==null?.7:power,.05,1),q=clamp(quality==null?.8:quality,0,1);
+  var solid=q>.72;
+  return {
+    solid:solid,
+    /* brightness/pitch rise with speed and centredness */
+    bright:solid?1.05+.25*p:(.34+.55*q)*(.85+.2*p),
+    pitch:(.88+.28*p)*(.82+.34*q),
+    /* solid strikes are louder; mishits lose energy */
+    amp:(.34+.66*p)*(.5+.5*q),
+    clickAmp:solid?.95:.32+.3*q,
+    clickHz:solid?5400:2200+900*q,
+    /* mishit: hollow clank partials + scrape noise; solid: none */
+    clank:solid?0:clamp((.72-q)*1.7,0,1),
+    scrape:solid?0:clamp((.6-q)*1.5,0,1),
+    ringGain:.18+.82*q,          /* metallic ring only when centred */
+    thumpGain:1.25-.55*q,        /* dull body thump dominates mishits */
+    durScale:solid?.8:1.5-.45*q  /* mishit buzzes longer, duller */
+  };
+}
+function impactFxParams(quality,power,putt){
+  var p=clamp(power==null?.7:power,.05,1),q=clamp(quality==null?.8:quality,0,1);
+  var solid=q>.72;
+  return {
+    solid:solid,
+    /* resistance feel: solid = short crisp stop, mishit = heavy drag */
+    hitStopMs:putt?(solid?24:68):(solid?46:132),
+    shake:putt?(solid?.9:2.2):(solid?2.6+1.6*p:4.6+1.8*p),
+    flashScale:(putt?.5:.72+.6*p)*(.5+.5*q),
+    flashOpacity:(.45+.55*q),
+    /* follow-through drag: head visually lags after a mishit */
+    dragPx:solid?5:(1-q)*30,
+    /* face twist from off-centre contact, scaled in drawClubHead */
+    twist:(1-q)*.42,
+    /* ball compression depth: solid + fast squashes most */
+    compScale:(.5+.5*q)*(.68+.32*p)
+  };
+}
 var IMPACT_VOICES={
   driver:{bp:3300,q:1.1,dur:.13,gain:.85,partials:[[2630,.16,.28],[3950,.10,.16],[5270,.06,.08]],thump:[150,58,.30]},
   wood:  {bp:2600,q:1.0,dur:.11,gain:.75,partials:[[2100,.11,.18],[3150,.07,.10]],thump:[165,64,.30]},
   hybrid:{bp:2400,q:1.0,dur:.10,gain:.70,partials:[[1950,.09,.14],[2900,.06,.08]],thump:[175,68,.28]},
   iron:  {bp:3800,q:.9, dur:.06,gain:.80,partials:[[4800,.045,.10]],thump:[195,76,.32]},
   wedge: {bp:1750,q:.8, dur:.10,gain:.68,partials:[],thump:[170,70,.34]},
-  putter:{bp:1350,q:.9, dur:.05,gain:.42,partials:[[640,.05,.10]],thump:[320,175,.12]}
+  putter:{bp:2050,q:1.1,dur:.04,gain:.46,partials:[[980,.045,.14],[1560,.03,.07]],thump:[320,175,.12]}
 };
 function thwack(type,power,quality){
   if(!S.sound||!audioCtx)return;
@@ -4205,9 +4383,8 @@ function thwack(type,power,quality){
   try{
     if(audioCtx.state==="suspended"&&audioCtx.resume)audioCtx.resume();
     var t=audioCtx.currentTime,out=audioOut();
-    var solid=q>.72;
-    var bright=solid?1.12:(.42+.5*q);    /* solid crisp, mishit dull */
-    var amp=v.gain*(.3+.7*p);            /* faster swing -> louder */
+    var vp=impactVoiceParams(type,p,q),solid=vp.solid;
+    var amp=v.gain*vp.amp;
     /* contact click: 3ms high-pass transient, exactly on the frame */
     var cbuf=audioCtx.createBuffer(1,Math.max(1,audioCtx.sampleRate*.004),
       audioCtx.sampleRate);
@@ -4215,26 +4392,26 @@ function thwack(type,power,quality){
     for(var ci=0;ci<cd.length;ci++)cd[ci]=(Math.random()*2-1)*(1-ci/cd.length);
     var csrc=audioCtx.createBufferSource();csrc.buffer=cbuf;
     var hp=audioCtx.createBiquadFilter();hp.type="highpass";
-    hp.frequency.value=solid?5200:2600;
-    var cg=audioCtx.createGain();cg.gain.setValueAtTime(amp*(solid?.9:.4),t);
+    hp.frequency.value=vp.clickHz;
+    var cg=audioCtx.createGain();cg.gain.setValueAtTime(amp*vp.clickAmp,t);
     cg.gain.exponentialRampToValueAtTime(.001,t+.012);
     csrc.connect(hp);hp.connect(cg);cg.connect(out);csrc.start();
     /* strike transient: filtered noise burst */
-    var dur=v.dur*(solid?.82:1.35-.3*q); /* mishit rings duller/longer */
+    var dur=v.dur*vp.durScale; /* mishit buzzes longer, duller */
     var buf=audioCtx.createBuffer(1,Math.max(1,audioCtx.sampleRate*dur),audioCtx.sampleRate);
     var d=buf.getChannelData(0);
     for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2.4);
     var src=audioCtx.createBufferSource();src.buffer=buf;
     var bp=audioCtx.createBiquadFilter();bp.type="bandpass";
-    bp.frequency.value=v.bp*bright*(.92+.16*p);bp.Q.value=v.q;
+    bp.frequency.value=v.bp*vp.bright;bp.Q.value=v.q*(solid?1:.62);
     var g=audioCtx.createGain();g.gain.setValueAtTime(amp,t);
     g.gain.exponentialRampToValueAtTime(.001,t+dur);
     src.connect(bp);bp.connect(g);g.connect(out);src.start();
     /* metallic partials (driver/wood ring; absent on wedge) */
     v.partials.forEach(function(part){
       var o=audioCtx.createOscillator(),og=audioCtx.createGain();
-      o.type="sine";o.frequency.value=part[0]*(.94+.1*q);
-      og.gain.setValueAtTime(part[2]*amp*(.25+.75*q),t);
+      o.type="sine";o.frequency.value=part[0]*vp.pitch;
+      og.gain.setValueAtTime(part[2]*amp*vp.ringGain,t);
       og.gain.exponentialRampToValueAtTime(.001,t+part[1]*(0.7+.5*q));
       o.connect(og);og.connect(out);o.start();o.stop(t+part[1]+.05);
     });
@@ -4242,9 +4419,35 @@ function thwack(type,power,quality){
     var th=audioCtx.createOscillator(),tg=audioCtx.createGain();
     th.type="sine";th.frequency.setValueAtTime(v.thump[0],t);
     th.frequency.exponentialRampToValueAtTime(v.thump[1],t+.15);
-    tg.gain.setValueAtTime(v.thump[2]*amp*(1.15-.45*q),t);
+    tg.gain.setValueAtTime(v.thump[2]*amp*vp.thumpGain,t);
     tg.gain.exponentialRampToValueAtTime(.001,t+.17);
     th.connect(tg);tg.connect(out);th.start();th.stop(t+.19);
+    /* mishit only: hollow inharmonic clank (knocking the edge) plus
+       a short scrape of face/turf noise — absent on a sweet strike */
+    if(vp.clank>0){
+      [1,1.47,2.09].forEach(function(ratio,ci2){
+        var co=audioCtx.createOscillator(),cg2=audioCtx.createGain();
+        co.type="triangle";
+        co.frequency.value=(type==="putter"?720:1180)*ratio*vp.pitch;
+        cg2.gain.setValueAtTime(amp*.34*vp.clank/(ci2+1),t);
+        cg2.gain.exponentialRampToValueAtTime(.001,t+.16-.03*ci2);
+        co.connect(cg2);cg2.connect(out);co.start();co.stop(t+.18);
+      });
+    }
+    if(vp.scrape>0){
+      var sbuf=audioCtx.createBuffer(1,Math.max(1,audioCtx.sampleRate*.09),
+        audioCtx.sampleRate);
+      var sd=sbuf.getChannelData(0);
+      for(var si2=0;si2<sd.length;si2++)
+        sd[si2]=(Math.random()*2-1)*Math.pow(1-si2/sd.length,1.4);
+      var ssrc=audioCtx.createBufferSource();ssrc.buffer=sbuf;
+      var shp=audioCtx.createBiquadFilter();shp.type="highpass";
+      shp.frequency.value=3400;
+      var sgain=audioCtx.createGain();
+      sgain.gain.setValueAtTime(amp*.5*vp.scrape,t);
+      sgain.gain.exponentialRampToValueAtTime(.001,t+.09);
+      ssrc.connect(shp);shp.connect(sgain);sgain.connect(out);ssrc.start();
+    }
   }catch(e){}
 }
 /* One call at the inferred impact instant: sound + vibration + flash,
@@ -4265,9 +4468,11 @@ function impactFeedback(power,quality){
   }
   var fl=$("impactFlash");
   if(fl){
-    fl.style.setProperty("--fp",(putt?.55:.8+.55*p).toFixed(2));
-    fl.style.setProperty("--fo",navigator.vibrate?.75:.95);
-    fl.classList.toggle("strong",!navigator.vibrate);
+    var fx=impactFxParams(q,p,putt);
+    fl.style.setProperty("--fp",fx.flashScale.toFixed(2));
+    fl.style.setProperty("--fo",(fx.flashOpacity*(navigator.vibrate?.8:1)).toFixed(2));
+    fl.style.filter=q>.72?"none":"saturate(.45) brightness(.85)";
+    fl.classList.toggle("strong",!navigator.vibrate&&q>.72);
     fl.classList.remove("go");void fl.offsetWidth;fl.classList.add("go");
   }
 }
@@ -4570,6 +4775,7 @@ $("clearHistBtn").onclick=function(){
   toast("練習紀錄已清除");
 };
 function updateHandUI(){
+  document.body.dataset.handed=S.handed;
   var lab=S.handed==="R"?"右打 ⇄":"左打 ⇄";
   var q=$("quickHand");if(q)q.textContent=lab;
   var d=$("drawerHandBtn");if(d)d.textContent=lab;
@@ -4590,7 +4796,7 @@ function updateDirUI(){
   var chk=$("dirFlipChk");if(!chk)return;
   chk.checked=S.dirFlip===-1;
   $("dirNote").textContent=(S.handed==="R"?"右手":"左手")+"球員：上桿桿頭往"+
-    (S.handed==="R"?"右後方":"左後方")+"、送桿往目標方向。"+
+    (S.handed==="R"?"右邊":"左邊")+"（沿目標線離開球）、送桿往目標方向。"+
     (dirNeedsCheck()?"下次 Address 校正後會做一次 Takeaway 方向確認，不正確會自動翻轉並保存。":
       "方向已確認並保存（"+(S.dirFlip===-1?"已翻轉":"標準")+"映射）。");
 }
@@ -4747,71 +4953,142 @@ function drawBall(ctx,x,y,r,ry,roll){
   ctx.beginPath();ctx.ellipse(-r*.36,-r*.44,r*.24,r*.14,-.6,0,7);ctx.fill();
   ctx.restore();
 }
-function drawClubHead(ctx,x,y,scale,dirSign){
+/* ===== stance top-down geometry (the golfer's own view) =====
+   Right-handed: target is to the LEFT, ball sits just left of the
+   clubface, toe points UP, heel DOWN where the shaft leaves toward
+   the grip at the bottom. Backswing / putt backstroke (pos<0) moves
+   the head RIGHT along the target line, away from the ball;
+   downswing / forward stroke (pos>0) brings it LEFT back through
+   the ball, and the ball leaves to the left. Left-handed mirrors
+   everything (target right). Sensor mapping already drives pos
+   negative on the takeaway, so head motion matches the real swing. */
+function clubHeadDims(type){
+  /* local units: w = face-to-back (x), l = toe-to-heel (y) */
+  if(type==="driver")return {w:56,l:80};
+  if(type==="wood")return {w:48,l:76};
+  if(type==="hybrid")return {w:40,l:74};
+  if(type==="putter")return {w:30,l:92};
+  if(type==="wedge")return {w:27,l:82};
+  return {w:24,l:84}; /* irons */
+}
+function stanceHeadX(posDeg,contactX,R,dirSign){
+  return contactX-Math.sin(posDeg*Math.PI/180)*R*dirSign;
+}
+function drawClubHead(ctx,x,y,scale,dirSign,shaftToY){
   var c=club(),type=c.type,s=scale*c.size;
-  /* face opens with hinge/lag, squares as release unhinges */
-  var faceAng=clamp((S.hinge-42)/150,-.16,.34)*dirSign+
-    clamp(S.face/95,-.55,.55)*dirSign+clamp(S.lat/180,-.2,.2);
+  var dims=clubHeadDims(type),hw=dims.w/2,hl=dims.l/2;
+  var tgt=-dirSign; /* target direction on screen: RH left, LH right */
+  /* shaft + grip: from the heel (bottom of the head) down toward the
+     hands, slanting slightly away from the target */
+  if(shaftToY!=null&&shaftToY>y+hl*s*.4){
+    var heelX=x-tgt*hw*.18*s,heelY=y+hl*s*.92;
+    var gripX=heelX-tgt*Math.min(26,(shaftToY-heelY)*.1);
+    var sg=ctx.createLinearGradient(heelX,heelY,gripX,shaftToY);
+    sg.addColorStop(0,"rgba(215,222,230,.95)");
+    sg.addColorStop(.62,"rgba(150,162,176,.8)");
+    sg.addColorStop(1,"rgba(90,102,116,.55)");
+    ctx.strokeStyle=sg;ctx.lineWidth=Math.max(3.4,4.6*s);ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(heelX,heelY);
+    ctx.lineTo(gripX,shaftToY);ctx.stroke();
+    /* grip: darker, thicker lower section */
+    var gx0=heelX+(gripX-heelX)*.58,gy0=heelY+(shaftToY-heelY)*.58;
+    ctx.strokeStyle="rgba(34,42,36,.92)";ctx.lineWidth=Math.max(5,7*s);
+    ctx.beginPath();ctx.moveTo(gx0,gy0);ctx.lineTo(gripX,shaftToY);ctx.stroke();
+    ctx.strokeStyle="rgba(201,241,111,.8)";ctx.lineWidth=Math.max(2,2.6*s);
+    ctx.beginPath();
+    ctx.moveTo(gx0+(gripX-gx0)*.16,gy0+(shaftToY-gy0)*.16);
+    ctx.lineTo(gx0+(gripX-gx0)*.3,gy0+(shaftToY-gy0)*.3);ctx.stroke();
+  }
+  /* face opens with hinge/lag, squares as release unhinges; drawn in
+     the RH frame (face toward -x) and mirrored for LH by the scale */
+  var faceAng=clamp((S.hinge-42)/170,-.14,.3)+
+    clamp(S.face/110,-.45,.45)+clamp(S.lat/220,-.16,.16);
+  /* off-centre strike twists the face at contact, then it recovers */
+  if(S.ballAnim&&S.ballAnim.fx&&S.ballAnim.est){
+    var twAge=performance.now()-S.ballAnim.t0;
+    if(twAge<420)faceAng+=clamp(S.ballAnim.est.locX/16,-1,1)*
+      S.ballAnim.fx.twist*Math.exp(-twAge/170);
+  }
   ctx.save();ctx.translate(x,y);ctx.scale(dirSign*s,s);ctx.rotate(faceAng*.55);
   /* shadow */
   ctx.fillStyle="rgba(0,0,0,.3)";
-  ctx.beginPath();ctx.ellipse(4,20,44,10,0,0,7);ctx.fill();
-  var metal=ctx.createLinearGradient(-46,-26,46,20);
+  ctx.beginPath();ctx.ellipse(4,7,hw*.95,hl*.98,0,0,7);ctx.fill();
+  var metal=ctx.createLinearGradient(-hw,0,hw,0);
   if(type==="driver"||type==="wood"||type==="hybrid"){
-    metal.addColorStop(0,"#3d4a57");metal.addColorStop(.45,"#141b22");metal.addColorStop(1,"#2c3947");
+    metal.addColorStop(0,"#46586a");metal.addColorStop(.4,"#161e26");
+    metal.addColorStop(1,"#2e3c4a");
     ctx.fillStyle=metal;ctx.beginPath();
-    ctx.moveTo(-16,-20);
-    ctx.bezierCurveTo(22,-30,52,-16,54,4);
-    ctx.bezierCurveTo(55,20,30,28,-2,27);
-    ctx.bezierCurveTo(-30,26,-44,14,-42,-2);
-    ctx.bezierCurveTo(-40,-14,-28,-18,-16,-20);
+    /* face edge straight on the left, crown bulging back, toe up */
+    ctx.moveTo(-hw,-hl*.62);
+    ctx.quadraticCurveTo(-hw,-hl,-hw*.25,-hl);
+    ctx.quadraticCurveTo(hw*.85,-hl*.92,hw,-hl*.3);
+    ctx.quadraticCurveTo(hw*1.12,0,hw,hl*.42);
+    ctx.quadraticCurveTo(hw*.7,hl*.95,-hw*.1,hl);
+    ctx.lineTo(-hw,hl*.66);
     ctx.closePath();ctx.fill();
-    ctx.strokeStyle="rgba(201,241,111,.75)";ctx.lineWidth=2.4;
-    ctx.beginPath();ctx.moveTo(-34,14);ctx.quadraticCurveTo(6,26,46,10);ctx.stroke();
-    /* face */
-    var fg2=ctx.createLinearGradient(-44,0,-30,0);
+    ctx.strokeStyle="rgba(8,14,10,.5)";ctx.lineWidth=1.4;ctx.stroke();
+    /* face plate + grooves (vertical lines on the face) */
+    var fg2=ctx.createLinearGradient(-hw,0,-hw*.45,0);
     fg2.addColorStop(0,"#cfd8e2");fg2.addColorStop(1,"#7e8b99");
     ctx.fillStyle=fg2;ctx.beginPath();
-    ctx.moveTo(-42,-12);ctx.quadraticCurveTo(-30,-16,-27,-2);
-    ctx.quadraticCurveTo(-29,14,-40,17);ctx.quadraticCurveTo(-46,4,-42,-12);
-    ctx.closePath();ctx.fill();
-    ctx.strokeStyle="rgba(40,50,60,.55)";ctx.lineWidth=1.4;
-    [-6,0,6].forEach(function(o){ctx.beginPath();ctx.moveTo(-41,o);ctx.lineTo(-29,o-1);ctx.stroke();});
-    ctx.fillStyle="rgba(255,255,255,.9)";ctx.font="900 13px sans-serif";ctx.textAlign="center";
-    ctx.fillText(c.id,8,-2);
+    ctx.moveTo(-hw,-hl*.62);ctx.lineTo(-hw*.52,-hl*.72);
+    ctx.quadraticCurveTo(-hw*.38,0,-hw*.52,hl*.72);
+    ctx.lineTo(-hw,hl*.66);ctx.closePath();ctx.fill();
+    ctx.strokeStyle="rgba(40,50,60,.55)";ctx.lineWidth=1.3;
+    [-.34,-.12,.12,.34].forEach(function(o){
+      ctx.beginPath();ctx.moveTo(-hw+2,o*hl*1.6);
+      ctx.lineTo(-hw*.55,o*hl*1.6);ctx.stroke();});
+    ctx.strokeStyle="rgba(201,241,111,.75)";ctx.lineWidth=2.4;
+    ctx.beginPath();ctx.moveTo(hw*.55,-hl*.7);
+    ctx.quadraticCurveTo(hw*.95,0,hw*.55,hl*.7);ctx.stroke();
+    ctx.fillStyle="rgba(255,255,255,.9)";ctx.font="900 13px sans-serif";
+    ctx.textAlign="center";ctx.fillText(c.id,hw*.28,4);
   }else if(type==="putter"){
-    metal.addColorStop(0,"#e8edf2");metal.addColorStop(.5,"#9fb0c0");metal.addColorStop(1,"#5f7182");
-    ctx.fillStyle=metal;ctx.beginPath();ctx.roundRect(-46,-13,92,26,9);ctx.fill();
-    ctx.fillStyle="#2b3540";ctx.beginPath();ctx.roundRect(-46,-13,92,9,5);ctx.fill();
-    ctx.strokeStyle="#fff";ctx.lineWidth=3;
-    ctx.beginPath();ctx.moveTo(0,-12);ctx.lineTo(0,12);ctx.stroke();
-    ctx.fillStyle="rgba(255,255,255,.75)";
-    ctx.beginPath();ctx.arc(-30,4,3,0,7);ctx.arc(30,4,3,0,7);ctx.fill();
-  }else{
-    /* iron / wedge blade */
-    metal.addColorStop(0,"#f0f3f6");metal.addColorStop(.45,"#aebbc8");metal.addColorStop(1,"#6d7d8d");
-    var thick=type==="wedge"?11:6;
-    /* top-down blade: thin top line, toe to the right, heel at shaft */
+    /* mallet/blade from above: long toe-to-heel, face on the left,
+       alignment line pointing at the ball */
+    metal.addColorStop(0,"#e8edf2");metal.addColorStop(.5,"#9fb0c0");
+    metal.addColorStop(1,"#5f7182");
     ctx.fillStyle=metal;ctx.beginPath();
-    ctx.moveTo(-18,-13);
-    ctx.lineTo(34,-10);
-    ctx.quadraticCurveTo(47,-9,46,-1);
-    ctx.lineTo(42,thick);
-    ctx.quadraticCurveTo(6,thick+5,-30,thick);
-    ctx.quadraticCurveTo(-44,thick-1,-43,-5);
-    ctx.quadraticCurveTo(-42,-12,-18,-13);
+    ctx.roundRect(-hw,-hl,hw*2,hl*2,10);ctx.fill();
+    ctx.strokeStyle="rgba(8,14,10,.45)";ctx.lineWidth=1.4;ctx.stroke();
+    ctx.fillStyle="#2b3540";ctx.beginPath();
+    ctx.roundRect(hw*.25,-hl,hw*.75,hl*2,8);ctx.fill();
+    ctx.strokeStyle="#fff";ctx.lineWidth=3;ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(-hw+2,0);ctx.lineTo(hw*.6,0);ctx.stroke();
+    ctx.fillStyle="rgba(255,255,255,.8)";
+    ctx.beginPath();ctx.arc(hw*.62,-hl*.55,3,0,7);
+    ctx.arc(hw*.62,hl*.55,3,0,7);ctx.fill();
+    /* hosel at the heel (bottom) */
+    ctx.fillStyle="#33404d";ctx.beginPath();
+    ctx.roundRect(-hw*.3,hl-4,hw*.85,10,4);ctx.fill();
+  }else{
+    /* iron / wedge blade from above: thin face on the left, toe up,
+       heel down at the shaft */
+    metal.addColorStop(0,"#f0f3f6");metal.addColorStop(.45,"#aebbc8");
+    metal.addColorStop(1,"#6d7d8d");
+    ctx.fillStyle=metal;ctx.beginPath();
+    ctx.moveTo(-hw,-hl*.7);
+    ctx.quadraticCurveTo(-hw,-hl,-hw*.1,-hl);
+    ctx.quadraticCurveTo(hw*.9,-hl*.96,hw,-hl*.55);
+    ctx.lineTo(hw*.82,hl*.55);
+    ctx.quadraticCurveTo(hw*.7,hl,-hw*.05,hl);
+    ctx.lineTo(-hw,hl*.72);
     ctx.closePath();ctx.fill();
-    ctx.strokeStyle="rgba(60,72,86,.65)";ctx.lineWidth=1.5;
-    for(var gi=0;gi<3;gi++){ctx.beginPath();
-      ctx.moveTo(-37,-6+gi*5);ctx.lineTo(39,-8+gi*5);ctx.stroke();}
-    ctx.strokeStyle="rgba(255,255,255,.85)";ctx.lineWidth=2.2;
-    ctx.beginPath();ctx.moveTo(-40,-11);ctx.lineTo(40,-8);ctx.stroke();
+    ctx.strokeStyle="rgba(60,72,86,.65)";ctx.lineWidth=1.5;ctx.stroke();
+    /* face grooves: short vertical scores behind the face edge */
+    ctx.strokeStyle="rgba(60,72,86,.55)";ctx.lineWidth=1.3;
+    [-.45,-.15,.15,.45].forEach(function(o){
+      ctx.beginPath();ctx.moveTo(-hw+3,o*hl*1.5);
+      ctx.lineTo(-hw*.25,o*hl*1.5);ctx.stroke();});
+    ctx.strokeStyle="rgba(255,255,255,.9)";ctx.lineWidth=2.4;
+    ctx.beginPath();ctx.moveTo(-hw,-hl*.68);ctx.lineTo(-hw,hl*.7);ctx.stroke();
     if(type==="wedge"){
-      ctx.fillStyle="rgba(233,180,76,.9)";
-      ctx.beginPath();ctx.roundRect(-30,thick-2,66,5,2.5);ctx.fill();
+      ctx.strokeStyle="rgba(233,180,76,.95)";ctx.lineWidth=3.4;
+      ctx.beginPath();ctx.moveTo(hw*.82,-hl*.5);
+      ctx.lineTo(hw*.82,hl*.5);ctx.stroke();
     }
-    ctx.fillStyle="#33404d";ctx.font="900 12px sans-serif";ctx.textAlign="center";
-    ctx.fillText(c.id,14,-16);
+    ctx.fillStyle="#33404d";ctx.font="900 12px sans-serif";
+    ctx.textAlign="center";ctx.fillText(c.id,hw*.3,4);
   }
   ctx.restore();
 }
