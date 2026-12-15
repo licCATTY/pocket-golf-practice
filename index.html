@@ -1580,26 +1580,55 @@ function primeAudio(){
     if(!audioCtx){
       audioCtx=new (window.AudioContext||window.webkitAudioContext)();
       masterGain=audioCtx.createGain();
-      masterGain.gain.value=S.volume;
       masterGain.connect(audioCtx.destination);
+      /* iOS can park the context in "interrupted" (call, Siri, route
+         change); try to recover as soon as it flips back */
+      if(audioCtx.addEventListener)audioCtx.addEventListener("statechange",
+        function(){if(audioCtx&&audioCtx.state!=="running"&&audioCtx.resume)
+          try{audioCtx.resume();}catch(e){}});
     }
-    if(audioCtx.state==="suspended"&&audioCtx.resume)audioCtx.resume();
+    /* master level always mirrors the volume setting: a stale or
+       zeroed master gain must never silently mute impact + cues
+       while the boosted putter click still squeaks through */
+    if(masterGain)masterGain.gain.value=S.volume;
+    if(audioCtx.state!=="running"&&audioCtx.resume){
+      var rp=audioCtx.resume();
+      if(rp&&rp.catch)rp.catch(function(){});
+    }
   }catch(e){audioCtx=null;masterGain=null;}
+}
+/* Every sound path goes through here first: creates the context if a
+   cue somehow fires before the first tap primed it, and resumes it
+   from suspended/interrupted instead of silently dropping the cue. */
+function ensureAudio(){
+  if(!S.sound)return false;
+  if(!audioCtx||audioCtx.state!=="running")primeAudio();
+  return !!audioCtx;
 }
 function audioOut(){return masterGain||(audioCtx&&audioCtx.destination);}
 /* Soft UI tone: low pitch, gentle attack, low-passed, quiet — a warm
    wooden tap, never a sharp electronic beep. */
-function beep(freq,dur){ if(!S.sound||!audioCtx)return;
+function beep(freq,dur){ if(!ensureAudio())return;
   try{
     var t=audioCtx.currentTime,d=dur||.18;
     var o=audioCtx.createOscillator(),g=audioCtx.createGain();
-    var lp=audioCtx.createBiquadFilter();lp.type="lowpass";lp.frequency.value=1500;lp.Q.value=.4;
-    o.frequency.value=clamp(freq||660,240,880);o.type="sine";
+    var lp=audioCtx.createBiquadFilter();lp.type="lowpass";lp.frequency.value=2200;lp.Q.value=.4;
+    o.frequency.value=clamp(freq||660,240,1100);o.type="sine";
+    /* calibration / result cues must read clearly on a phone speaker
+       outdoors, screen facing away: ~.16 peak (was .05, inaudible)
+       plus a faint octave so it survives small-speaker rolloff */
     g.gain.setValueAtTime(.0001,t);
-    g.gain.exponentialRampToValueAtTime(.05,t+.035);
+    g.gain.exponentialRampToValueAtTime(.16,t+.03);
     g.gain.exponentialRampToValueAtTime(.0001,t+d);
     o.connect(g);g.connect(lp);lp.connect(audioOut());
     o.start(t);o.stop(t+d+.03);
+    var o2=audioCtx.createOscillator(),g2=audioCtx.createGain();
+    o2.frequency.value=o.frequency.value*2;o2.type="sine";
+    g2.gain.setValueAtTime(.0001,t);
+    g2.gain.exponentialRampToValueAtTime(.045,t+.03);
+    g2.gain.exponentialRampToValueAtTime(.0001,t+d*.8);
+    o2.connect(g2);g2.connect(lp);
+    o2.start(t);o2.stop(t+d+.03);
   }catch(e){}
   if(S.vibrate&&navigator.vibrate)try{navigator.vibrate(35);}catch(e){}
 }
@@ -3093,7 +3122,9 @@ function finishCalibration(bias,preserve){
     setPhase(isPuttContext()?"已校正，可以推桿":"已校正，可以揮桿",
       isPuttContext()?"肩膀帶動，後擺—前推，手腕保持安靜":"上桿開始，桿頭即時跟著手機移動，手機停桿頭就停");
   }
-  beep(740,.22);
+  /* calibration-complete cue: rising two-tone, unmistakable even
+     with the screen facing away in Address */
+  beep(740,.16);setTimeout(function(){beep(988,.24);},130);
   if(S.vibrate&&navigator.vibrate)try{navigator.vibrate(28);}catch(e){}
   S.ballPulse=performance.now();
   refreshSensorPill();
@@ -7055,7 +7086,7 @@ function drawCleanAddress(ctx,w,h,now){
   var br=clamp(Math.min(w,h)*.055,22,30);
   /* static ground is cached; per frame only ball/club/ring are drawn */
   var gkey="addr|"+Math.round(w/4)+"x"+Math.round(h/4)+"|"+dprKey()+"|"+S.mode+"|"+ground+"|"+(sc?sc.id:"")+"|"+
-    (S.mode==="course"?S.course.lie:"")+"|"+S.handed+"|"+
+    (S.mode==="course"?S.course.lie:"")+"|"+S.handed+"|"+S.dayTime+"|"+
     Math.round(ballX/4)+"|"+Math.round(ballY/4)+"|"+Math.round(br);
   if(sceneCache.key!==gkey){
     var gcv=document.createElement("canvas");
@@ -7117,6 +7148,23 @@ function drawCleanAddress(ctx,w,h,now){
     gctx.fillStyle="rgba(74,54,32,.8)";
     gctx.beginPath();gctx.ellipse(ballX,ballY+br*.55,br*1.5,br*.42,0,0,7);gctx.fill();
   }
+    /* time-of-day light on the Address turf too, so switching
+       上午/下午/黃昏/夜間 is visible in every range view, not only
+       the panorama: dusk warms and dims, night goes dark blue with
+       a lamp pool around the ball */
+    if(S.dayTime==="dusk"){
+      gctx.fillStyle="rgba(255,140,60,.14)";gctx.fillRect(0,0,w,h);
+      gctx.fillStyle="rgba(30,24,60,.18)";gctx.fillRect(0,0,w,h);
+    }else if(S.dayTime==="night"){
+      gctx.fillStyle="rgba(6,14,34,.52)";gctx.fillRect(0,0,w,h);
+      var pool=gctx.createRadialGradient(ballX,ballY,10,ballX,ballY,Math.max(w,h)*.55);
+      pool.addColorStop(0,"rgba(255,232,170,.30)");
+      pool.addColorStop(.55,"rgba(255,232,170,.10)");
+      pool.addColorStop(1,"rgba(255,232,170,0)");
+      gctx.fillStyle=pool;gctx.fillRect(0,0,w,h);
+    }else if(S.dayTime==="afternoon"){
+      gctx.fillStyle="rgba(255,214,120,.06)";gctx.fillRect(0,0,w,h);
+    }
     var vg2=gctx.createRadialGradient(cx,h*.52,h*.32,cx,h*.52,h*.98);
     vg2.addColorStop(0,"rgba(0,0,0,0)");vg2.addColorStop(1,"rgba(4,10,5,.26)");
     gctx.fillStyle=vg2;gctx.fillRect(0,0,w,h);
@@ -7399,13 +7447,15 @@ function impactVoiceParams(type,power,quality){
     /* brightness/pitch rise with speed and centredness */
     bright:solid?.94+.16*p:(.34+.55*q)*(.85+.2*p),
     pitch:(.88+.28*p)*(.82+.34*q),
-    /* solid strikes are louder; mishits lose energy. The putter gets a
-       higher floor: a gentle 1-3m putt is a slow stroke (low power),
-       and its click was sinking under the ambience — contact must be
-       clearly audible at every putt pace, scaling up with power. */
-    amp:type==="putter"?(.44+.56*p)*(.62+.38*q):(.34+.66*p)*(.5+.5*q),
-    clickAmp:solid?(type==="putter"?.95:.68):.3+.28*q,
-    clickHz:solid?(type==="putter"?4200:3600):2000+800*q,
+    /* solid strikes are louder; mishits lose energy — but every
+       contact stays clearly audible. The putter got a higher floor
+       first (a gentle putt is a slow stroke); the full swing needs
+       the same: at low power / off-centre its click used to sink
+       under the ambience and the dull thump is below what a phone
+       speaker reproduces, so the swing read as silent. */
+    amp:type==="putter"?(.44+.56*p)*(.62+.38*q):(.52+.48*p)*(.64+.36*q),
+    clickAmp:solid?(type==="putter"?.95:.88):.48+.3*q,
+    clickHz:solid?(type==="putter"?4200:3600):2400+900*q,
     /* mishit: hollow clank partials + scrape noise; solid: none */
     clank:solid?0:clamp((.72-q)*1.7,0,1),
     scrape:solid?0:clamp((.6-q)*1.5,0,1),
@@ -7441,11 +7491,10 @@ var IMPACT_VOICES={
   putter:{bp:2600,q:1.1,dur:.07,gain:.8,partials:[[1180,.06,.22],[1980,.04,.12]],thump:[340,190,.16]}
 };
 function thwack(type,power,quality){
-  if(!S.sound||!audioCtx)return;
+  if(!ensureAudio())return;
   var v=IMPACT_VOICES[type]||IMPACT_VOICES.iron;
   var p=clamp(power==null?.7:power,.05,1), q=clamp(quality==null?.8:quality,0,1);
   try{
-    if(audioCtx.state==="suspended"&&audioCtx.resume)audioCtx.resume();
     var t=audioCtx.currentTime,out=audioOut();
     var vp=impactVoiceParams(type,p,q),solid=vp.solid;
     var amp=v.gain*vp.amp;
@@ -7521,9 +7570,8 @@ function thwack(type,power,quality){
    the drop land together in putting practice and on the course green. */
 var cupDropTimer=0;
 function cupDropSound(){
-  if(!S.sound||!audioCtx)return;
+  if(!ensureAudio())return;
   try{
-    if(audioCtx.state==="suspended"&&audioCtx.resume)audioCtx.resume();
     duckAmbientImpact(); /* ambience dips so the drop reads clearly */
     var t=audioCtx.currentTime,out=audioOut();
     /* liner tok: brief band-passed noise burst */
@@ -7761,6 +7809,7 @@ function cricketCall(scale){
 }
 function startAmbient(){
   if(!S.ambient||ambientNodes)return;
+  ambientDuckTarget=1; /* a fresh bus never inherits a ducked level */
   try{
     primeAudio();if(!audioCtx)return;
     var prof=ambientProfile(),buf=ambientNoiseBuf();
@@ -8133,11 +8182,14 @@ $("courseDemoBtn").onclick=function(){runDemo(courseOnGreen());};
 /* The big sensor test panel lives only in 調整 -> 感測器診斷; the main
    screen keeps just this one-line status, which opens that fold. */
 $("diagLine").onclick=function(){openDrawer("foldSensor");};
-document.addEventListener("pointerdown",function(){primeAudio();
+function unlockAudioGesture(){primeAudio();
   /* browsers that deliver sensor events without a prompt go live via
      recordDiag before any tap; the first tap after that is the gesture
      that may start the ambience (autoplay-safe) */
-  if(S.sensorOn)startAmbient();});
+  if(S.sensorOn)startAmbient();}
+document.addEventListener("pointerdown",unlockAudioGesture);
+document.addEventListener("touchend",unlockAudioGesture);
+document.addEventListener("click",unlockAudioGesture);
 $("settingsBtn").onclick=function(){openDrawer();};
 $("topSettingsBtn").onclick=function(){openDrawer();};
 $("contextPill").onclick=function(){openDrawer();};
@@ -8282,7 +8334,8 @@ $("vibrateChk").onchange=function(){S.vibrate=this.checked;persistPrefs();
   if(this.checked&&navigator.vibrate)try{navigator.vibrate(30);}catch(e){}};
 $("volumeRange").oninput=function(){S.volume=parseInt(this.value,10)/100;
   $("volumeOut").textContent=this.value+"%";
-  if(masterGain)masterGain.gain.value=S.volume;persistPrefs();};
+  primeAudio(); /* slider drag is a gesture: unlock + sync master */
+  persistPrefs();};
 $("testImpactBtn").onclick=function(){primeAudio();impactFeedback(.82,.92);
   toast("試聽："+(isPuttContext()?"推桿觸球 click":club().id+" 擊球回饋")+"（音效"+(S.sound?"開":"關")+" · 震動"+(S.vibrate?"開":"關")+"）");};
 $("ambientChk").onchange=function(){setAmbient(this.checked);
