@@ -50,7 +50,7 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;min
 #stage{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 #stage:active{cursor:grabbing}
 .overlayCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-/* First Impact diagram: brief (~0.6s), then flight follows automatically */
+/* First Impact diagram: full-stage, brief (~0.95s), then flight follows automatically */
 .impactOverlay{position:absolute;left:10px;right:10px;top:9%;height:min(66%,560px);z-index:18;
   background:#17301f;border-radius:18px;overflow:hidden;
   border:1px solid rgba(255,255,255,.22);box-shadow:0 24px 60px rgba(0,0,0,.6)}
@@ -867,6 +867,61 @@ body.drawer-open .toast{top:auto;bottom:calc(24px + max(env(safe-area-inset-bott
   .tabBar button small{display:none}
   .tabBar button{min-height:42px}
 }
+/* ===== post-shot main visual + one-info-once pass =====
+   First Impact fills the whole stage; the result/replay canvas is
+   the dominant element and every number appears once per screen:
+   mode lives on the tab bar, club/target on the bag badge,
+   scenario/distance on the context pill, instructions in the
+   action bar. Duplicate pills/buttons are removed, not shrunk. */
+.impactOverlay{inset:0;height:auto;border:none;border-radius:24px;
+  box-shadow:none;z-index:28}
+.pageTitle{display:none}
+#quickContext,#settingsBtn,#clubPickerNow,.diagLine{display:none!important}
+.actionBtns{grid-template-columns:1fr 1.3fr}
+body[data-scene="address"] .actionBtns{grid-template-columns:1fr 1.3fr}
+body[data-scene="panorama"] .hudBR{display:none!important}
+/* replay: scene only, chrome collapses like the result */
+body[data-replay="1"] .topbar,body[data-replay="1"] .actionBar{display:none!important}
+body[data-replay="1"] .tabBar{margin-top:8px;padding:4px}
+body[data-replay="1"] .tabBar button{min-height:42px;padding:5px 4px}
+body[data-replay="1"] .tabBar button small{display:none}
+body[data-replay="1"] .tabBar button b{font-size:14.5px}
+body[data-replay="1"] .bagDock,body[data-replay="1"] .hudTL,
+body[data-replay="1"] .hudTR,body[data-replay="1"] .hudBL,
+body[data-replay="1"] .timeBtn,body[data-replay="1"] .quickBar{display:none!important}
+/* result: canvas takes every leftover pixel; text rows are one
+   line each; cancel + details share the last row */
+.result{padding:8px 10px;grid-template-columns:1fr 1fr;column-gap:8px;
+  grid-template-rows:minmax(200px,1fr) auto auto auto auto auto auto}
+.result.show{display:grid}
+.result>*{grid-column:1/-1;min-width:0}
+#flightCanvas{height:100%;min-height:200px;border-radius:18px}
+.scoreRow{margin-top:6px}
+.carryNum{font-size:32px}
+.scoreNum{font-size:27px}
+.scoreRow .sub{margin-top:1px!important;font-size:11.5px}
+.stars{display:inline;font-size:15px;letter-spacing:1px}
+.verdict{display:inline;margin-left:6px;font-size:13.5px}
+.resShapeLine{margin-top:5px!important;font-size:14px!important;
+  line-height:1.4!important;-webkit-line-clamp:1}
+#resWeak{display:none}
+.resReason{margin-top:3px;font-size:13px;line-height:1.45;-webkit-line-clamp:1}
+.coreStrip{margin-top:6px}
+.coreCell{padding:5px 3px 6px}
+.coreCell .v{font-size:17px}
+.result .btnRow{height:78px;margin-top:7px}
+.result .cancelShot{grid-column:1;margin:6px 0 0;min-height:38px;
+  padding:6px 4px;font-size:12.5px;white-space:nowrap}
+.result details{grid-column:2;margin-top:6px}
+.result summary{padding:8px 4px;min-height:38px;font-size:13px;white-space:nowrap}
+@media(min-width:700px){.result .btnRow{height:88px}}
+@media(max-height:720px){
+  .result{padding:7px 9px;grid-template-rows:minmax(160px,1fr) auto auto auto auto auto auto}
+  #flightCanvas{min-height:160px}
+  .result .btnRow{height:70px;margin-top:6px}
+  .carryNum{font-size:29px}.scoreNum{font-size:24px}
+  .result .cancelShot,.result summary{min-height:36px}
+}
 </style>
 </head>
 <body data-scene="panorama">
@@ -898,7 +953,7 @@ body.drawer-open .toast{top:auto;bottom:calc(24px + max(env(safe-area-inset-bott
           <span class="pill warn" id="sensorPill"><span class="dot"></span><span id="sensorTxt">未啟用感測器</span></span>
           <span class="pill" id="posturePill" aria-label="即時畫面朝向判定與角度">畫面 —°</span>
         </div>
-        <button class="pill" id="contextPill" aria-label="開啟目前模式調整">7I · 球道 · 目標 150y</button>
+        <button class="pill" id="contextPill" aria-label="開啟目前模式調整">球道 ▾</button>
         <button class="pill" id="countChip" aria-label="揮桿次數與歷史紀錄">紀錄 · 0 桿</button>
       </div>
       <div class="hud hudTR"><div class="big" id="hudScore">—</div><div class="lab" id="hudScoreLab">上一桿分數</div></div>
@@ -1110,7 +1165,7 @@ body.drawer-open .toast{top:auto;bottom:calc(24px + max(env(safe-area-inset-bott
     </section>
 
     <section class="result" id="resultCard" aria-live="polite" aria-label="擊球結果">
-      <canvas id="flightCanvas" title="點按跳過擊球特寫；飛行結束後點按重播特寫與飛行" aria-label="擊球特寫慢動作與飛行軌跡，點按可跳過或重播"></canvas>
+      <canvas id="flightCanvas" role="button" tabindex="0" title="點按跳過擊球特寫；飛行結束後點按重播特寫與飛行" aria-label="擊球特寫與飛行軌跡，點按重播"></canvas>
       <button class="landingToggle" id="landingToggle" aria-pressed="true" aria-label="切換落點俯視小圖顯示">落點圖</button>
       <div class="scoreRow">
         <div>
@@ -1258,12 +1313,12 @@ body.drawer-open .toast{top:auto;bottom:calc(24px + max(env(safe-area-inset-bott
           <span class="resBagLab">換桿</span>
         </button>
         <button class="btn" id="nextBallBtn">下一球</button>
-        <button class="btn ghost" id="replayBtn">重播上一桿</button>
+        <button class="btn ghost" id="replayBtn">重播</button>
         <button class="btn ghost" id="shareCardBtn" aria-label="產生這一桿的成績卡圖片">成績卡</button>
       </div>
-      <button class="cancelShot" id="cancelShotBtn" aria-label="這一桿是誤觸，取消並重新校正">這桿誤觸 · 取消重來</button>
+      <button class="cancelShot" id="cancelShotBtn" aria-label="這一桿是誤觸，取消並重新校正">誤觸 · 取消重來</button>
       <details id="resDetails">
-        <summary>娛樂數據 · 僅供參考 ▸</summary>
+        <summary>娛樂數據 ▸</summary>
         <div class="resSheet" role="dialog" aria-label="娛樂數據，僅供參考">
           <div class="resSheetHead"><b>娛樂數據（僅供參考）</b>
             <button id="resSheetClose" aria-label="關閉娛樂數據">✕ 關閉</button></div>
@@ -1290,7 +1345,7 @@ body.drawer-open .toast{top:auto;bottom:calc(24px + max(env(safe-area-inset-bott
       </section>
       <section class="holePicker hidden" id="holePicker" aria-label="選洞畫面：單洞練習或完整 18 洞">
         <div class="holePickerHead">
-          <b>選洞練習</b><span>18 洞原創球道 · 點任一洞單獨練習，不影響正式計分</span>
+          <b>選洞練習</b><span>點任一洞練習 · 不影響正式計分</span>
           <button id="holePickerClose" aria-label="關閉選洞畫面">✕</button>
         </div>
         <div class="holePickerActions">
@@ -1343,7 +1398,7 @@ body.drawer-open .toast{top:auto;bottom:calc(24px + max(env(safe-area-inset-bott
       </div>
       <button class="btn" id="calibBtn">手機朝下校正</button>
     </div>
-    <button class="btn" id="quickStartBtn">一鍵快速開始 · 7I · 150y</button>
+    <button class="btn" id="quickStartBtn">一鍵快速開始</button>
     <div class="actionBtns">
       <button class="btn amber" id="sensorBtn">啟用感測器</button>
       <button class="btn ghost" id="sceneBtn">手機朝下 Address</button>
@@ -2297,8 +2352,10 @@ function buildPuttPresets(){
 }
 function updateContextPill(){
   var txt;
-  if(S.mode==="swing"){var sc=scenario();txt=S.club+" · "+sc.name+" · 目標 "+S.target+"y";}
-  else if(S.mode==="putt"){txt="Putter · "+S.putt.dist.toFixed(1)+"m · Stimp "+S.putt.stimp;}
+  /* club/target live on the bag badge only; the pill carries the
+     scenario (swing) or distance/Stimp (putt) and nothing twice */
+  if(S.mode==="swing"){txt=scenario().name;}
+  else if(S.mode==="putt"){txt=S.putt.dist.toFixed(1)+"m · Stimp "+S.putt.stimp;}
   else{var h=courseHole();
     var remTxt=courseGreenFocus()?"距洞"+(courseRemaining()*0.914).toFixed(1)+"m":
       "剩"+Math.round(courseRemaining())+"y";
@@ -4338,16 +4395,17 @@ function finalizeFullSwing(m){
       [conf.v+"%","","推估信心",conf.txt,conf.v>=55?"ok":"warn"]]}
   ]),{putt:false,carry:carry,total:total,apex:apex,dev:dev,course:outcome,
      carryTxt:String(Math.round(total)),unit:" y",
-     carryLab:"總距離 Total（推估）· Carry "+Math.round(carry)+"y",
-     shapeTxt:"球路："+shape+"（"+shapeEn+"）· 落點偏"+(dev>=0?"右":"左")+" "+Math.abs(Math.round(dev))+"y"+
-       (outcome?" · 落點："+outcome.lie+(outcome.penalty?"（罰一桿）":"")+
-         (outcome.kind==="green"?" · 上果嶺剩 "+(outcome.remAfter*0.914).toFixed(1)+"m 推桿":
-          " · 旗位剩 "+Math.round(outcome.remAfter)+"y"):""),
+     carryLab:"Total 總距離（推估）",
+     shapeTxt:shape+" · 偏"+(dev>=0?"右":"左")+" "+Math.abs(Math.round(dev))+"y"+
+       (outcome?" · "+outcome.lie+(outcome.penalty?"（罰一桿）":"")+
+         (outcome.kind==="green"?" · 剩 "+(outcome.remAfter*0.914).toFixed(1)+"m":
+          " · 剩 "+Math.round(outcome.remAfter)+"y"):""),
      weakTxt:weak+(weakFx.length?"。這一桿實際影響："+weakFx.join("；"):"")+"。",
      reasonTxt:plainSwingReason(m,rel,shape,dev,tooHard),
      pathDiag:"Impact 推估（娛樂參考）："+est.diag,
      impact:est,ground:groundType(),teeH:est.teeH,
-     core:[["CARRY",Math.round(carry)+" y"],["TOTAL",Math.round(total)+" y"],
+     /* Total is the big number above; core carries the other four */
+     core:[["CARRY",Math.round(carry)+" y"],["APEX",Math.round(apex)+" y"],
        ["CLUB SPEED",Math.round(clubSpeed)+" mph"],
        ["BALL SPEED",Math.round(ballSpeed)+" mph"]]});
   recordHistory(S.mode==="course"?"course":"swing",score,
@@ -4511,15 +4569,20 @@ function finalizePutt(m){
      faceErrCm:faceErrCm,endAlong:out.endAlong,endLatCm:out.endLatCm,
      remainCm:out.remainCm,lipOut:out.lipOut,
      carryTxt:(holed?p.dist:actualRoll).toFixed(1),unit:" m",
-     carryLab:holed?"滾動距離 · 進洞！":"滾動距離（推估）· "+stopTxt,
-     shapeTxt:holed?"進洞！":stopTxt,
+     carryLab:"滾動距離（推估）",
+     /* remaining distance is labelled on the canvas; shape line
+        carries only long/short + side, verdict carries 進洞 */
+     shapeTxt:holed?"":(along>=0?"過洞 ":"短了 ")+
+       Math.abs(Math.round(along*100))+"cm · 偏"+(latCm>=0?"右":"左")+
+       " "+Math.abs(Math.round(latCm))+"cm",
      reasonTxt:plainPuttReason(p,model,aimErr,powerErr,holed,out),
      weakTxt:tips[0],
      pathDiag:"Impact 推估（娛樂參考）："+estP.diag,
      impact:estP,ground:"green",
+     /* Face Angle is on the impact diagram; core shows Stimp instead */
      core:[["Tempo Ratio",m.tempo.toFixed(1)+":1"],["Impact Speed",executed.toFixed(1)+" m"],
        ["判讀 / 執行",readScore+" / "+execScore],
-       ["Face Angle",fmtDeg(estP.dispFace)]]});
+       ["Stimp",String(p.stimp)]]});
   p.reveal=true; /* after the putt, reveal the correct line vs your read */
   recordHistory("putt",score,"推桿 "+p.dist.toFixed(1)+"m · 判讀 "+readScore+" · 執行 "+execScore,m.tempo);
   if(S.mode==="putt")drawGreen();
@@ -4543,6 +4606,8 @@ function showResult(score,verdict,sub,tips,groups,flight){
   $("resShape").textContent=flight.shapeTxt+"　";
   $("resWeak").textContent=flight.weakTxt;
   $("resReason").textContent=flight.reasonTxt||"";
+  /* landing inset exists only on the range flight */
+  $("landingToggle").style.display=(!flight.putt&&!flight.course)?"":"none";
   var starN=score>=90?5:score>=80?4:score>=65?3:score>=50?2:1;
   $("resStars").textContent="★★★★★".slice(0,starN)+"☆☆☆☆☆".slice(0,5-starN);
   $("pathDiag").textContent=flight.pathDiag||"";
@@ -4574,7 +4639,7 @@ function showResult(score,verdict,sub,tips,groups,flight){
   updateBagDock();
   S.flight=flight;S.flightDone=false;
   if(flight.impact)S.lastImpact=flight.impact;
-  /* Every mode, every input: First Impact diagram for ~0.6s, then the
+  /* Every mode, every input: First Impact diagram for ~0.95s, then the
      flight / roll and result follow automatically. No raise gate, no
      "看飛行" button. Reduced motion skips straight to the result. */
   S.resultPending=true;S.resultPendingSince=performance.now();
@@ -4592,10 +4657,10 @@ function showResult(score,verdict,sub,tips,groups,flight){
   },IMPACT_HOLD_MS);
   updateActionUI();
 }
-/* Result sequence: First Impact diagram (~0.6s, approach -> contact
+/* Result sequence: First Impact diagram (~0.95s, approach -> contact
    compression -> separation) flows straight into the flight / roll
    tracer. Tapping the result canvas replays close-up + flight. */
-var IMPACT_MS=1350,FLIGHT_MS=1500,IMPACT_HOLD_MS=620;
+var IMPACT_MS=1600,FLIGHT_MS=1500,IMPACT_HOLD_MS=950;
 function revealResult(){
   if(!S.awaitingNext)return;
   S.resultPending=false;
@@ -4630,7 +4695,9 @@ function revealResult(){
    Face/Path arrows and metrics readable, then the ball separates
    along its start direction faster than the club follows. */
 function impactTimeline(t,putt){
-  var TC=.30,TM=.40,TF=.52,TS=.56;
+  /* long readable freeze (.34-.68): arrows + three metrics are the
+     point of the diagram, approach/separation stay brisk */
+  var TC=.24,TM=.34,TF=.68,TS=.74;
   if(t<TC){
     var u=t/TC;
     return {stage:"approach",faceR:-(1-easeInOut(u))*3.4,comp:0,sep:0,
@@ -4673,9 +4740,10 @@ function drawImpactCloseup(ctx,w,h,f,t,opts){
   var tl=impactTimeline(t,putt);
   var hold=!!(opts&&opts.hold);
   if(hold)tl={stage:"freeze",faceR:putt?.28:.68,comp:0,sep:1,arrow:1};
-  var metricsH=clamp(h*.27,58,76);
+  var metricsH=clamp(h*.24,86,118);
   var sceneH=h-metricsH;
-  var br=clamp(sceneH*.145,15,24);
+  /* ball/clubhead scale with the (now full-stage) canvas */
+  var br=clamp(Math.min(w*.09,sceneH*.19),21,43);
   var cy0=sceneH*.52;
   /* backdrop: top-down turf */
   var bg=ctx.createRadialGradient(w*.5,sceneH*.45,30,w*.5,sceneH*.5,w*.75);
@@ -4729,7 +4797,7 @@ function drawImpactCloseup(ctx,w,h,f,t,opts){
   var faceEdgeX=hcX+tgt*headW/2;
   /* ball position / shape per stage */
   var cx=ballCx0,cy=cy0,rx=br,ry=br,roll=0;
-  var travel=Math.min(w*.52,br*7.4);
+  var travel=Math.min(w*.46,br*7.2);
   if(tl.stage==="contact"||tl.stage==="freeze"){
     rx=br*(1-(putt?.1:.42)*tl.comp);
     ry=br*(1+(putt?.04:.18)*tl.comp);
@@ -4743,12 +4811,12 @@ function drawImpactCloseup(ctx,w,h,f,t,opts){
     if(putt)roll=tl.sep*travel/br;
   }
   /* grey dashed target line through the original ball spot */
-  ctx.strokeStyle="rgba(220,228,220,.55)";ctx.setLineDash([6,6]);
-  ctx.lineWidth=1.8;ctx.beginPath();
+  ctx.strokeStyle="rgba(220,228,220,.55)";ctx.setLineDash([7,7]);
+  ctx.lineWidth=2.4;ctx.beginPath();
   ctx.moveTo(8,cy0);ctx.lineTo(w-8,cy0);ctx.stroke();ctx.setLineDash([]);
   /* divot scar + spray on the target side: downward attack only */
-  if(est.divot&&ground!=="tee"&&!(f.teeH>0)&&t>.4){
-    var grow=clamp((t-.4)/.28,0,1);
+  if(est.divot&&ground!=="tee"&&!(f.teeH>0)&&t>.34){
+    var grow=clamp((t-.34)/.3,0,1);
     ctx.save();ctx.translate(ballCx0+tgt*br*.9*grow,cy0);
     ctx.rotate(Math.atan2(pathDir.y,pathDir.x));
     ctx.fillStyle=ground==="sand"?"rgba(150,118,64,.9)":"rgba(74,54,32,.92)";
@@ -4757,7 +4825,7 @@ function drawImpactCloseup(ctx,w,h,f,t,opts){
     ctx.fillStyle="rgba(255,240,200,.22)";
     ctx.beginPath();ctx.ellipse(0,0,br*(.32+1.05*grow),br*(.2+.18*grow),0,0,7);
     ctx.fill();ctx.restore();
-    var pt=clamp((t-.44)/.5,0,1);
+    var pt=clamp((t-.68)/.3,0,1);
     if(pt>0&&pt<1){
       for(var pi=0;pi<18;pi++){
         var pang=Math.atan2(ballDir.y,ballDir.x)+((pi*37)%10-5)/10*.85;
@@ -4789,24 +4857,24 @@ function drawImpactCloseup(ctx,w,h,f,t,opts){
     grad.addColorStop(0,"rgba(43,94,255,0)");
     grad.addColorStop(.45,"rgba(43,94,255,.75)");
     grad.addColorStop(1,"#2b5eff");
-    ctx.strokeStyle=grad;ctx.lineWidth=5;
+    ctx.strokeStyle=grad;ctx.lineWidth=7.5;
     ctx.beginPath();ctx.moveTo(tailX,tailY);ctx.lineTo(tipX,tipY);ctx.stroke();
     ctx.fillStyle="#2b5eff";ctx.beginPath();
-    ctx.moveTo(tipX+pathDir.x*13,tipY+pathDir.y*13);
-    ctx.lineTo(tipX-pathDir.y*6.5,tipY+pathDir.x*6.5);
-    ctx.lineTo(tipX+pathDir.y*6.5,tipY-pathDir.x*6.5);
+    ctx.moveTo(tipX+pathDir.x*20,tipY+pathDir.y*20);
+    ctx.lineTo(tipX-pathDir.y*10,tipY+pathDir.x*10);
+    ctx.lineTo(tipX+pathDir.y*10,tipY-pathDir.x*10);
     ctx.closePath();ctx.fill();
     /* red Face Angle: face normal, offset below the blue arrow */
-    var rOff=14;
+    var rOff=19;
     var rSx=faceEdgeX,rSy=cy0+rOff;
     var rLen=Math.abs(ballCx0-faceEdgeX)+br*1.5;
     var rTx=rSx+faceDir.x*rLen,rTy=rSy+faceDir.y*rLen;
-    ctx.strokeStyle="#e5484d";ctx.lineWidth=4.4;
+    ctx.strokeStyle="#e5484d";ctx.lineWidth=6.6;
     ctx.beginPath();ctx.moveTo(rSx,rSy);ctx.lineTo(rTx,rTy);ctx.stroke();
     ctx.fillStyle="#e5484d";ctx.beginPath();
-    ctx.moveTo(rTx+faceDir.x*12,rTy+faceDir.y*12);
-    ctx.lineTo(rTx-faceDir.y*6,rTy+faceDir.x*6);
-    ctx.lineTo(rTx+faceDir.y*6,rTy-faceDir.x*6);
+    ctx.moveTo(rTx+faceDir.x*18,rTy+faceDir.y*18);
+    ctx.lineTo(rTx-faceDir.y*9,rTy+faceDir.x*9);
+    ctx.lineTo(rTx+faceDir.y*9,rTy-faceDir.x*9);
     ctx.closePath();ctx.fill();
     ctx.globalAlpha=1;
   }
@@ -4958,12 +5026,12 @@ function drawImpactCloseup(ctx,w,h,f,t,opts){
     ctx.quadraticCurveTo(hcX,hcY+headL*.52,fx-tgt*headW*.05,hcY+headL*.37);ctx.stroke();
   }
   /* impact-location marker on the face (toe up / heel down) */
-  if(t>=.32){
+  if(t>=.26){
     var mpY=hcY-clamp(est.locX/16,-1,1)*headL*.32;
     ctx.globalAlpha=tl.sep>.55?Math.max(0,1-(tl.sep-.55)/.3):1;
-    ctx.strokeStyle="#ffb03a";ctx.lineWidth=2.4;
-    ctx.beginPath();ctx.arc(fx,mpY,7.5,0,7);ctx.stroke();
-    ctx.fillStyle="#ffb03a";ctx.beginPath();ctx.arc(fx,mpY,3,0,7);ctx.fill();
+    ctx.strokeStyle="#ffb03a";ctx.lineWidth=3.2;
+    ctx.beginPath();ctx.arc(fx,mpY,10.5,0,7);ctx.stroke();
+    ctx.fillStyle="#ffb03a";ctx.beginPath();ctx.arc(fx,mpY,4.2,0,7);ctx.fill();
     ctx.globalAlpha=1;
   }
   /* tee peg under the ball until separation (driver high, woods low) */
@@ -4988,73 +5056,64 @@ function drawImpactCloseup(ctx,w,h,f,t,opts){
   drawBall(ctx,0,0,ry,ry,roll);
   ctx.restore();
   /* contact flash ring at first touch / freeze */
-  if(t>=.32&&t<.62){
-    var fa=1-Math.abs(t-.47)/.15;
+  if(t>=.26&&t<.74){
+    var fa=1-Math.abs(t-.5)/.24;
     ctx.strokeStyle="rgba(255,240,180,"+(Math.max(fa,0)*.85)+")";
-    ctx.lineWidth=2.6;ctx.beginPath();
-    ctx.arc(faceEdgeX+tgt*br*.4,cy0,br*(.55+(t-.32)*2.2),0,7);ctx.stroke();
+    ctx.lineWidth=3.2;ctx.beginPath();
+    ctx.arc(faceEdgeX+tgt*br*.4,cy0,br*(.55+(t-.26)*1.6),0,7);ctx.stroke();
   }
-  /* ---- title / stage / secondary readouts ---- */
+  /* ---- title / stage / secondary readouts (each fact once) ---- */
   ctx.textAlign="left";ctx.fillStyle="#fff";
-  ctx.font="900 14px sans-serif";
-  ctx.fillText(putt?"IMPACT 觸球特寫":"IMPACT 擊球特寫",12,22);
-  ctx.font="700 10.5px sans-serif";ctx.fillStyle="#cfe0c6";
-  ctx.fillText("慢動作 · 推估 · 點按跳過",12,37);
+  ctx.font="900 "+clamp(w*.055,18,26)+"px sans-serif";
+  ctx.fillText(putt?"觸球":"First Impact",16,34);
   var stageTxt=hold?"自動看飛行":
-    tl.stage==="approach"?"接近 Approach":
-    tl.stage==="contact"?"接觸壓縮 Contact":
-    tl.stage==="freeze"?"停格判讀 Freeze":
-    putt?"分離滾動 Rolling":"球已飛出 Separation";
-  ctx.font="900 11.5px sans-serif";
-  var stw=ctx.measureText(stageTxt).width+20;
+    tl.stage==="approach"?"接近":
+    tl.stage==="contact"?"接觸壓縮":
+    tl.stage==="freeze"?"停格判讀":
+    putt?"分離滾動":"球已飛出";
+  ctx.font="900 13px sans-serif";
+  var stw=ctx.measureText(stageTxt).width+24;
   ctx.fillStyle=(tl.stage==="contact"||tl.stage==="freeze")?
     "rgba(233,180,76,.92)":"rgba(8,16,9,.68)";
-  ctx.beginPath();ctx.roundRect(w-stw-12,10,stw,22,11);ctx.fill();
+  ctx.beginPath();ctx.roundRect(w-stw-14,12,stw,27,13.5);ctx.fill();
   ctx.fillStyle=(tl.stage==="contact"||tl.stage==="freeze")?
     "#2a1c05":"#eaffd0";
-  ctx.fillText(stageTxt,w-stw-2,25);
-  ctx.font="700 10.5px sans-serif";ctx.fillStyle="rgba(255,255,255,.88)";
+  ctx.fillText(stageTxt,w-stw-2,30);
+  ctx.font="800 12.5px sans-serif";ctx.fillStyle="rgba(255,255,255,.92)";
   ctx.textAlign="left";
   ctx.fillText("Attack "+fmtDeg(est.attack)+" · Dyn Loft "+
-    est.dynLoft.toFixed(0)+"° · Launch "+est.launch.toFixed(1)+"°",12,sceneH-22);
-  ctx.fillStyle="#ffd9a0";
-  ctx.fillText("接觸點 "+est.locTxt,12,sceneH-8);
+    est.dynLoft.toFixed(0)+"° · Launch "+est.launch.toFixed(1)+
+    "° · 接觸點 "+est.locTxt,14,sceneH-12);
   /* ---- three big metrics (brief, then fade as the ball leaves) ---- */
   ctx.globalAlpha=hold?1:(tl.stage==="separation"?
     Math.max(.12,1-tl.sep*1.25):1);
   var my=h-metricsH;
   ctx.strokeStyle="rgba(255,255,255,.16)";ctx.lineWidth=1.2;
   ctx.beginPath();ctx.moveTo(10,my+2);ctx.lineTo(w-10,my+2);ctx.stroke();
-  ctx.font="700 10px sans-serif";ctx.fillStyle="rgba(255,255,255,.6)";
-  ctx.textAlign="center";
-  ctx.fillText(dirSign===1?
-    "右手：Club Path 正值 in-to-out 向右 · Face Angle 正值桿面打開向右":
-    "左手鏡像：Club Path 正值 in-to-out · Face Angle 正值桿面打開（向目標左側）",
-    w/2,my+13);
   var cols=[
     {lab:"FACE TO PATH",val:ftpD,dot:null},
     {lab:"FACE ANGLE",val:faceD,dot:"#e5484d"},
     {lab:"CLUB PATH",val:pathD,dot:"#2b5eff"}
   ];
-  var valSize=clamp(w*.078,22,32);
+  var valSize=clamp(w*.115,32,48);
   cols.forEach(function(col,i){
     var ccx=w*(.185+.315*i);
-    ctx.font="900 11px sans-serif";ctx.fillStyle="#e08a4c";
+    ctx.font="900 12.5px sans-serif";ctx.fillStyle="#e08a4c";
     ctx.textAlign="center";
     var labW=ctx.measureText(col.lab).width;
     if(col.dot){
       ctx.fillStyle=col.dot;ctx.beginPath();
-      ctx.arc(ccx-labW/2-9,my+24,4,0,7);ctx.fill();
+      ctx.arc(ccx-labW/2-10,my+27,5,0,7);ctx.fill();
       ctx.fillStyle="#e08a4c";
     }
-    ctx.fillText(col.lab,ccx,my+28);
+    ctx.fillText(col.lab,ccx,my+32);
     ctx.font="900 "+valSize+"px sans-serif";ctx.fillStyle="#fff";
-    ctx.fillText(fmtDeg(col.val),ccx,h-6);
+    ctx.fillText(fmtDeg(col.val),ccx,h-10);
   });
   ctx.globalAlpha=1;
 }
 /* First Impact diagram: the full approach -> contact -> ball-out
-   timeline compressed into ~0.6s, then flight follows automatically.
+   timeline compressed into ~0.95s, then flight follows automatically.
    Ball exit tilts with the inferred start direction, matching the
    lateral start of the flight tracer. */
 function drawImpactOverlay(now){
@@ -5096,8 +5155,8 @@ function drawRangeFlight(ctx,w,h,f,ease){
   }
   /* trajectory: one accent line with a soft glow */
   ctx.save();
-  ctx.strokeStyle="#c9f16f";ctx.lineWidth=3;ctx.lineCap="round";ctx.lineJoin="round";
-  ctx.shadowColor="rgba(201,241,111,.85)";ctx.shadowBlur=9;
+  ctx.strokeStyle="#c9f16f";ctx.lineWidth=4.2;ctx.lineCap="round";ctx.lineJoin="round";
+  ctx.shadowColor="rgba(201,241,111,.85)";ctx.shadowBlur=10;
   ctx.beginPath();
   for(var tt=0;tt<=ease;tt+=.02){
     var p=traj(tt);
@@ -5123,35 +5182,19 @@ function drawRangeFlight(ctx,w,h,f,ease){
     ctx.beginPath();ctx.ellipse(carryPt.x,carryPt.y,3,1.8,0,0,7);ctx.fill();
   }
   /* ball, shrinking downrange; rests at the total point when done */
-  var bp=ease>=1?totalPt:traj(ease),br=ease>=1?4.6:7-3.4*ease;
+  var bp=ease>=1?totalPt:traj(ease),br=ease>=1?5.6:9-3.6*ease;
   ctx.fillStyle="rgba(0,0,0,.28)";
   ctx.beginPath();ctx.ellipse(bp.x+2,(ease>=1?totalPt.y:G.y(f.carry*ease))+3,br*.95,br*.36,0,0,7);ctx.fill();
   var bd=ballDef(),bg=ctx.createRadialGradient(bp.x-br*.3,bp.y-br*.3,1,bp.x,bp.y,br);
   bg.addColorStop(0,bd.c1);bg.addColorStop(1,bd.c2);
   ctx.fillStyle=bg;ctx.beginPath();ctx.arc(bp.x,bp.y,br,0,7);ctx.fill();
-  /* carry / apex summary, top-left */
-  ctx.fillStyle="rgba(8,16,9,.68)";ctx.beginPath();ctx.roundRect(12,12,208,52,10);ctx.fill();
-  ctx.fillStyle="#fff";ctx.textAlign="left";ctx.font="900 15px sans-serif";
-  ctx.fillText("Carry "+Math.round(f.carry)+"y · Total "+Math.round(f.total)+"y",22,34);
-  ctx.font="700 12px sans-serif";ctx.fillStyle="#cfe0c6";
-  ctx.fillText("最高點 "+Math.round(f.apex)+"y · 落點偏"+(f.dev>=0?"右":"左")+" "+Math.abs(Math.round(f.dev))+"y（推估）",22,54);
-  /* landing distance pill beside the marker */
-  if(ease>.82){
-    var label=Math.round(f.total)+"y";
-    ctx.font="900 14px sans-serif";
-    var tw=ctx.measureText(label).width+24;
-    var lx=clamp(totalPt.x+14,8,w-tw-8),ly=clamp(totalPt.y-34,8,h-34);
-    if(ly<72&&lx<228)ly=clamp(totalPt.y+16,8,h-34); /* clear of summary box */
-    ctx.fillStyle="rgba(8,16,9,.78)";
-    ctx.beginPath();ctx.roundRect(lx,ly,tw,24,12);ctx.fill();
-    ctx.strokeStyle="rgba(201,241,111,.6)";ctx.lineWidth=1.2;ctx.stroke();
-    ctx.fillStyle="#eaffd0";ctx.textAlign="center";ctx.fillText(label,lx+tw/2,ly+16.5);
-  }
+  /* no numbers painted on the flight: Total/Carry/Apex/deviation
+     each appear once in the result rows below the canvas */
   /* TPS-style landing top-view inset on the right rail: fairway
      strip, target ring, carry + total dots. Toggleable from the
      result screen; never covers the trajectory centre. */
   if(S.showLanding&&w>=300&&h>=190){
-    var iw=76,iy=52,ih=Math.min(h-iy-8,248),ix=w-iw-10; /* below the toggle button, never under it */
+    var iw=clamp(w*.24,84,112),iy=52,ih=Math.min(h-iy-8,300),ix=w-iw-10; /* below the toggle button, never under it */
     ctx.fillStyle="rgba(6,14,8,.82)";ctx.beginPath();
     ctx.roundRect(ix,iy,iw,ih,12);ctx.fill();
     ctx.strokeStyle="rgba(255,255,255,.22)";ctx.lineWidth=1.2;ctx.stroke();
@@ -5204,10 +5247,8 @@ function drawRangeFlight(ctx,w,h,f,ease){
       }
     }
     ctx.restore();
-    ctx.fillStyle="rgba(255,255,255,.92)";ctx.font="900 10px sans-serif";
+    ctx.fillStyle="rgba(255,255,255,.92)";ctx.font="900 10.5px sans-serif";
     ctx.textAlign="center";ctx.fillText("落點俯視",ix+iw/2,iy+15);
-    ctx.font="800 9.5px sans-serif";ctx.fillStyle="#cfe0c6";
-    ctx.fillText("偏"+(f.dev>=0?"右":"左")+" "+Math.abs(Math.round(f.dev))+"y",ix+iw/2,iy+ih-5);
   }
 }
 function drawFlight(now){
@@ -5282,10 +5323,9 @@ function drawFlight(now){
       ctx.fillStyle=bg;ctx.beginPath();ctx.arc(ex,ey+sink*2,ballR,0,7);ctx.fill();
       ctx.globalAlpha=1;
     }
-    ctx.fillStyle="rgba(255,255,255,.95)";ctx.font="800 13px sans-serif";ctx.textAlign="center";
-    if(ease>=1)ctx.fillText(f.holed?"進洞！":
-      "停球 · 距洞 "+Math.round(f.remainCm||0)+"cm",ex,ey-16);
-    ctx.fillText(f.dist.toFixed(1)+" m",bx,by+22);
+    ctx.fillStyle="rgba(255,255,255,.95)";ctx.font="900 15px sans-serif";ctx.textAlign="center";
+    if(ease>=1&&!f.holed)ctx.fillText(
+      "距洞 "+Math.round(f.remainCm||0)+"cm",ex,ey-18);
     return;
   }
   if(S.mode!=="course"||!f.course){drawRangeFlight(ctx,w,h,f,ease);return;}
@@ -5370,20 +5410,8 @@ function drawFlight(now){
   bg2.addColorStop(0,bd2.c1);bg2.addColorStop(1,bd2.c2);
   ctx.fillStyle=bg2;ctx.beginPath();ctx.arc(bp.x,bp.y,br2,0,7);ctx.fill();
   ctx.strokeStyle="rgba(6,12,7,.5)";ctx.lineWidth=1;ctx.stroke();
-  /* labels: shot summary, pin, landing lie + remaining */
-  ctx.fillStyle="rgba(8,16,9,.72)";ctx.beginPath();ctx.roundRect(10,10,214,46,10);ctx.fill();
-  ctx.strokeStyle="rgba(201,241,111,.4)";ctx.lineWidth=1;ctx.stroke();
-  ctx.fillStyle="#fff";ctx.textAlign="left";ctx.font="900 13px sans-serif";
-  ctx.fillText("第 "+(oc.hole+1)+" 洞 Carry "+Math.round(f.carry)+" · Total "+Math.round(f.total)+"y",18,29);
-  ctx.font="700 11px sans-serif";ctx.fillStyle="#cfe0c6";
-  ctx.fillText("最高 "+Math.round(f.apex)+"y · 偏"+(f.dev>=0?"右":"左")+Math.abs(Math.round(f.dev))+
-    "y · "+oc.lieBefore+"→"+oc.lie,18,47);
-  if(piny>54)courseChip(ctx,w,pinx,piny>150?piny-34:piny+42,
-    "旗位 · "+(oc.kind==="green"?"剩 "+(oc.remAfter*0.914).toFixed(1)+"m":"剩 "+Math.round(oc.remAfter)+"y"),oc.kind==="green");
-  else courseChip(ctx,w,w-74,84,"旗位剩 "+Math.round(oc.remAfter)+"y ↑",false);
-  if(ease>=1)courseChip(ctx,w,txp-(txp>w*.45?74:-74),
-    txp<w*.68?Math.max(typ+16,76):typ+16,
-    "落點："+oc.lie+(oc.penalty?" · 罰一桿 drop":""),true);
+  /* distances/lie/remaining appear once in the result rows below;
+     the map keeps only the start lie, which is nowhere else */
   courseChip(ctx,w,sx+(sx>w*.45?-70:70),sy+16,"起點 · "+oc.lieBefore,false);
 }
 function updateCountChip(){
@@ -5608,10 +5636,7 @@ function courseApplyShot(m,score,rel,outcome){
   S.courseAnim={t0:performance.now(),from:outcome.from,to:outcome.to,
     carry:Math.round(outcome.carry),dev:Math.round(outcome.dev)};
   saveCourse();
-  toast("擊球 "+Math.round(outcome.total)+"y · 落點："+outcome.lie+
-    (outcome.penalty?"（"+outcome.note+"）":"")+
-    (outcome.kind==="green"?" · 上果嶺剩 "+(outcome.remAfter*0.914).toFixed(1)+"m":
-     " · 旗位剩 "+Math.round(outcome.remAfter)+"y"));
+  /* no toast: distance/lie/remaining are on the result screen */
   setPhase("落點："+outcome.lie,
     (outcome.kind==="green"?"上果嶺 · 按「下一桿」舉起判讀推桿":
      "旗位剩 "+Math.round(outcome.remAfter)+"y · 按「下一桿」看新球位全景"));
@@ -5653,7 +5678,7 @@ function courseApplyPutt(rollM,latCm,holed){
   saveCourse();
   if(c.lie==="果嶺")setupCoursePutt();else suggestCourseClub();
   saveCourse();syncCourseUI();
-  toast("推桿後距洞 "+(courseRemaining()*0.914).toFixed(1)+"m");
+  /* no toast: remaining distance is on the result canvas */
   setPhase("果嶺上","按「下一桿」：舉起判讀，手機朝下準備推桿");
 }
 function finishHole(strokes,msg,kind){
@@ -6490,8 +6515,8 @@ function openHolePreview(i){
   previewState={hole:clamp(i,0,17),scale:1,tx:0,ty:0};
   var st=holeStrategy(previewState.hole),hole=st.hole;
   $("previewTitle").textContent="第 "+(previewState.hole+1)+" 洞 · 策略預覽";
-  $("previewSub").textContent="Par "+hole.par+" · "+hole.y+"y · "+st.shape+
-    " · "+st.windTxt+" · 高低差 "+(st.elev>0?"+":"")+st.elev+"y（原創球道）";
+  /* wind/elevation live in the grid cells below, not repeated here */
+  $("previewSub").textContent="Par "+hole.par+" · "+hole.y+"y · "+st.shape;
   var cells=[
     ["旗位距離",st.pin.dist+"<small> y · "+st.pin.label+"</small>"],
     ["果嶺前緣 / 後緣",st.front+"<small> / </small>"+st.back+"<small> y</small>"],
@@ -7517,7 +7542,8 @@ function drawRangeScene(ctx,w,h,horizon,targetDist,opts){
   return G;
 }
 function drawRangePanorama(ctx,w,h,now){
-  drawRangeScene(ctx,w,h,h*.3,S.target,{targetLabel:true});
+  /* target ring only: the distance number lives on the bag badge */
+  drawRangeScene(ctx,w,h,h*.3,S.target,{});
   var pal=DAYTIME[S.dayTime]||DAYTIME.morning;
   /* Foreground lie follows the scenario, same ground as Address:
      tee scenarios keep the range deck + mat; fairway/fringe stand on
@@ -8957,30 +8983,25 @@ function stepReplay(now){
    positioning throughout: reasons explain the game estimate. */
 function plainSwingReason(m,rel,shape,dev,tooHard){
   var side=dev>=0?"右":"左",dist=Math.abs(Math.round(dev));
-  if(tooHard)return "白話原因：這一桿揮太用力，速度衝過頭，球往"+side+"偏了 "+dist+
-    "y。下一桿先用七成力、半揮桿，節奏穩了距離反而更遠。";
-  if(rel.k==="early")return "白話原因：手腕太早把桿頭甩出去（release 過早），擊球時桿面偏關閉，球容易往左拉。下一桿下桿先慢一點，手腕晚一點鬆開。";
-  if(rel.k==="late")return "白話原因：手腕鬆開太晚，桿面還沒回正就碰到球，球往右偏。下一桿通過球位時讓前臂自然轉動，不要握太緊。";
-  if(m.tempo<2.3)return "白話原因：節奏太快（"+m.tempo.toFixed(1)+
-    ":1），上桿還沒到位就急著下桿。下一桿上桿數「1-2」、下桿數「3」。";
-  if(m.tempo>3.9)return "白話原因：上桿太慢、頂點停太久（"+m.tempo.toFixed(1)+
-    ":1），力量接不上。下一桿讓動作流暢一點，不要在頂點猶豫。";
-  if(m.planeStd>11)return "白話原因：揮桿平面晃動偏大，桿頭路線不穩，落點散。下一桿手腕保持平面，想像沿同一條弧線來回。";
-  if(dist>=18)return "白話原因：方向偏了 "+dist+"y（往"+side+
-    "），主要是桿面朝向的影響。下一桿先求打直，力道放七成。";
-  return "白話原因：這一桿節奏和手腕時機都不錯，球路"+shape+"、落點偏差 "+dist+
-    "y。維持這個感覺，連打幾桿拚一致性。";
+  if(tooHard)return "揮太用力，球偏"+side+"。下一桿七成力、半揮桿。";
+  if(rel.k==="early")return "release 過早、桿面偏關。下一桿手腕晚一點鬆開。";
+  if(rel.k==="late")return "release 太晚、桿面未回正。下一桿前臂自然轉動。";
+  if(m.tempo<2.3)return "節奏太快（"+m.tempo.toFixed(1)+":1）。上桿數 1-2、下桿數 3。";
+  if(m.tempo>3.9)return "頂點停太久（"+m.tempo.toFixed(1)+":1）。動作流暢一點。";
+  if(m.planeStd>11)return "揮桿平面晃動大。手腕保持平面，沿同一弧線來回。";
+  if(dist>=18)return "方向偏"+side+" "+dist+"y，多半是桿面。先求打直、七成力。";
+  return "節奏與手腕時機不錯，維持這個感覺拚一致性。";
 }
 function plainPuttReason(p,model,aimErr,powerErr,holed,out){
-  if(holed)return "白話原因：判讀和力道都到位，球沿正確線進洞。記住這個後擺長度，下一推複製它。";
-  if(out.lipOut)return "白話原因：線看對了，但力道太大，球壓到洞口卻掠過去。下一推力道收一點，讓球以衝過洞口約 30cm 的速度進洞。";
-  if(aimErr>14&&powerErr<=.14)return "白話原因：力道差不多，但瞄準線看偏了——正確線要瞄 "+
-    Math.round(-model.breakCm)+"cm，你瞄了 "+p.aim+"cm。看果嶺圖的黃色正確線對照你的判讀線。";
-  if(powerErr>.14&&aimErr<=14)return "白話原因：線看得不錯，是力道目標偏了——有效距離約 "+
-    model.required.toFixed(1)+"m，你設定 "+p.power.toFixed(1)+"m。下一推調整後擺長度，不要靠減速。";
-  if(aimErr>14&&powerErr>.14)return "白話原因：瞄準和力道都偏了一點。先看黃色正確線修正瞄準，再把力道目標調到約 "+
+  if(holed)return "判讀與力道到位，記住這個後擺長度。";
+  if(out.lipOut)return "線對了、力道太大。下一推收一點力。";
+  if(aimErr>14&&powerErr<=.14)return "瞄準偏了：正確線瞄 "+
+    Math.round(-model.breakCm)+"cm，你瞄 "+p.aim+"cm。";
+  if(powerErr>.14&&aimErr<=14)return "力道偏了：有效距離約 "+
+    model.required.toFixed(1)+"m，你設定 "+p.power.toFixed(1)+"m。";
+  if(aimErr>14&&powerErr>.14)return "瞄準與力道都偏：先修線，力道調到約 "+
     model.required.toFixed(1)+"m。";
-  return "白話原因：判讀接近正確線，差在執行——手腕晃動或前推減速讓球偏離。握壓放輕，用肩膀鐘擺加速通過球。";
+  return "判讀接近，差在執行：握壓放輕，肩膀鐘擺加速通過球。";
 }
 var PUBLIC_URL="https://liccatty.github.io/pocket-golf-practice/";
 function detectInAppBrowser(){
@@ -9270,6 +9291,9 @@ $("flightCanvas").onclick=function(){
   }
   drawFlight(now);
 };
+$("flightCanvas").onkeydown=function(e){
+  if(e.key==="Enter"||e.key===" "){e.preventDefault();$("flightCanvas").click();}
+};
 $("countChip").onclick=function(){openDrawer("foldHistory");};
 /* swipe down on the drawer handle/head to close */
 (function(){
@@ -9529,6 +9553,8 @@ function loop(now){
   /* result/impact state: chrome collapses so everything fits one screen */
   var resState=(S.resultPending||$("resultCard").classList.contains("show"))?"1":"0";
   if(document.body.dataset.result!==resState)document.body.dataset.result=resState;
+  var repState=S.phase==="replay"?"1":"0";
+  if(document.body.dataset.replay!==repState)document.body.dataset.replay=repState;
   if(S.scene==="address"||S.mode==="swing")drawStage(now);
   if(S.impactOverlay)drawImpactOverlay(now);
   if(S.mode==="course"&&S.scene==="panorama"&&now-(loop._courseDraw||0)>150){
