@@ -459,6 +459,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:36px}
 .twoCol{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--line);background:#12241a}
 #trendCanvas{height:110px}
+#dispCanvas{height:150px}
 .histItem{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--line);font-size:14px}
 .histItem:last-child{border-bottom:none}
 .histItem .hs{font-size:20px;font-weight:900;min-width:44px;font-variant-numeric:tabular-nums}
@@ -1466,6 +1467,7 @@ body[data-replay="1"] .timeBtn,body[data-replay="1"] .quickBar{display:none!impo
             <button class="chip on" data-focus="tempo">節奏練習（3:1）</button>
             <button class="chip" data-focus="hinge">Hinge / Release 練習</button>
             <button class="chip" data-focus="consistency">一致性挑戰</button>
+            <button class="chip" data-focus="bullseye">靶心挑戰 · 5 球</button>
           </div>
           <div class="groupLab">練習場時段</div>
           <div class="chips" id="timeChips">
@@ -1659,6 +1661,9 @@ body[data-replay="1"] .timeBtn,body[data-replay="1"] .quickBar{display:none!impo
         </div>
         <div class="groupLab">最近分數趨勢</div>
         <canvas class="mini" id="trendCanvas" height="110" aria-label="分數趨勢圖"></canvas>
+        <div class="groupLab">落點散布（相對目標 · 近 20 桿）</div>
+        <canvas class="mini" id="dispCanvas" height="150" aria-label="落點散布圖：中心為目標距離，圈為 10 與 25 碼"></canvas>
+        <p class="sub" id="histSummary" style="margin-top:8px"></p>
         <div class="groupLab">最近練習</div>
         <div id="histList"><p class="sub">還沒有紀錄。手機朝下完成 Address 校正後揮一桿，或在調整抽屜按「示範揮桿（動畫）」試玩。</p></div>
         <div class="btnRow"><button class="btn ghost" id="clearHistBtn">清除練習紀錄</button></div>
@@ -1954,7 +1959,7 @@ var S={
   faceCos:null,topCos:null,faceAngle:null,topAngle:null,
   swingPostureLock:false,dirFlipAt:0,
   clubByMode:{swing:prefs.club||null,putt:"Putter",course:null},
-  sessionCount:0,lastReplay:null,pathTrail:[],replayAnim:null,formalStash:null,
+  sessionCount:0,challenge:{shots:[],lastTotal:null,best:load("bullseyeBest",0)},lastReplay:null,pathTrail:[],replayAnim:null,formalStash:null,
   diag:{permMotion:"未請求",permOrient:"未請求",events:0,times:[],lastT:0,lastType:"",lastClock:"",
     gyro:null,accel:null,orient:null,source:"",posture:"未知",nz:null,beta:null,gamma:null,alert:false,faceAngle:null,topAngle:null,postureLocked:false}
 };
@@ -2489,11 +2494,18 @@ document.querySelectorAll(".modes button").forEach(function(b){
 });
 document.querySelectorAll("#focusChips .chip").forEach(function(b){
   b.onclick=function(){S.focus=b.dataset.focus;
+    if(S.focus==="bullseye"){S.challenge.shots=[];S.challenge.lastTotal=null;}
     document.querySelectorAll("#focusChips .chip").forEach(function(x){x.classList.toggle("on",x===b);});
     updateStreakLine();};
 });
 function updateStreakLine(){
-  $("streakLine").textContent=S.focus==="consistency"
+  $("streakLine").textContent=S.focus==="bullseye"
+    ?"靶心挑戰：5 球打向目標距離，落點越接近靶心分越高（5y 內 100 分）。目前 "+
+      S.challenge.shots.length+"/5 球"+
+      (S.challenge.shots.length?" · "+S.challenge.shots.reduce(function(a,b){return a+b;},0)+" 分":"")+
+      (S.challenge.lastTotal!==null?" · 上一輪 "+S.challenge.lastTotal+"/500":"")+
+      (S.challenge.best?" · 最佳 "+S.challenge.best+"/500":"")+"。"
+    :S.focus==="consistency"
     ?"一致性挑戰：連續達標（≥75 分）目前 "+S.streak+" 桿，目標連續 5 桿。"
     :(S.focus==="tempo"?"節奏練習：目標上桿:下桿 ≈ 3:1，評分加重節奏權重。"
       :"Hinge / Release 練習：評分加重手腕 hinge 峰值與 release 時機權重。");
@@ -4333,7 +4345,7 @@ function finalizeSwing(){
   S.shotSnapshot={
     sessionCount:S.sessionCount,history:S.history.slice(),streak:S.streak,
     lastScore:S.lastScore,course:JSON.parse(JSON.stringify(S.course)),
-    putt:Object.assign({},S.putt),club:S.club,target:S.target,targetBase:S.targetBase
+    putt:Object.assign({},S.putt),challenge:JSON.parse(JSON.stringify(S.challenge)),club:S.club,target:S.target,targetBase:S.targetBase
   };
   var m=computeMetrics();
   if(m&&S.samples.length>8)
@@ -4553,6 +4565,27 @@ function finalizeFullSwing(m){
     m.hingePeak<hingeRange[0]?"弱點：hinge 不足，槓桿不完整":face>2.5?"弱點：桿面打開，球往右飛":
     face<-2.5?"弱點：桿面關閉，球往左拉":"弱點不明顯，維持節奏拚一致性";
   if(sit&&sit.carryWarn)tips=[sit.carryWarn.txt+"，這一桿 Carry "+Math.round(carry)+"y。"].concat(tips).slice(0,3);
+  /* Bullseye 5-ball target game (range only): proximity of the
+     landing spot to the target point, ring-scored like TrackMan
+     Bullseye / closest-to-the-pin. Display + progress only; the
+     shot physics and score above are untouched. */
+  var challengeTxt="";
+  if(S.mode==="swing"&&S.focus==="bullseye"){
+    var prox=Math.hypot(total-S.target,dev);
+    var pts=prox<=5?100:prox<=10?80:prox<=15?60:prox<=25?40:prox<=40?20:0;
+    S.challenge.shots.push(pts);
+    var cTot=S.challenge.shots.reduce(function(a,b){return a+b;},0);
+    if(S.challenge.shots.length>=5){
+      S.challenge.lastTotal=cTot;
+      var isBest=cTot>S.challenge.best;
+      if(isBest){S.challenge.best=cTot;save("bullseyeBest",cTot);}
+      challengeTxt=" · 靶心挑戰完成 "+cTot+"/500"+(isBest?" · 新最佳！":"");
+      S.challenge.shots=[];
+    }else{
+      challengeTxt=" · 靶心 "+pts+" 分（距靶 "+Math.round(prox)+"y · "+
+        S.challenge.shots.length+"/5 · 累計 "+cTot+"）";
+    }
+  }
   var capHit=!!(sit&&S.course.strokes+1+outcome.penalty>=holeCap());
   if(capHit)sub+=" · Double Bogey 上限，本洞結束";
   var courseGroup=sit?{title:"球場情況與落點（同一套地圖判定）",items:[
@@ -4638,7 +4671,7 @@ function finalizeFullSwing(m){
   ]),{putt:false,carry:carry,total:total,apex:apex,dev:dev,course:outcome,
      carryTxt:String(Math.round(total)),unit:" y",
      carryLab:"Total 總距離（推估）",
-     shapeTxt:shape+" · 偏"+(dev>=0?"右":"左")+" "+Math.abs(Math.round(dev))+"y"+
+     shapeTxt:shape+" · 偏"+(dev>=0?"右":"左")+" "+Math.abs(Math.round(dev))+"y"+challengeTxt+
        (outcome?" · "+outcome.lie+(outcome.penalty?"（罰一桿）":"")+
          (outcome.kind==="green"?" · 剩 "+(outcome.remAfter*0.914).toFixed(1)+"m":
           " · 剩 "+Math.round(outcome.remAfter)+"y"):""),
@@ -4651,7 +4684,8 @@ function finalizeFullSwing(m){
        ["CLUB SPEED",Math.round(clubSpeed)+" mph"],
        ["BALL SPEED",Math.round(ballSpeed)+" mph"]]});
   recordHistory(S.mode==="course"?"course":"swing",score,
-    S.club+" · 節奏 "+m.tempo.toFixed(1)+":1 · hinge "+Math.round(m.hingePeak)+"°",m.tempo);
+    S.club+" · 節奏 "+m.tempo.toFixed(1)+":1 · hinge "+Math.round(m.hingePeak)+"°",m.tempo,
+    S.mode==="swing"?{total:Math.round(total),dev:Math.round(dev),target:S.target,club:S.club}:null);
   S.swingHist.push({mode:S.mode,tempo:m.tempo,hingePeak:m.hingePeak,
     releasePos:m.releasePos,maxVel:m.maxVel,planeStd:m.planeStd,score:score});
   if(S.swingHist.length>24)S.swingHist.shift();
@@ -4831,7 +4865,8 @@ function finalizePutt(m){
        ["判讀 / 執行",readScore+" / "+execScore],
        ["Stimp",String(p.stimp)]]});
   p.reveal=true; /* after the putt, reveal the correct line vs your read */
-  recordHistory("putt",score,"推桿 "+p.dist.toFixed(1)+"m · 判讀 "+readScore+" · 執行 "+execScore,m.tempo);
+  recordHistory("putt",score,"推桿 "+p.dist.toFixed(1)+"m · 判讀 "+readScore+" · 執行 "+execScore,m.tempo,
+    {remainCm:Math.round(out.remainCm),holed:holed,dist:p.dist});
   if(S.mode==="putt")drawGreen();
   if(S.mode==="course")courseApplyPutt(actualRoll,latCm,holed);
   else setPhase("完成","手機朝下停一下自動下一推，或按「下一推」；舉起判讀");
@@ -5681,9 +5716,11 @@ function drawFlight(now){
 function updateCountChip(){
   $("countChip").textContent="紀錄 · "+S.sessionCount+" 桿";
 }
-function recordHistory(mode,score,label,tempo){
+function recordHistory(mode,score,label,tempo,extra){
   S.sessionCount++;updateCountChip();
-  S.history.unshift({t:Date.now(),mode:mode,score:score,label:label,tempo:tempo});
+  var rec={t:Date.now(),mode:mode,score:score,label:label,tempo:tempo};
+  if(extra)rec.x=extra;
+  S.history.unshift(rec);
   S.history=S.history.slice(0,60);save("history",S.history);
   if(score>=75)S.streak++;else S.streak=0;
   save("streak",S.streak);
@@ -5709,7 +5746,57 @@ function renderHistory(){
   S.history.forEach(function(h){if(h.tempo&&Math.abs(h.tempo-3)<bd){bd=Math.abs(h.tempo-3);bt=h.tempo;}});
   $("bestTempo").textContent=bt?bt.toFixed(1)+":1":"—";
   $("bestStreak").textContent=S.streak;
-  drawTrend();updateStreakLine();
+  drawTrend();drawDispersion();updateStreakLine();
+}
+function drawDispersion(){
+  var cv=$("dispCanvas");if(!cv)return;
+  var ctx=cv.getContext("2d"),w=cv.clientWidth||300,h=150;
+  cv.width=w*2;cv.height=h*2;ctx.scale(2,2);ctx.clearRect(0,0,w,h);
+  var shots=S.history.filter(function(x){return x.mode==="swing"&&x.x&&
+    typeof x.x.dev==="number";}).slice(0,20);
+  var cx=w/2,cy=h/2,sc=(Math.min(w,h)/2-16)/45;
+  [45,25,10].forEach(function(r,i){
+    ctx.beginPath();ctx.arc(cx,cy,r*sc,0,7);
+    ctx.fillStyle=i===2?"rgba(201,241,111,.16)":i===1?"rgba(255,255,255,.05)":"rgba(255,255,255,.02)";
+    ctx.fill();ctx.strokeStyle="rgba(255,255,255,.22)";ctx.lineWidth=1;ctx.stroke();
+    ctx.fillStyle="#a7b8a4";ctx.font="10px sans-serif";
+    ctx.fillText(r+"y",cx+r*sc*.72,cy-r*sc*.72);
+  });
+  ctx.strokeStyle="rgba(255,255,255,.18)";
+  ctx.beginPath();ctx.moveTo(cx,8);ctx.lineTo(cx,h-8);
+  ctx.moveTo(8,cy);ctx.lineTo(w-8,cy);ctx.stroke();
+  ctx.fillStyle="#e8f3df";ctx.font="11px sans-serif";
+  ctx.fillText("長",cx+5,16);ctx.fillText("短",cx+5,h-8);
+  ctx.fillText("左",10,cy-6);ctx.fillText("右",w-24,cy-6);
+  if(!shots.length){
+    ctx.fillStyle="#a7b8a4";ctx.font="13px sans-serif";ctx.textAlign="center";
+    ctx.fillText("揮桿練習打幾球後，這裡看落點散布",cx,cy+4);ctx.textAlign="left";
+  }
+  shots.forEach(function(x,i){
+    var px=cx+clamp(x.x.dev,-45,45)*sc;
+    var py=cy-clamp(x.x.total-x.x.target,-45,45)*sc;
+    ctx.beginPath();ctx.arc(px,py,i===0?6:4.5,0,7);
+    ctx.fillStyle=i===0?"#c9f16f":"rgba(232,243,223,.75)";ctx.fill();
+    ctx.strokeStyle="rgba(6,12,7,.7)";ctx.lineWidth=1.2;ctx.stroke();
+  });
+  /* session summary: averages a player can act on (bias, not just best) */
+  var parts=[],recent=S.history.slice(0,10);
+  if(recent.length>=3)parts.push("近 "+recent.length+" 桿平均 "+
+    Math.round(recent.reduce(function(a,x){return a+x.score;},0)/recent.length)+" 分");
+  if(shots.length>=3){
+    var avgDev=shots.reduce(function(a,x){return a+x.x.dev;},0)/shots.length;
+    var avgLen=shots.reduce(function(a,x){return a+(x.x.total-x.x.target);},0)/shots.length;
+    parts.push("落點平均偏"+(avgDev>=0?"右":"左")+" "+Math.abs(Math.round(avgDev))+
+      "y · 平均"+(avgLen>=0?"長":"短")+" "+Math.abs(Math.round(avgLen))+"y");
+  }
+  var putts=S.history.filter(function(x){return x.mode==="putt"&&x.x;}).slice(0,20);
+  if(putts.length>=3){
+    var holedN=putts.filter(function(x){return x.x.holed;}).length;
+    var avgRem=putts.reduce(function(a,x){return a+x.x.remainCm;},0)/putts.length;
+    parts.push("推桿進洞 "+holedN+"/"+putts.length+" · 平均剩 "+Math.round(avgRem)+"cm");
+  }
+  if(S.challenge.best)parts.push("靶心挑戰最佳 "+S.challenge.best+"/500");
+  $("histSummary").textContent=parts.join("　·　");
 }
 function drawTrend(){
   var cv=$("trendCanvas"),ctx=cv.getContext("2d");
@@ -9332,6 +9419,7 @@ $("cancelShotBtn").onclick=function(){
   if(snap){
     S.sessionCount=snap.sessionCount;S.history=snap.history;S.streak=snap.streak;
     S.lastScore=snap.lastScore;S.course=snap.course;S.putt=snap.putt;
+    if(snap.challenge)S.challenge=snap.challenge;
     save("history",S.history);save("streak",S.streak);saveCourse();
     renderHistory();updateCountChip();
     $("hudScore").textContent=snap.lastScore==null?"—":snap.lastScore;
@@ -9788,8 +9876,12 @@ $("fullCourseBtn").onclick=function(){
   enterCoursePanorama(S.course.done?"18 洞完成":"第 "+(S.course.hole+1)+" 洞 · 球道全景",
     "舉起看球道全景（不限時）· 選好桿，手機朝下進打擊位置，靜止校正");
 };
+$("foldHistory").addEventListener("toggle",function(){
+  if($("foldHistory").open){drawTrend();drawDispersion();}
+});
 $("clearHistBtn").onclick=function(){
-  S.history=[];S.streak=0;save("history",[]);save("streak",0);renderHistory();
+  S.history=[];S.streak=0;S.challenge={shots:[],lastTotal:null,best:0};
+  save("history",[]);save("streak",0);save("bullseyeBest",0);renderHistory();
   toast("練習紀錄已清除");
 };
 function updateHandUI(){
