@@ -659,6 +659,214 @@ body[data-mode="swing"][data-scene="panorama"]:not([data-result="1"]) #quickStar
 .levelToggle button.on{background:var(--acc);color:#16240f}
 body[data-level="beginner"] .advOnly{display:none!important}
 #shareCardBtn{flex:.9;font-size:14px;padding-left:4px;padding-right:4px}
+/* ===== layout fit pass: every screen one page on a phone, no cramped
+   cells, no clipped labels. Panels that hold many choices (club
+   picker, hole picker) become full-height sheets instead of being
+   squeezed into the stage area; the result actions become a grid so
+   換桿 / 下一球 / 重播 / 成績卡 never overlap. ===== */
+/* --- result actions grid --- */
+.result .btnRow{display:grid;grid-template-columns:126px 1fr 90px;
+  grid-template-rows:1fr 1fr;gap:8px;height:94px;margin-top:10px}
+.result .btnRow .btn{min-height:0;height:100%}
+.resBag{grid-row:1/3;width:auto;min-height:0;height:100%;gap:5px;padding:6px 7px}
+#nextBallBtn{grid-row:1/3;font-size:17px}
+#replayBtn,#shareCardBtn{font-size:13.5px;padding:4px 2px;white-space:nowrap}
+.resClubHead{width:44px;height:29px;margin-bottom:-11px}
+.resBag .resClubCircle{width:43px;height:43px}
+.resBag .resClubCircle b{font-size:15px}
+.resBag .resBagSvg{width:45px;height:57px}
+.resBag .resBagLab{font-size:13px;letter-spacing:.28em}
+.result .btnRow:has(.resBag.hidden){grid-template-columns:1.35fr 1fr .75fr;
+  grid-template-rows:54px;height:54px}
+.result .btnRow:has(.resBag.hidden) #nextBallBtn{grid-row:auto}
+@media(min-width:700px){
+  .result .btnRow{grid-template-columns:158px 1fr 118px;height:104px}
+  .resBag .resBagSvg{width:54px;height:69px}
+  .resBag .resClubCircle{width:50px;height:50px}
+  .resClubHead{width:54px;height:36px}
+}
+/* --- result header / core strip --- */
+.scoreRow{gap:10px}
+.carryNum{font-size:36px}
+.scoreNum{font-size:32px}
+.stars{font-size:17px;letter-spacing:2px}
+.verdict{font-size:15px;white-space:nowrap}
+.scoreRow .sub{font-size:12.5px}
+.resReason{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.coreStrip{gap:6px}
+.coreCell .v{font-size:18px}
+.coreCell .k{letter-spacing:.03em}
+.metricGrid{grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
+.metric{padding:9px 10px}
+.metric .v{font-size:18px}
+.metric .tag{font-size:10.5px;line-height:1.45}
+/* --- club picker: full-height sheet, all 14 clubs visible --- */
+.clubPicker{position:fixed;left:10px;right:10px;bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  width:min(540px,calc(100% - 20px));margin:0 auto;z-index:95;
+  max-height:min(94dvh,780px);padding:12px 12px 13px}
+body[data-handed="L"] .clubPicker{left:10px;right:10px}
+.pickGrid{gap:7px}
+.pickBtn{min-height:76px;padding:6px 2px 6px;border-radius:14px}
+.pickBtn svg{width:40px;height:26px;margin-bottom:2px}
+.pickBtn b{font-size:16px}
+.pickBtn .pickDist{font-size:13px}
+.pickBtn .pickLoft{font-size:9.5px}
+.targetStep{margin-top:10px;padding:8px 10px}
+.targetStep button{width:40px;height:40px;min-height:40px}
+.targetStep output{min-width:60px;font-size:19px}
+/* --- hole picker: full screen, 3 columns, compact cards --- */
+.holePicker{position:fixed;inset:8px;z-index:88;max-width:920px;margin:0 auto;
+  padding:13px 13px calc(13px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.holePickerHead,.holePreviewHead{display:grid;grid-template-columns:1fr auto;
+  align-items:center;gap:2px 9px}
+.holePickerHead b,.holePreviewHead b{grid-column:1;grid-row:1;font-size:18px}
+.holePickerHead span,.holePreviewHead span{grid-column:1/-1;grid-row:2;line-height:1.45}
+.holePickerHead button,.holePreviewHead button{grid-column:2;grid-row:1;margin-left:0}
+.holeGrid{grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.holeCard{padding:6px 6px 8px;border-radius:14px}
+.holeCard canvas{height:92px;border-radius:9px}
+.holeCard b{font-size:12.5px;margin-top:6px}
+.holeCard small{font-size:11px;line-height:1.4}
+.holeCard .holeBadge{top:10px;left:10px;font-size:10px;padding:2px 7px}
+.holePreviewBtn{top:10px;right:10px;min-height:28px;font-size:11px;padding:4px 9px}
+.holePickerActions .btn{min-width:0;min-height:46px}
+/* --- strategy preview: map flexes, info always fully visible --- */
+.holePreview{inset:8px;max-width:880px;margin:0 auto;padding:12px 12px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.previewMapWrap{flex:1 1 auto;min-height:205px;margin-top:8px}
+.previewInfo{flex:0 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  touch-action:pan-y;margin-top:9px;padding-right:0}
+.previewGrid{gap:7px}
+.previewCell{padding:6px 10px;border-radius:11px}
+.previewCell .k{font-size:10.5px}
+.previewCell .v{font-size:14.5px;margin-top:1px}
+.previewRoute{font-size:12.5px;line-height:1.55;margin-top:8px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.previewDanger li{padding:6px 10px;font-size:12.5px;line-height:1.5;margin-top:6px}
+.previewLegend{max-width:calc(100% - 142px);gap:4px}
+.previewLegend span{font-size:10px;padding:3px 7px}
+.previewZoom button{width:38px;height:38px;min-height:38px}
+.holePreviewActions{margin-top:9px}
+.holePreviewActions .btn{min-height:48px}
+/* --- drawer head: one line, nothing wraps --- */
+.drawer{height:min(88dvh,920px)}
+.drawerHead{gap:7px;padding:4px 14px 9px;flex-wrap:nowrap}
+.drawerHead b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.levelToggle button{padding:7px 10px;font-size:12.5px;min-height:38px}
+.drawerHead .topBtn{padding:7px 10px;font-size:13px;min-height:38px}
+.drawerBody{padding:0 16px 28px}
+.fold>summary{padding:14px 2px;min-height:50px;font-size:15.5px}
+.chip{padding:8px 12px;font-size:13.5px}
+.clubGrid{grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:7px}
+.clubBtn{min-height:64px;padding:7px 3px 6px}
+.clubBtn svg{width:36px;height:24px}
+.clubBtn b{font-size:15px}
+.clubBtn span{font-size:10.5px}
+.rangeRow{gap:9px}
+.rangeRow output{min-width:58px;font-size:14.5px;white-space:nowrap}
+label.f{font-size:12.5px}
+select{font-size:14px;padding:10px 8px}
+.diagCell,.testCell{padding:9px 10px}
+.diagCell .v,.testCell .v{font-size:14.5px}
+.scorecard table{font-size:12px}
+.scorecard th,.scorecard td{padding:7px 1px}
+.scorecard table+table{margin-top:8px}
+.btnRow .btn{min-width:118px}
+/* --- toast never covers the drawer head --- */
+.toast{font-size:14px;padding:11px 16px;max-width:88vw;top:calc(116px + env(safe-area-inset-top,0px))}
+body.drawer-open .toast{top:auto;bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+/* --- guide / safety / learn cards fit short stages --- */
+.guideOverlay{padding:52px 14px 14px}
+.guideCard{max-height:100%;overflow-y:auto}
+.guideTitle{font-size:23px}
+.safetyCard,.learnCard{max-height:100%;overflow-y:auto}
+.safetyCard .btnRow .btn{min-width:0}
+.inAppBanner{font-size:13px;padding:9px 11px;gap:8px}
+.inAppBanner button{padding:7px 10px;font-size:12.5px}
+/* --- phone width --- */
+@media(max-width:560px){
+  .topbar{gap:6px;padding-bottom:6px}
+  .brand{font-size:13px}
+  .pageTitle{font-size:11px;padding:5px 8px}
+  .topBtn{padding:7px 9px;font-size:12.5px}
+  .pill{font-size:12px;padding:6px 10px}
+  #contextPill{max-width:64vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+  .hudTR{padding:7px 10px}
+  .hudTR .big{font-size:24px}
+  .timeBtn{top:74px;height:42px;min-height:42px;padding:0 13px 0 10px;font-size:13px}
+  .quickBar{max-width:calc(100% - 186px)}
+  .quickBar button{font-size:12px;padding:7px 10px;min-height:38px}
+  body[data-scene="panorama"][data-mode="course"] .quickBar{max-width:calc(100% - 186px)}
+  .bagBtn svg{width:70px;height:90px}
+  .clubBadge{width:56px}
+  .clubHead{width:56px;height:37px}
+  .clubCircle{width:50px;height:50px}
+  .puttReadBar{bottom:54px;max-width:calc(100% - 82px);padding:5px 7px;gap:4px}
+  .prbGroup{gap:2px;font-size:11px}
+  .prbGroup button{width:28px;height:28px;min-height:28px;font-size:15px}
+  .prbGroup output{min-width:38px;font-size:12px}
+  .actionBtns{gap:7px}
+  .actionBtns .btn{font-size:13px;padding:9px 4px;min-height:46px}
+  .addrInfo b{font-size:14.5px}
+  .addrInfo p{font-size:12px}
+  #calibBtn{font-size:14px;padding:11px 10px}
+  .tabBar button{min-height:50px}
+  .tabBar button b{font-size:15px}
+  .tabBar button small{font-size:10.5px}
+  .drawerHead b{font-size:15px}
+  .levelToggle button{padding:7px 8px}
+  .drawerHead .topBtn{padding:7px 8px;font-size:12.5px}
+  /* scene first: on a phone the main screen keeps only the mode pill,
+     the status pills and the actions — brand, step-by-step diag line
+     and English tab subtitles move out of the way (full text lives
+     in the drawer) */
+  .brand{display:none}
+  .diagLine{display:none}
+  .tabBar button small{display:none}
+  .tabBar button{min-height:46px;padding:6px 4px}
+  .addrInfo p{-webkit-line-clamp:1}
+  .safetyLine{font-size:11px}
+}
+@media(max-width:400px){
+  .coreCell .v{font-size:16.5px}
+  .coreCell .k{font-size:9px}
+  .carryNum{font-size:33px}
+  .scoreNum{font-size:29px}
+  .holeCard canvas{height:82px}
+  .pickBtn{min-height:72px}
+}
+/* --- short phones (SE / mini): reclaim stage height --- */
+@media(max-height:720px){
+  .diagLine{display:none}
+  .actionBar{padding:8px 11px;margin-top:8px}
+  .addrRow{gap:10px}
+  .ringBox{width:44px;height:44px}
+  .ringBox svg{width:44px;height:44px}
+  #quickStartBtn{min-height:46px;font-size:15px;margin-bottom:7px}
+  .actionBtns{margin-top:8px}
+  .actionBtns .btn{min-height:44px}
+  .safetyLine{margin-top:5px}
+  .tabBar{margin-top:8px;padding:5px}
+  .tabBar button{min-height:46px;padding:5px 4px}
+  .result{padding:10px}
+  .scoreRow{margin-top:8px}
+  .resShapeLine{font-size:14px!important;margin-top:7px!important}
+  .resReason{font-size:13.5px;margin-top:6px}
+  .coreStrip{margin-top:8px}
+  .result .btnRow{height:88px;margin-top:8px}
+  .result .btnRow:has(.resBag.hidden){height:50px;grid-template-rows:50px}
+  .cancelShot{min-height:30px;margin-top:5px}
+  .result details{margin-top:6px}
+  .result summary{padding:8px;min-height:40px}
+  #flightCanvas{min-height:84px}
+  .holeCard canvas{height:78px}
+  .previewCell .v{font-size:14px}
+}
+@media(max-height:600px){
+  .safetyLine{display:none}
+  .addrInfo p{display:none}
+  .tabBar button small{display:none}
+  .tabBar button{min-height:42px}
+}
 </style>
 </head>
 <body data-scene="panorama">
@@ -691,7 +899,7 @@ body[data-level="beginner"] .advOnly{display:none!important}
           <span class="pill" id="posturePill" aria-label="即時畫面朝向判定與角度">畫面 —°</span>
         </div>
         <button class="pill" id="contextPill" aria-label="開啟目前模式調整">7I · 球道 · 目標 150y</button>
-        <button class="pill" id="countChip" aria-label="揮桿次數與歷史紀錄">Count 0</button>
+        <button class="pill" id="countChip" aria-label="揮桿次數與歷史紀錄">紀錄 · 0 桿</button>
       </div>
       <div class="hud hudTR"><div class="big" id="hudScore">—</div><div class="lab" id="hudScoreLab">上一桿分數</div></div>
       <div class="hud hudBL" aria-label="即時揮桿數據">
@@ -1099,7 +1307,7 @@ body[data-level="beginner"] .advOnly{display:none!important}
         <div class="previewMapWrap">
           <canvas id="previewCanvas" aria-label="俯視球道策略圖，可雙指縮放、拖曳平移、雙擊放大"></canvas>
           <div class="previewLegend" aria-hidden="true">
-            <span>— 建議路線</span><span>◎ 建議落點</span><span>⚑ 旗位</span><span>◎ 等高線＝斜坡區</span><span>┄ OB 邊</span>
+            <span>— 建議路線</span><span>◎ 建議落點</span><span>⚑ 旗位</span><span>◎ 斜坡區</span><span>┄ OB 邊</span>
           </div>
           <div class="previewZoom">
             <button id="previewZoomOut" aria-label="縮小球道圖">−</button>
@@ -1135,14 +1343,14 @@ body[data-level="beginner"] .advOnly{display:none!important}
       </div>
       <button class="btn" id="calibBtn">手機朝下校正</button>
     </div>
-    <button class="btn" id="quickStartBtn">一鍵快速開始 · 7I 球道 150y 無風</button>
+    <button class="btn" id="quickStartBtn">一鍵快速開始 · 7I · 150y</button>
     <div class="actionBtns">
       <button class="btn amber" id="sensorBtn">啟用感測器</button>
       <button class="btn ghost" id="sceneBtn">手機朝下 Address</button>
       <button class="btn ghost" id="settingsBtn">⚙ 調整</button>
     </div>
     <button class="diagLine" id="diagLine" aria-label="開啟調整裡的感測器診斷">感測器 ▸ 未啟用 · ①啟用感測器 ②舉起看全景 ③手機朝下靜止校正 ④揮桿</button>
-    <div class="safetyLine"><b>開始前：</b>腕繩牢固握持 · 清空周圍 · 先慢速 · 不要真的擊球</div>
+    <div class="safetyLine">腕繩握好 · 清空周圍 · 先慢速 · 不要真的擊球</div>
   </section>
 
   <nav class="tabBar modes" aria-label="三個模式">
@@ -1201,7 +1409,7 @@ body[data-level="beginner"] .advOnly{display:none!important}
       <summary>果嶺判讀設定 <small>坡度 · 草紋 · Stimp · 瞄準力道</small></summary>
       <div class="foldBody">
         <section class="card hidden" id="puttPanel">
-          <p class="sub">先判讀、再執行：抬起手機看果嶺全景，調好瞄準偏移與力道目標（判讀不限時），手機朝下靜止才開始 Address 校正。推完後分開評分「判讀」與「執行（手腕穩定）」。模型為遊戲推估，僅供娛樂參考。</p>
+          <p class="sub">抬起看果嶺判讀（不限時），調好瞄準與力道；手機朝下靜止才校正。判讀與執行分開評分，僅供娛樂參考。</p>
           <div class="groupLab">情境預設</div>
           <div class="chips" id="puttPresets"></div>
           <div class="twoCol">
@@ -1262,8 +1470,8 @@ body[data-level="beginner"] .advOnly{display:none!important}
             <button class="btn ghost" id="courseRestartBtn">重新開始 18 洞</button>
             <button class="btn ghost" id="shareScoreBtn">成績卡圖片</button>
           </div>
-          <p class="note">每一洞都有標準桿 Par，上限 Double Bogey（Par+2）就結束該洞進下一洞。上果嶺後全景專注果嶺推桿判讀（坡度、瞄準、力道），不再顯示整洞球道；推桿停在洞口 0.9m Gimme 圈內未進，加一桿結束該洞。每一桿：全景選桿／判讀，手機朝下回 Address 校正後揮桿或推桿。方向、距離與桿面皆為遊戲推估，僅供娛樂參考。進度自動保存在此裝置，可中斷後繼續。</p>
-          <div class="scorecard" style="margin-top:10px"><table id="scoreTable" aria-label="18 洞記分卡"></table></div>
+          <p class="note">上限 Double Bogey（Par+2）結束該洞；上果嶺後專注推桿判讀，停在 0.9m Gimme 圈內加一桿結束。進度自動保存，數據僅供娛樂參考。</p>
+          <div class="scorecard" id="scoreTables" style="margin-top:10px" aria-label="18 洞記分卡"></div>
           <p class="note" style="margin-top:6px">記分卡：<span style="color:#e9b44c;font-weight:900">黃色</span>＝Double Bogey 上限結束 · <span style="color:#9fe8b0;font-weight:900">綠色</span>＝Gimme 加一桿結束</p>
         </section>
       </div>
@@ -1292,7 +1500,7 @@ body[data-level="beginner"] .advOnly{display:none!important}
             <div><label class="f" for="handSel">慣用手</label>
               <select id="handSel"><option value="R">右手球員</option><option value="L">左手球員</option></select></div>
             <div><label class="f" for="gripSel">握持方向</label>
-              <select id="gripSel"><option value="vertical">直握（螢幕朝向自己）</option><option value="horizontal">橫握（螢幕朝上）</option></select></div>
+              <select id="gripSel"><option value="vertical">直握（朝向自己）</option><option value="horizontal">橫握（螢幕朝上）</option></select></div>
           </div>
           <label class="f advOnly"><input type="checkbox" id="dirFlipChk" style="width:20px;height:20px;vertical-align:-4px;accent-color:var(--acc)"> 揮桿方向翻轉（桿頭與上桿方向相反時開啟）</label>
           <p class="note" id="dirNote" style="margin-top:4px"></p>
@@ -3142,7 +3350,7 @@ function startCalibration(force){
     setPhase("等待感測器","按「啟用感測器」允許動作與方向；訊號進來後手機朝下才校正，或拖曳桿頭備援（非感測器）");
     $("addrTitle").textContent="等待感測器";
     $("addrDesc").textContent="尚未收到感測器訊號，桿頭不會自己動，也不會校正。按「啟用感測器」允許「動作與方向」後，手機朝下成打擊位置靜止才開始校正。";
-    toast("尚未啟用感測器：揮桿不會被感測");
+    toast("尚未啟用感測器");
   }
 }
 function tickCalibration(now){
@@ -5158,7 +5366,7 @@ function drawFlight(now){
   courseChip(ctx,w,sx+(sx>w*.45?-70:70),sy+16,"起點 · "+oc.lieBefore,false);
 }
 function updateCountChip(){
-  $("countChip").textContent="Count "+S.sessionCount+(S.lastReplay?" · 重播上一桿":"");
+  $("countChip").textContent="紀錄 · "+S.sessionCount+" 桿";
 }
 function recordHistory(mode,score,label,tempo){
   S.sessionCount++;updateCountChip();
@@ -5298,25 +5506,32 @@ function syncCourseUI(){
   buildScorecard();if(courseGreenFocus())drawGreen();else drawCourse();updateContextPill();
 }
 function buildScorecard(){
-  var t=$("scoreTable");var html="<tr><th>洞</th>";
-  for(var i=1;i<=18;i++)html+="<th>"+i+"</th>";
-  html+="<th>總</th></tr><tr><td>Par</td>";
-  HOLES.forEach(function(h){html+="<td>"+h.par+"</td>";});
-  html+="<td>72</td></tr><tr><td>桿</td>";
-  var marks=S.course.marks||[];
-  for(var j=0;j<18;j++){
-    var v=S.course.practice?(j===S.course.hole?(S.course.done?S.course.lastScore:
-      S.course.strokes||undefined):undefined):S.course.scores[j];
-    var mark=S.course.practice?(j===S.course.hole?S.course.lastMark:""):marks[j];
-    var cls=(j===S.course.hole&&!S.course.done?"cur ":"")+
-      (mark==="cap"?"capCell":mark==="gimme"?"gimmeCell":"");
-    var tip=mark==="cap"?' title="Double Bogey 上限結束"':
-      mark==="gimme"?' title="Gimme 加一桿結束"':"";
-    html+="<td"+(cls?' class="'+cls.trim()+'"':"")+tip+">"+(v===undefined?"·":v)+"</td>";
+  /* front 9 / back 9 as two tables: 11 roomy columns instead of 20
+     cramped ones on a phone */
+  var box=$("scoreTables");if(!box)return;
+  var marks=S.course.marks||[],tot=courseTotals();
+  var grand=S.course.practice?tot.strokes:tot.strokes+S.course.strokes;
+  function half(start,end,lastLab,lastVal){
+    var html="<table><tr><th>洞</th>",parSum=0,shotSum=0;
+    for(var i=start;i<end;i++)html+="<th>"+(i+1)+"</th>";
+    html+="<th>"+lastLab+"</th></tr><tr><td>Par</td>";
+    for(var a=start;a<end;a++){html+="<td>"+HOLES[a].par+"</td>";parSum+=HOLES[a].par;}
+    html+="<td>"+parSum+"</td></tr><tr><td>桿</td>";
+    for(var j=start;j<end;j++){
+      var v=S.course.practice?(j===S.course.hole?(S.course.done?S.course.lastScore:
+        S.course.strokes||undefined):undefined):S.course.scores[j];
+      if(v!==undefined)shotSum+=v;
+      var mark=S.course.practice?(j===S.course.hole?S.course.lastMark:""):marks[j];
+      var cls=(j===S.course.hole&&!S.course.done?"cur ":"")+
+        (mark==="cap"?"capCell":mark==="gimme"?"gimmeCell":"");
+      var tip=mark==="cap"?' title="Double Bogey 上限結束"':
+        mark==="gimme"?' title="Gimme 加一桿結束"':"";
+      html+="<td"+(cls?' class="'+cls.trim()+'"':"")+tip+">"+(v===undefined?"·":v)+"</td>";
+    }
+    html+="<td><b>"+(lastVal===null?shotSum:lastVal)+"</b></td></tr></table>";
+    return html;
   }
-  var tot=courseTotals();
-  html+="<td><b>"+(S.course.practice?tot.strokes:tot.strokes+S.course.strokes)+"</b></td></tr>";
-  t.innerHTML=html;
+  box.innerHTML=half(0,9,"小計",null)+half(9,18,"總桿",grand);
 }
 function saveCourse(){
   /* single-hole practice never overwrites the formal 18-hole progress */
@@ -6037,7 +6252,7 @@ function drawCourse(){
     /* flag: gold ring + remaining distance */
     ctx.strokeStyle="rgba(255,215,106,.95)";ctx.lineWidth=2.2;
     ctx.beginPath();ctx.arc(pinX,pinY,11+pulse*2.5,0,7);ctx.stroke();
-    courseChip(ctx,w,pinX,pinY>158?pinY-32:pinY+40,
+    courseChip(ctx,w,pinX,pinY>190?pinY-32:Math.max(pinY+40,164),
       aim.kind==="pin"?(courseOnGreen()?
           "旗位 · 剩 "+(aim.dist*0.914).toFixed(1)+"m · 推桿":
           "瞄準旗位 · 剩 "+Math.round(pinDist)+"y · 實打 "+
@@ -6066,11 +6281,13 @@ function drawCourse(){
   /* wind + situation chips under the score box, clear of the green:
      lie, wind effect on this aim line, elevation, hazard carry */
   if(aim){
+    /* one short wind/elevation chip; hole, stroke and lie already sit
+       in the context pill above, and the aim chip names the landing
+       zone — repeating them here only stacked labels over the map */
     var sit=courseSituation(aim);
-    courseChip(ctx,w,w*.34,132,"Par"+hole.par+" 第"+(c.strokes+1)+"桿 · "+c.lie+" · "+WIND_NAMES[hz.windDir]+hz.windSpd+"m/s "+
+    courseChip(ctx,w,w*.34,132,WIND_NAMES[hz.windDir]+" "+hz.windSpd+"m/s · "+
       sit.windTxt+" · 高低差"+(sit.elevDelta>=0?"+":"")+Math.round(sit.elevDelta)+"y",true);
     if(sit.carryWarn)courseChip(ctx,w,w*.34,158,"⚠ "+sit.carryWarn.txt,false);
-    else if(aim.note)courseChip(ctx,w,w*.34,158,aim.note,false);
   }
   else courseChip(ctx,w,w/2,132,"本洞完成 · 看記分卡",true);
 }
@@ -6270,7 +6487,8 @@ function openHolePreview(i){
     return '<div class="previewCell"><div class="k">'+c[0]+'</div><div class="v">'+c[1]+"</div></div>";
   }).join("");
   $("previewRoute").textContent=st.route;
-  $("previewDanger").innerHTML=st.dangers.map(function(d){
+  /* top 3 dangers only: the map is the content, not the list */
+  $("previewDanger").innerHTML=st.dangers.slice(0,3).map(function(d){
     return "<li>⚠ "+d+"</li>";}).join("");
   $("previewPracticeBtn").textContent=
     S.course.practice&&S.course.hole===previewState.hole?"重打本洞":"練習此洞";
