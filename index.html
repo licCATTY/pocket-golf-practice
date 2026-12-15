@@ -9747,13 +9747,180 @@ function setLevel(level){
   S.level=level;persistPrefs();applyLevel();
   toast(level==="beginner"?"初階設定：只顯示常用選項":"進階設定：顯示全部選項（含感測器診斷）");
 }
-/* ---- shareable scorecard image (generated locally, download) ---- */
+/* ---- shareable scorecard: original course-scene artwork + a
+   dedicated share text (mode / score / distance) with the public
+   link, carried by Web Share text+url and by the copy fallback ---- */
+function shareModeLabel(){
+  return S.mode==="course"?(S.course&&S.course.practice?"球場練習 Course Practice":"18 洞球場 Course"):
+    S.mode==="putt"?"推桿練習 Putting":"揮桿練習 Driving Range";
+}
+function buildShareText(includeUrl){
+  var lines=["口袋體感高爾夫遊戲｜"+shareModeLabel()];
+  var scores=S.mode==="course"&&S.course&&!S.course.practice?S.course.scores:[];
+  var hasCourse=scores.some(function(v){return v!==undefined;});
+  if(hasCourse){
+    var tot=courseTotals();
+    var done=scores.filter(function(v){return v!==undefined;}).length;
+    lines.push("總桿 "+(tot.strokes+S.course.strokes)+" · 相對標準桿 "+
+      (tot.diff===0?"E":tot.diff>0?"+"+tot.diff:tot.diff)+"（已完成 "+done+" 洞）");
+  }else{
+    if(S.mode==="course"&&S.course&&S.course.practice){
+      var hole=courseHole();
+      var ps=S.course.done?S.course.lastScore:S.course.strokes;
+      lines.push("第 "+(S.course.hole+1)+" 洞 · Par "+hole.par+
+        (ps?" · 本洞 "+ps+" 桿":""));
+    }
+    if(S.lastScore!=null){
+      var verdict=($("resVerdict").textContent||"").trim();
+      lines.push("這一桿 "+S.lastScore+" / 100"+(verdict?" · "+verdict:""));
+    }
+    var f=S.flight,shape=($("resShape").textContent||"").trim();
+    if(f&&f.putt){
+      lines.push("滾動 "+(f.roll||0).toFixed(1)+"m"+(f.holed?" · 進洞！":"")+
+        (shape?" · "+shape:""));
+    }else if(f){
+      lines.push("Total "+Math.round(f.total||0)+"y · Carry "+Math.round(f.carry||0)+"y"+
+        (shape?" · "+shape:""));
+    }
+    if(S.lastScore!=null||f){
+      var clubLine="球桿 "+S.club+(S.halfSwing?" · 半揮桿模式":"");
+      if(S.history.length){
+        var best=Math.max.apply(null,S.history.map(function(h){return h.score;}));
+        clubLine+=" · 最佳分數 "+best+" · 已打 "+S.sessionCount+" 桿";
+      }
+      lines.push(clubLine);
+    }
+  }
+  lines.push("雙手握手機像握球桿，一起來打揮桿、推桿與 18 洞（娛樂數據，僅供參考）");
+  if(includeUrl)lines.push(PUBLIC_URL);
+  return lines.join("\n");
+}
+function copyShareText(text,onDone,onFail){
+  function fallback(){
+    try{
+      var ta=document.createElement("textarea");ta.value=text;
+      ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);
+      ta.select();document.execCommand("copy");document.body.removeChild(ta);onDone();
+    }catch(e){onFail();}
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(onDone,fallback);
+  }else fallback();
+}
+/* Original vector scene for the card: layered hills, tree line,
+   striped fairway in perspective, green with flag, ball and club.
+   Drawn behind the score text; horizon sits below the details
+   (lower still when the 18-hole grid fills the card). */
+function drawShareScene(ctx,horizon){
+  var W=1080,H=1350,i;
+  /* soft sun glow + clouds */
+  var glow=ctx.createRadialGradient(880,190,10,880,190,460);
+  glow.addColorStop(0,"rgba(255,240,180,.28)");
+  glow.addColorStop(.4,"rgba(201,241,111,.10)");
+  glow.addColorStop(1,"rgba(201,241,111,0)");
+  ctx.fillStyle=glow;ctx.fillRect(0,0,W,horizon);
+  ctx.fillStyle="rgba(255,255,255,.05)";
+  [[210,150,150,30],[300,132,110,24],[760,96,130,24],[845,82,90,18]].forEach(function(c){
+    ctx.beginPath();ctx.ellipse(c[0],c[1],c[2],c[3],0,0,Math.PI*2);ctx.fill();});
+  /* distant hills */
+  ctx.fillStyle="rgba(38,92,54,.45)";
+  ctx.beginPath();ctx.moveTo(0,horizon);
+  ctx.bezierCurveTo(180,horizon-150,340,horizon-60,540,horizon-110);
+  ctx.bezierCurveTo(740,horizon-160,900,horizon-70,W,horizon-120);
+  ctx.lineTo(W,horizon);ctx.closePath();ctx.fill();
+  ctx.fillStyle="rgba(28,74,42,.65)";
+  ctx.beginPath();ctx.moveTo(0,horizon);
+  ctx.bezierCurveTo(220,horizon-80,420,horizon-20,640,horizon-64);
+  ctx.bezierCurveTo(830,horizon-100,960,horizon-34,W,horizon-58);
+  ctx.lineTo(W,horizon);ctx.closePath();ctx.fill();
+  /* ground */
+  var gg=ctx.createLinearGradient(0,horizon,0,H);
+  gg.addColorStop(0,"#357a42");gg.addColorStop(.55,"#1e552e");gg.addColorStop(1,"#0d2a17");
+  ctx.fillStyle=gg;ctx.fillRect(0,horizon,W,H-horizon);
+  /* fairway in perspective with mowing stripes */
+  var vx=540,vy=horizon+6;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(vx-46,vy);ctx.lineTo(vx+46,vy);
+  ctx.lineTo(1010,H);ctx.lineTo(70,H);ctx.closePath();ctx.clip();
+  ctx.fillStyle="#4c9a55";ctx.fillRect(0,horizon,W,H-horizon);
+  for(i=0;i<8;i++){
+    if(i%2)continue;
+    ctx.fillStyle="rgba(255,255,255,.07)";
+    ctx.beginPath();ctx.moveTo(vx,vy);
+    ctx.lineTo(70+i*117.5,H);ctx.lineTo(70+(i+1)*117.5,H);
+    ctx.closePath();ctx.fill();
+  }
+  ctx.restore();
+  /* tree line along the horizon, kept to the edges */
+  var trees=[[70,64],[140,88],[215,58],[300,74],[790,70],[865,92],[945,60],[1015,80]];
+  trees.forEach(function(t){
+    var x=t[0],s=t[1],base=horizon+8;
+    ctx.fillStyle="rgba(10,32,18,.9)";
+    ctx.fillRect(x-4,base-s*.42,8,s*.42);
+    [[0,-s*.78,s*.42],[-s*.34,-s*.55,s*.3],[s*.34,-s*.55,s*.3]].forEach(function(c){
+      ctx.beginPath();ctx.arc(x+c[0],base+c[1],c[2],0,Math.PI*2);ctx.fill();});
+  });
+  /* green, hole and flag */
+  var gy=horizon+(H-horizon)*.42;
+  ctx.fillStyle="#63b96b";
+  ctx.beginPath();ctx.ellipse(735,gy,190,44,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.10)";
+  ctx.beginPath();ctx.ellipse(735,gy-8,150,30,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#0a1f10";
+  ctx.beginPath();ctx.ellipse(735,gy,17,6,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="#f2f5ee";ctx.lineWidth=6;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(735,gy);ctx.lineTo(735,gy-148);ctx.stroke();
+  ctx.fillStyle="#e5484d";
+  ctx.beginPath();ctx.moveTo(735,gy-148);ctx.lineTo(805,gy-128);
+  ctx.lineTo(735,gy-104);ctx.closePath();ctx.fill();
+  /* darkening toward the footer so the link stays readable */
+  var shade=ctx.createLinearGradient(0,H-250,0,H);
+  shade.addColorStop(0,"rgba(4,12,7,0)");shade.addColorStop(1,"rgba(4,12,7,.62)");
+  ctx.fillStyle=shade;ctx.fillRect(0,H-250,W,250);
+  /* ball and club in the left foreground */
+  var bx=252,by=Math.min(1196,horizon+292),br=36;
+  ctx.fillStyle="rgba(0,0,0,.35)";
+  ctx.beginPath();ctx.ellipse(bx+8,by+br-2,br*1.15,11,0,0,Math.PI*2);ctx.fill();
+  /* shaft + grip */
+  var topX=bx-118,topY=by-252,headX=bx-br-14,headY=by+6;
+  ctx.strokeStyle="#20262b";ctx.lineWidth=15;
+  ctx.beginPath();ctx.moveTo(topX,topY);
+  ctx.lineTo(topX+(headX-topX)*.3,topY+(headY-topY)*.3);ctx.stroke();
+  var shaft=ctx.createLinearGradient(topX,topY,headX,headY);
+  shaft.addColorStop(0,"#c8d2d8");shaft.addColorStop(1,"#7e8b93");
+  ctx.strokeStyle=shaft;ctx.lineWidth=9;
+  ctx.beginPath();
+  ctx.moveTo(topX+(headX-topX)*.28,topY+(headY-topY)*.28);
+  ctx.lineTo(headX,headY-16);ctx.stroke();
+  /* club head with face grooves */
+  ctx.save();ctx.translate(headX,headY);ctx.rotate(-.32);
+  var head=ctx.createLinearGradient(-34,-26,30,24);
+  head.addColorStop(0,"#e8eef2");head.addColorStop(.55,"#9fb0ba");head.addColorStop(1,"#5d6b74");
+  ctx.fillStyle=head;
+  ctx.beginPath();ctx.roundRect(-36,-24,68,46,16);ctx.fill();
+  ctx.strokeStyle="rgba(30,40,46,.55)";ctx.lineWidth=3;
+  [-10,0,10].forEach(function(dy){
+    ctx.beginPath();ctx.moveTo(6,dy);ctx.lineTo(28,dy);ctx.stroke();});
+  ctx.restore();
+  /* ball with dimples */
+  var ball=ctx.createRadialGradient(bx-13,by-15,6,bx,by,br);
+  ball.addColorStop(0,"#ffffff");ball.addColorStop(.75,"#eef2ee");ball.addColorStop(1,"#c3cec4");
+  ctx.fillStyle=ball;
+  ctx.beginPath();ctx.arc(bx,by,br,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="rgba(120,140,125,.4)";
+  [[-16,-12],[2,-20],[17,-8],[-6,0],[13,9],[-18,8],[0,18]].forEach(function(p){
+    ctx.beginPath();ctx.arc(bx+p[0],by+p[1],4.2,0,Math.PI*2);ctx.fill();});
+}
 function drawShareCard(){
   var cv=document.createElement("canvas");cv.width=1080;cv.height=1350;
   var ctx=cv.getContext("2d");
+  var scores=S.mode==="course"&&S.course&&!S.course.practice?S.course.scores:[];
+  var hasCourse=scores.some(function(v){return v!==undefined;});
   var g=ctx.createLinearGradient(0,0,0,1350);
   g.addColorStop(0,"#1d3a22");g.addColorStop(.55,"#10231a");g.addColorStop(1,"#08130c");
   ctx.fillStyle=g;ctx.fillRect(0,0,1080,1350);
+  drawShareScene(ctx,hasCourse?1052:905);
   ctx.strokeStyle="rgba(201,241,111,.5)";ctx.lineWidth=4;
   ctx.beginPath();ctx.roundRect(36,36,1008,1278,42);ctx.stroke();
   ctx.textAlign="center";ctx.fillStyle="#c9f16f";
@@ -9762,9 +9929,7 @@ function drawShareCard(){
   ctx.fillStyle="rgba(230,242,222,.75)";ctx.font="700 30px sans-serif";
   var d=new Date();
   ctx.fillText(d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate()+" · "+
-    (S.mode==="course"?"18 洞球場":S.mode==="putt"?"推桿練習 Putting":"揮桿練習 Driving Range"),540,182);
-  var scores=S.course&&!S.course.practice?S.course.scores:[];
-  var hasCourse=scores.some(function(v){return v!==undefined;});
+    shareModeLabel(),540,182);
   if(hasCourse){
     var tot=courseTotals();
     ctx.fillStyle="#ffffff";ctx.font="900 170px sans-serif";
@@ -9815,20 +9980,42 @@ function drawShareCard(){
 }
 function shareScoreCard(){
   var cv=drawShareCard();
+  /* dedicated text for this shot/mode; the link rides in the Web
+     Share url field, and is appended in the copy fallback */
+  var shareText=buildShareText(false);
+  var copyText=buildShareText(true);
+  var title="口袋體感高爾夫遊戲｜"+shareModeLabel()+
+    (S.lastScore!=null?" "+S.lastScore+" 分":"");
   cv.toBlob(function(blob){
     if(!blob){toast("成績卡產生失敗，請再試一次");return;}
     var file=null;
     try{file=new File([blob],"pocket-golf-scorecard.png",{type:"image/png"});}catch(e){}
-    if(file&&navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){
-      navigator.share({files:[file],title:"口袋體感高爾夫成績卡"}).catch(function(){});
-      return;
+    function downloadAndCopy(){
+      var a=document.createElement("a");
+      a.href=URL.createObjectURL(blob);
+      a.download="pocket-golf-scorecard.png";
+      document.body.appendChild(a);a.click();
+      setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},800);
+      copyShareText(copyText,function(){
+        toast("成績卡已下載，分享文字與連結已複製，貼上即可分享");
+      },function(){
+        toast("成績卡已下載，分享連結："+PUBLIC_URL);
+      });
     }
-    var a=document.createElement("a");
-    a.href=URL.createObjectURL(blob);
-    a.download="pocket-golf-scorecard.png";
-    document.body.appendChild(a);a.click();
-    setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},800);
-    toast("成績卡圖片已下載");
+    if(file&&navigator.share&&navigator.canShare){
+      var payload={files:[file],title:title,text:shareText,url:PUBLIC_URL};
+      if(!navigator.canShare(payload)){
+        payload={files:[file],title:title,text:copyText};
+      }
+      if(navigator.canShare(payload)){
+        navigator.share(payload).catch(function(err){
+          if(err&&err.name==="AbortError")return; /* user cancelled */
+          downloadAndCopy();
+        });
+        return;
+      }
+    }
+    downloadAndCopy();
   },"image/png");
 }
 
