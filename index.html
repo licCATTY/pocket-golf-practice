@@ -51,7 +51,9 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;min
 #stage:active{cursor:grabbing}
 .overlayCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 /* First Impact diagram: brief (~0.6s), then flight follows automatically */
-.impactOverlay{position:absolute;inset:0;z-index:18;background:#17301f}
+.impactOverlay{position:absolute;left:10px;right:10px;top:9%;height:min(66%,560px);z-index:18;
+  background:#17301f;border-radius:18px;overflow:hidden;
+  border:1px solid rgba(255,255,255,.22);box-shadow:0 24px 60px rgba(0,0,0,.6)}
 .impactOverlay canvas{display:block;width:100%;height:100%}
 /* impact flash: visual fallback where vibrate is unsupported (iOS Safari) */
 .impactFlash{position:absolute;left:50%;top:56%;width:190px;height:190px;z-index:8;pointer-events:none;
@@ -354,11 +356,19 @@ body[data-handed="L"] .resClubHead{transform:scaleX(-1)}
 .scoreNum small{font-size:15px;color:var(--mut)}
 .verdict{font-size:16px;font-weight:900}
 .stars{font-size:19px;letter-spacing:3px;color:var(--acc2);line-height:1.2;text-shadow:0 2px 12px rgba(233,180,76,.35)}
-.coreStrip{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:11px}
-.coreCell{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:13px;padding:8px 4px;text-align:center;min-width:0}
-.coreCell .v{font-size:14.5px;letter-spacing:-.02em;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* TPS-style dark data tiles: small orange label over a big white
+   number. Core four on the result; the rest stays folded. */
+.coreStrip{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:10px}
+.coreCell{display:flex;flex-direction:column;background:linear-gradient(165deg,rgba(20,30,24,.96),rgba(7,13,9,.96));
+  border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:7px 4px 8px;text-align:center;min-width:0;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.coreCell .k{order:-1;font-size:9.5px;color:#e08a4c;font-weight:900;letter-spacing:.08em;line-height:1.3;white-space:nowrap}
+.coreCell .v{font-size:19px;letter-spacing:-.02em;font-weight:900;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.25}
 .coreCell .v small{font-size:10.5px;color:var(--mut)}
-.coreCell .k{font-size:10.5px;color:var(--mut);margin-top:3px;line-height:1.35}
+.landingToggle{position:absolute;top:10px;right:10px;z-index:5;min-height:34px;
+  padding:6px 12px;border-radius:999px;border:1px solid rgba(201,241,111,.55);
+  background:rgba(8,16,9,.78);color:#eaffd0;font-size:12.5px;font-weight:900}
+.landingToggle.off{opacity:.55;border-color:rgba(255,255,255,.25);color:#d5dfd0}
 .pathDiag{margin:8px 0 0;font-size:13.5px;line-height:1.55;color:#ffe9a8}
 body[data-scene="address"] #countChip{display:none!important}
 .resShapeLine{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;flex:none}
@@ -376,10 +386,11 @@ summary{cursor:pointer;font-weight:800;font-size:14px;color:var(--acc);padding:8
   border-radius:12px;font-size:14px;line-height:1.55;margin-top:8px}
 .groupLab{font-size:12px;color:var(--dim);letter-spacing:.16em;margin:14px 0 8px;font-weight:800}
 .metricGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:10px}
-.metric{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:14px;padding:11px 12px}
-.metric .v{font-size:20px;font-weight:900;font-variant-numeric:tabular-nums}
+.metric{display:flex;flex-direction:column;background:linear-gradient(165deg,rgba(20,30,24,.96),rgba(7,13,9,.96));
+  border:1px solid rgba(255,255,255,.13);border-radius:12px;padding:10px 12px}
+.metric .v{font-size:21px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums;line-height:1.25}
 .metric .v small{font-size:11px;color:var(--mut)}
-.metric .k{font-size:12px;color:var(--mut);margin-top:2px;line-height:1.45}
+.metric .k{order:-1;font-size:10.5px;color:#e08a4c;font-weight:800;letter-spacing:.04em;line-height:1.4}
 .metric .tag{font-size:11px;font-weight:900;margin-top:5px}
 .tag.ok{color:var(--good)} .tag.warn{color:var(--acc2)} .tag.bad{color:var(--bad)}
 /* ===== drawer (overlay bottom sheet) ===== */
@@ -664,7 +675,7 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
       <div class="bagDock" id="bagDock">
         <button class="clubBadge" id="clubBadge" aria-label="目前使用的球桿，點按開啟球袋選桿">
           <span class="clubHead" id="clubHeadIcon" aria-hidden="true"></span>
-          <span class="clubCircle"><b id="clubBadgeId">7I</b><span>使用中</span></span>
+          <span class="clubCircle"><b id="clubBadgeId">7I</b><span id="clubBadgeTarget">150y</span></span>
         </button>
         <button class="bagBtn" id="bagBtn" aria-label="開啟球袋選球桿" aria-expanded="false" aria-controls="clubPicker">
           <svg viewBox="0 0 68 84" aria-hidden="true">
@@ -757,6 +768,7 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
 
     <section class="result" id="resultCard" aria-live="polite" aria-label="擊球結果">
       <canvas id="flightCanvas" title="點按跳過擊球特寫；飛行結束後點按重播特寫與飛行" aria-label="擊球特寫慢動作與飛行軌跡，點按可跳過或重播"></canvas>
+      <button class="landingToggle" id="landingToggle" aria-pressed="true" aria-label="切換落點俯視小圖顯示">落點圖</button>
       <div class="scoreRow">
         <div>
           <div class="carryNum"><span id="resCarry">—</span><small id="resCarryUnit"> y</small></div>
@@ -769,11 +781,12 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
         </div>
       </div>
       <p class="resShapeLine" style="font-size:15px;line-height:1.55;margin:10px 0 0"><b id="resShape"></b><span id="resWeak" style="color:var(--mut)"></span></p>
+      <div class="coreStrip" id="coreStrip" aria-label="核心數據"></div>
       <div class="btnRow">
         <button class="resBag" id="resBagBtn" aria-label="開啟球袋換球桿" aria-expanded="false" aria-controls="clubPicker">
           <span class="resClubStack">
             <span class="resClubHead" id="resClubHead" aria-hidden="true"></span>
-            <span class="resClubCircle"><b id="resClubId">7I</b><span>使用中</span></span>
+            <span class="resClubCircle"><b id="resClubId">7I</b><span id="resClubTarget">150y</span></span>
           </span>
           <svg class="resBagSvg" viewBox="0 0 40 52" aria-hidden="true">
             <g stroke="#b9c8b4" stroke-width="2" stroke-linecap="round">
@@ -797,7 +810,6 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
           <div class="resSheetHead"><b>詳細推估數據（遊戲推估，僅供娛樂參考）</b>
             <button id="resSheetClose" aria-label="關閉詳細推估數據">✕ 關閉</button></div>
           <p class="pathDiag" id="pathDiag"></p>
-          <div class="coreStrip" id="coreStrip" aria-label="核心指標"></div>
           <p class="sub" id="resSub" style="margin-top:10px"></p>
           <ul class="tips" id="resTips"></ul>
           <div id="resGroups"></div>
@@ -1347,7 +1359,7 @@ var S={
   postureLatch:null, sensorSuppressed:false, orientRef:null, orientDelta:{a:0,b:0,g:0},
   samples:[], swingStart:0, topTime:0, impactTime:0, topPos:0, impacted:false,
   trail:[], ballAnim:null, impactSnap:null, lastImpact:null,
-  impactOverlay:null, impactSeen:false, resultPendingSince:0, impactTimer:0,
+  impactOverlay:null, impactSeen:false, showLanding:true, resultPendingSince:0, impactTimer:0,
   hitStop:null, shake:null,
   lastScore:null, streak:load("streak",0),
   history:load("history",[]), drag:null, demoAnim:null, settleSince:0,
@@ -1424,11 +1436,13 @@ function courseRemaining(){
 function courseOnGreen(){return S.mode==="course"&&!S.course.done&&S.course.strokes>0&&S.course.lie==="果嶺";}
 
 /* ================= build UI ================= */
-/* Detailed club-head rendering per club type (TPS-style): metallic
-   gradients, face grooves, hosel + ferrule, tapered shaft and grip.
-   Driver = big dark crown, iron = blade, wedge = round toe + thick
-   bounce sole, putter = mallet. Used above the 7I badge, in the
-   result bag, the club picker and the drawer grid. */
+/* Detailed club rendering per club type, TPS-style design language
+   (original artwork, no brand assets): elongated head, toe at the
+   far end, heel at the shaft end, hosel neck rising from the heel
+   into a shaft at a real lie angle (driver/wood ~58 deg, iron/wedge
+   ~62 deg, putter ~70 deg from the ground) — never a near-horizontal
+   stick. Used above the club badge, in the result bag, the club
+   picker and the drawer grid. */
 var clubIconSeq=0;
 function clubHeadIcon(c){
   var n=++clubIconSeq;
@@ -1439,7 +1453,7 @@ function clubHeadIcon(c){
     '<linearGradient id="chFace'+n+'" x1="0" y1="0" x2="1" y2="1">'+
       '<stop offset="0" stop-color="#eef3f7"/><stop offset=".55" stop-color="#aebbc8"/>'+
       '<stop offset="1" stop-color="#718394"/></linearGradient>'+
-    '<radialGradient id="chCrown'+n+'" cx=".34" cy=".22" r="1.05">'+
+    '<radialGradient id="chCrown'+n+'" cx=".34" cy=".2" r="1.05">'+
       '<stop offset="0" stop-color="#5d7186"/><stop offset=".42" stop-color="#232f3c"/>'+
       '<stop offset="1" stop-color="#0b1118"/></radialGradient>'+
     '<linearGradient id="chShaft'+n+'" x1="0" y1="1" x2="1" y2="0">'+
@@ -1448,75 +1462,94 @@ function clubHeadIcon(c){
     '<linearGradient id="chGold'+n+'" x1="0" y1="0" x2="0" y2="1">'+
       '<stop offset="0" stop-color="#f2d492"/><stop offset="1" stop-color="#b57f2a"/></linearGradient>'+
     '</defs>';
-  var shadow='<ellipse cx="30" cy="46.5" rx="25" ry="3" fill="rgba(0,0,0,.38)"/>';
-  /* shaft + grip, leaving the hosel toward the top-right */
-  function shaft(x,y){
-    var gx=x+(74-x)*.58,gy=y+(2-y)*.58;
-    return '<line x1="'+x+'" y1="'+y+'" x2="74" y2="2" stroke="url(#chShaft'+n+')" stroke-width="4.6" stroke-linecap="round"/>'+
-      '<line x1="'+(x+.8)+'" y1="'+(y-1)+'" x2="72.5" y2="1.2" stroke="rgba(255,255,255,.65)" stroke-width="1.3" stroke-linecap="round"/>'+
-      '<line x1="'+gx+'" y1="'+gy+'" x2="74" y2="2" stroke="#20291f" stroke-width="7" stroke-linecap="round"/>'+
-      '<line x1="'+gx+'" y1="'+gy+'" x2="74" y2="2" stroke="rgba(255,255,255,.16)" stroke-width="7" stroke-dasharray="1.6 3.2" stroke-linecap="round"/>'+
-      '<circle cx="'+gx+'" cy="'+gy+'" r="3.1" fill="none" stroke="#a9dc55" stroke-width="1.7"/>';
+  var shadow='<ellipse cx="27" cy="49.2" rx="23" ry="2.6" fill="rgba(0,0,0,.38)"/>';
+  /* Shaft + grip leaving the heel hosel at the club's lie angle.
+     Grip occupies the far ~38% of the visible shaft, like a real
+     grip on a cropped product shot; shaft is thin, grip thicker. */
+  function shaft(hx,hy,lieDeg,len){
+    var a=lieDeg*Math.PI/180,dx=Math.cos(a),dy=-Math.sin(a);
+    var ex=hx+dx*len,ey=hy+dy*len;
+    var gx=hx+dx*len*.62,gy=hy+dy*len*.62;
+    return '<line x1="'+hx+'" y1="'+hy+'" x2="'+ex+'" y2="'+ey+
+        '" stroke="url(#chShaft'+n+')" stroke-width="3.1" stroke-linecap="round"/>'+
+      '<line x1="'+(hx-dy*.8)+'" y1="'+(hy+dx*.8)+'" x2="'+(gx-dy*.8)+'" y2="'+(gy+dx*.8)+
+        '" stroke="rgba(255,255,255,.65)" stroke-width="1" stroke-linecap="round"/>'+
+      '<line x1="'+gx+'" y1="'+gy+'" x2="'+ex+'" y2="'+ey+
+        '" stroke="#20291f" stroke-width="5.4" stroke-linecap="round"/>'+
+      '<line x1="'+gx+'" y1="'+gy+'" x2="'+ex+'" y2="'+ey+
+        '" stroke="rgba(255,255,255,.16)" stroke-width="5.4" stroke-dasharray="1.5 3" stroke-linecap="round"/>'+
+      '<circle cx="'+gx+'" cy="'+gy+'" r="2.9" fill="none" stroke="#a9dc55" stroke-width="1.5"/>';
   }
-  function hosel(x,y){
-    return '<path d="M'+(x-5)+' '+(y+7)+' L'+x+' '+y+' L'+(x+5)+' '+(y+2.5)+' L'+(x+1.5)+' '+(y+9)+' Z" fill="url(#chSilver'+n+')" stroke="rgba(20,30,40,.45)"/>'+
-      '<line x1="'+(x-.5)+'" y1="'+(y+1.5)+'" x2="'+(x+3.4)+'" y2="'+(y-1.6)+'" stroke="#141c16" stroke-width="5.4" stroke-linecap="round"/>'+
-      '<line x1="'+(x+1.6)+'" y1="'+(y-.2)+'" x2="'+(x+3.1)+'" y2="'+(y-1.4)+'" stroke="#a9dc55" stroke-width="1.6" stroke-linecap="round"/>';
+  /* Hosel neck: tapered tube from the heel along the shaft axis,
+     then a black ferrule with accent ring where the shaft enters. */
+  function hosel(hx,hy,lieDeg){
+    var a=lieDeg*Math.PI/180,dx=Math.cos(a),dy=-Math.sin(a);
+    var px=-dy,py=dx;
+    function pt(t,w){return (hx+dx*t+px*w).toFixed(1)+' '+(hy+dy*t+py*w).toFixed(1);}
+    return '<path d="M'+pt(-2.5,3)+' L'+pt(6.5,2.1)+' L'+pt(6.5,-2.1)+' L'+pt(-2.5,-3)+
+        ' Z" fill="url(#chSilver'+n+')" stroke="rgba(20,30,40,.45)"/>'+
+      '<line x1="'+(hx+dx*6.5)+'" y1="'+(hy+dy*6.5)+'" x2="'+(hx+dx*9.5)+'" y2="'+(hy+dy*9.5)+
+        '" stroke="#141c16" stroke-width="4.4" stroke-linecap="round"/>'+
+      '<line x1="'+(hx+dx*8.2)+'" y1="'+(hy+dy*8.2)+'" x2="'+(hx+dx*9.3)+'" y2="'+(hy+dy*9.3)+
+        '" stroke="#a9dc55" stroke-width="4.4" stroke-linecap="round"/>';
   }
-  function grooves(y0,count,step,x0,x1,slope){
-    var g='';
-    for(var i=0;i<count;i++){
-      var y=y0+i*step;
-      g+='<line x1="'+x0+'" y1="'+y+'" x2="'+x1+'" y2="'+(y+slope)+'" stroke="rgba(38,50,62,.62)" stroke-width="1.7" stroke-linecap="round"/>'+
-         '<line x1="'+x0+'" y1="'+(y+1.1)+'" x2="'+x1+'" y2="'+(y+slope+1.1)+'" stroke="rgba(255,255,255,.38)" stroke-width=".9" stroke-linecap="round"/>';
-    }
-    return g;
-  }
-  var head='';
+  var head='',shaftSvg='',hoselSvg='';
   if(c.type==="driver"||c.type==="wood"||c.type==="hybrid"){
-    var s=c.type==="driver"?1:c.type==="wood"?.9:.8;
-    head='<g transform="translate('+(30-30*s)+' '+(45-45*s)+') scale('+s+')">'+
-      '<path d="M8 21Q7.5 9.5 22 7Q44 4 53.5 16Q60.5 25.5 53 36Q45 45 28 44.2Q12.5 43.4 8.8 33.5Q7.4 27.5 8 21Z" fill="url(#chCrown'+n+')" stroke="rgba(6,12,16,.65)"/>'+
-      '<path d="M14 12.5Q30 6.5 46 13" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="2.4" stroke-linecap="round"/>'+
-      '<path d="M16 17Q34 11.5 50 20" fill="none" stroke="rgba(255,255,255,.13)" stroke-width="3.4" stroke-linecap="round"/>'+
-      '<path d="M10.5 16.5Q20 12.8 24 19.5Q26.2 29.5 22 38.2Q14.5 40.2 10.8 33Q8.8 24.5 10.5 16.5Z" fill="url(#chFace'+n+')" stroke="rgba(20,30,40,.5)"/>'+
-      grooves(21,3,5,12.5,22.5,-.6)+
-      '<line x1="17" y1="16" x2="17.5" y2="37" stroke="rgba(38,50,62,.4)" stroke-width="1.4"/>'+
-      '<path d="M28.5 11.5l4.5 3.4-4.5 3.2" fill="none" stroke="#eaffd0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'+
-      '<path d="M34 40.5Q47 39 53 30" fill="none" stroke="#a9dc55" stroke-width="2.6" stroke-linecap="round" opacity=".85"/>'+
-      '<path d="M13 41.5Q30 45.5 47 40" fill="none" stroke="rgba(0,0,0,.55)" stroke-width="2.6" stroke-linecap="round"/>'+
-      '<circle cx="45.5" cy="34.5" r="2.6" fill="#39485a" stroke="rgba(255,255,255,.55)"/>'+
-      (c.type==="hybrid"?'<path d="M26 43.5Q38 44 48 38M24 40.5Q37 41 50 34" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.8" stroke-linecap="round"/>':'')+
-      '</g>'+hosel(50,11)+shaft(52,9);
+    var s=c.type==="driver"?1:c.type==="wood"?.92:.84;
+    var hx=48*s+2,hy=52-(52-22)*s;
+    shaftSvg=shaft(hx,hy,58,25);
+    head='<g transform="translate(2 '+(52-52*s)+') scale('+s+')">'+
+      /* crown: wide toe-to-heel, low profile, face band at the toe-side
+         front edge, heel rising to the hosel at the right */
+      '<path d="M6 35Q4.5 23 16 18.5Q33 13.5 45 19.5Q52 23 50.5 32.5Q49 44 37 47L17 47.5Q7.5 47 6 35Z" fill="url(#chCrown'+n+')" stroke="rgba(6,12,16,.65)"/>'+
+      '<path d="M13 20Q30 14.5 44 20" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="2.2" stroke-linecap="round"/>'+
+      '<path d="M15 25Q32 19.5 47 26" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="3" stroke-linecap="round"/>'+
+      '<path d="M6.2 34Q5.2 24.5 12.5 20.5L18.5 21.5Q15 32 17.5 46.8L15 47.3Q7.8 46.8 6.2 34Z" fill="url(#chFace'+n+')" stroke="rgba(20,30,40,.5)"/>'+
+      '<g stroke="rgba(38,50,62,.6)" stroke-width="1.5" stroke-linecap="round">'+
+      '<path d="M8.5 28.5Q12 29.5 15.5 28.8"/><path d="M8.2 33.5Q12 34.5 15.8 33.8"/>'+
+      '<path d="M8.8 38.5Q12.5 39.5 16 38.8"/></g>'+
+      '<path d="M24 19.5l4.2 3-4.2 2.8" fill="none" stroke="#eaffd0" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'+
+      '<path d="M33 44.5Q45 42.5 49.5 33" fill="none" stroke="#a9dc55" stroke-width="2.4" stroke-linecap="round" opacity=".85"/>'+
+      '<path d="M14 46.8Q30 49 44 45.5" fill="none" stroke="rgba(0,0,0,.55)" stroke-width="2.4" stroke-linecap="round"/>'+
+      '<circle cx="42" cy="39" r="2.4" fill="#39485a" stroke="rgba(255,255,255,.55)"/>'+
+      (c.type==="hybrid"?'<path d="M25 45.5Q37 45.5 46 40M23 42.5Q36 42.5 48 36" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.7" stroke-linecap="round"/>':'')+
+      '</g>';
+    hoselSvg=hosel(hx,hy,58);
   }else if(c.type==="putter"){
-    head='<path d="M9 17.5L45 14.8Q54 14.8 54 23.5L54 33.5Q54 41.5 45.5 41.8L15 42.8Q7.5 42.8 7.5 35L7.5 24.5Q7.5 18.4 9 17.5Z" fill="url(#chSilver'+n+')" stroke="rgba(20,30,40,.5)"/>'+
-      '<path d="M7.5 20L18 19.2L18 42.2L15 42.8Q7.5 42.8 7.5 35Z" fill="url(#chFace'+n+')"/>'+
-      '<g stroke="rgba(38,50,62,.5)" stroke-width="1.3"><line x1="10.5" y1="21" x2="10.5" y2="41"/><line x1="13.5" y1="20.6" x2="13.5" y2="41.4"/><line x1="16.5" y1="20.2" x2="16.5" y2="41.8"/></g>'+
-      '<rect x="29" y="20" width="20.5" height="16.5" rx="4.5" fill="#232f3c" stroke="rgba(255,255,255,.35)"/>'+
-      '<line x1="19.5" y1="28.4" x2="49" y2="27.2" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>'+
-      '<circle cx="34" cy="24" r="2.2" fill="#8596a8"/><circle cx="44.5" cy="33" r="2.2" fill="#8596a8"/>'+
-      '<path d="M11 17.8Q30 15 50 16.2" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="2" stroke-linecap="round"/>'+
-      hosel(49,12)+shaft(51,10);
+    shaftSvg=shaft(43,32,70,27);
+    head='<path d="M9 31.5L41 31.5Q47.5 31.5 47.5 37L47.5 42Q47.5 47.5 41 47.5L12 47.5Q6.5 47.5 6.5 42L6.5 36.5Q6.5 31.5 9 31.5Z" fill="url(#chSilver'+n+')" stroke="rgba(20,30,40,.5)"/>'+
+      '<path d="M6.5 33L14.5 33L14.5 47.5L12 47.5Q6.5 47.5 6.5 42Z" fill="url(#chFace'+n+')"/>'+
+      '<g stroke="rgba(38,50,62,.5)" stroke-width="1.2"><line x1="9" y1="34" x2="9" y2="46.5"/><line x1="11.8" y1="34" x2="11.8" y2="46.8"/></g>'+
+      '<rect x="27" y="34.5" width="17" height="10" rx="3.5" fill="#232f3c" stroke="rgba(255,255,255,.35)"/>'+
+      '<line x1="15.5" y1="39.5" x2="43" y2="39.5" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>'+
+      '<circle cx="32" cy="36.8" r="1.9" fill="#8596a8"/><circle cx="40" cy="42.2" r="1.9" fill="#8596a8"/>'+
+      '<path d="M9 32.5Q27 30.8 44 32.2" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="1.8" stroke-linecap="round"/>';
+    hoselSvg=hosel(43,32,70);
   }else{
     var wedge=c.type==="wedge";
+    shaftSvg=shaft(44,wedge?34.5:35.5,62,29);
+    /* Iron/wedge blade, cavity-back view like the TPS club icon:
+       long low blade, rounded toe at the left, flat sole, topline
+       sloping down from toe to heel, heel flowing into the hosel.
+       Wedge: taller rounder toe and a thicker bounce sole. */
     head='<path d="'+(wedge?
-        'M10 14Q6 27 12 39Q15 44.2 23 43.8L41 42.2Q49 41.2 49 33L48 21Q47.2 14 39 13.4L19 11Q12 10.6 10 14Z':
-        'M9 15Q7 26 11 38Q13.2 43.2 20 43L42 41.2Q49 40.2 49 33L48 22Q48 15.8 41 15L18 12.2Q11 11.6 9 15Z')+
+        'M7 37Q6.5 29.5 14.5 29L36 32.5Q44.5 34 44.5 39.5L44 45Q43.5 47.5 38 47.5L14 47.8Q7.5 47.8 7 37Z':
+        'M7 38.5Q6.5 32 13 31.5L37.5 34.5Q44.5 35.5 44.5 40L44 45.2Q43.8 47.5 39 47.5L13.5 47.8Q7.5 47.8 7 38.5Z')+
       '" fill="url(#chSilver'+n+')" stroke="rgba(20,30,40,.52)"/>'+
       '<path d="'+(wedge?
-        'M13.5 16.5L40 15.2Q44.4 15.2 44.4 20L44.8 32.5Q44.8 37.2 39.5 37.8L21 39.2Q16 39.2 14.4 34Q12.6 25 13.5 16.5Z':
-        'M13 17L40 15.6Q44.2 15.6 44.2 20.2L44.6 32.8Q44.6 37.2 40 37.8L20.5 39.2Q15.8 39.2 14.2 34.2Q12.4 25.2 13 17Z')+
-      '" fill="url(#chFace'+n+')"/>'+
-      grooves(wedge?19.5:20.5,wedge?5:4,wedge?3.9:4.4,17,41.5,wedge?1.4:.8)+
-      '<path d="M11.5 15.2Q28 11.8 46.5 15.8" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="2.1" stroke-linecap="round"/>'+
+        'M13 34.5L35.5 36.8Q39.5 37.4 39.3 40.5L39 43.5L15.5 44Q12.5 43.8 12.6 39.5Z':
+        'M13 36L36.5 38Q40 38.6 39.8 41.5L39.5 44.2L15.5 44.6Q12.5 44.4 12.6 40Z')+
+      '" fill="rgba(43,56,70,.5)" stroke="rgba(255,255,255,.4)"/>'+
+      '<path d="'+(wedge?'M9 31.5Q24 29.8 42 34.8':'M9.5 33.2Q25 32.2 42.5 36.2')+
+      '" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="1.9" stroke-linecap="round"/>'+
       (wedge?
-        '<path d="M12.5 39.5Q29 45 47.5 38.5L47.8 34.5Q30 40.5 14 36Z" fill="url(#chGold'+n+')" opacity=".92"/>':
-        '<path d="M12 39.8Q29 44.4 47.6 38.6" fill="none" stroke="rgba(38,50,62,.55)" stroke-width="3" stroke-linecap="round"/>')+
-      '<circle cx="16.5" cy="35.5" r="1.9" fill="#39485a" stroke="rgba(255,255,255,.6)"/>'+
-      '<path d="M38 12.8l5.5 2.2" stroke="#a9dc55" stroke-width="2.2" stroke-linecap="round"/>'+
-      hosel(46,13)+shaft(48.5,11);
+        '<path d="M8.5 44.8Q25 48.6 43.5 45.2L43.8 42.8Q26 45.8 10 42.6Z" fill="url(#chGold'+n+')" opacity=".92"/>':
+        '<path d="M9 46.2Q26 48.4 43.5 45.8" fill="none" stroke="rgba(38,50,62,.55)" stroke-width="2.6" stroke-linecap="round"/>')+
+      '<circle cx="16" cy="41.5" r="1.7" fill="#39485a" stroke="rgba(255,255,255,.6)"/>'+
+      '<path d="M36 35.2l5 1.6" stroke="#a9dc55" stroke-width="2" stroke-linecap="round"/>';
+    hoselSvg=hosel(44,wedge?34.5:35.5,62);
   }
-  return '<svg viewBox="0 0 76 50" aria-hidden="true">'+defs+shadow+head+'</svg>';
+  return '<svg viewBox="0 0 76 52" aria-hidden="true">'+defs+shadow+shaftSvg+head+hoselSvg+'</svg>';
 }
 function clubIcon(c){return clubHeadIcon(c);}
 /* suggested target distance per club; manual fine-tune stays within
@@ -1590,6 +1623,8 @@ function updateBagDock(){
   var putt=isPuttContext();
   badge.classList.toggle("putter",putt||S.club==="Putter");
   $("clubBadgeId").textContent=putt?"推桿":(S.club==="Putter"?"推桿":S.club);
+  var bt=$("clubBadgeTarget");
+  if(bt)bt.textContent=putt?"果嶺":S.target+"y";
   badge.setAttribute("aria-label","目前使用的球桿："+(putt?"推桿（推桿模式自動使用）":club().name+"，點按開啟球袋選桿"));
   /* TPS-style club head above the badge, synced to the current club
      (putter head in putting context); cached so diag refreshes do
@@ -1603,6 +1638,7 @@ function updateBagDock(){
   if(rb){
     rb.classList.toggle("hidden",putt);
     $("resClubId").textContent=S.club==="Putter"?"推桿":S.club;
+    var rt=$("resClubTarget");if(rt)rt.textContent=S.target+"y";
     rb.setAttribute("aria-label","目前球桿 "+club().name+"，開啟球袋換球桿");
     var rh=$("resClubHead");
     if(rh&&rh.dataset.club!==club().id){
@@ -3487,10 +3523,9 @@ function finalizeFullSwing(m){
      weakTxt:weak+(weakFx.length?"。這一桿實際影響："+weakFx.join("；"):"")+"。",
      pathDiag:"Impact 推估（娛樂參考）："+est.diag,
      impact:est,ground:groundType(),teeH:est.teeH,
-     core:[["Tempo Ratio",m.tempo.toFixed(1)+":1"],
-       ["Club Speed",Math.round(clubSpeed)+" mph"],
-       ["Ball Speed",Math.round(ballSpeed)+" mph"],
-       ["Face to Path",fmtDeg(est.dispFtp)]]});
+     core:[["CARRY",Math.round(carry)+" y"],["TOTAL",Math.round(total)+" y"],
+       ["CLUB SPEED",Math.round(clubSpeed)+" mph"],
+       ["BALL SPEED",Math.round(ballSpeed)+" mph"]]});
   recordHistory(S.mode==="course"?"course":"swing",score,
     S.club+" · 節奏 "+m.tempo.toFixed(1)+":1 · hinge "+Math.round(m.hingePeak)+"°",m.tempo);
   S.swingHist.push({mode:S.mode,tempo:m.tempo,hingePeak:m.hingePeak,
@@ -3798,7 +3833,7 @@ function drawImpactCloseup(ctx,w,h,f,t,opts){
   if(hold)tl={stage:"freeze",faceR:putt?.28:.68,comp:0,sep:1,arrow:1};
   var metricsH=clamp(h*.27,58,76);
   var sceneH=h-metricsH;
-  var br=clamp(sceneH*.17,17,28);
+  var br=clamp(sceneH*.145,15,24);
   var cy0=sceneH*.52;
   /* backdrop: top-down turf */
   var bg=ctx.createRadialGradient(w*.5,sceneH*.45,30,w*.5,sceneH*.5,w*.75);
@@ -3816,10 +3851,14 @@ function drawImpactCloseup(ctx,w,h,f,t,opts){
     ctx.fillStyle="rgba(0,0,0,.12)";
     for(var si=0;si<130;si++)ctx.fillRect((si*83)%w,(si*47)%sceneH,1.6,3.6);
   }
-  /* head geometry (top-down: toe up, heel + shaft down, face to target) */
-  var headW=br*(est.clubType==="driver"?2.05:est.clubType==="wood"?1.8:
-    est.clubType==="hybrid"?1.5:putt?1.15:est.clubType==="wedge"?.95:.82);
-  var headL=br*(putt?2.85:2.62);
+  /* head geometry (top-down: toe up, heel + shaft down, face to
+     target) at real proportions vs the ball: iron blade ~1.8x ball
+     diameter long, driver crown ~2.3x, mallet putter ~2.2x; depth
+     face-to-back follows the same clubHeadDims ratios as Address */
+  var headL=br*(est.clubType==="driver"?4.55:est.clubType==="wood"?4.3:
+    est.clubType==="hybrid"?4.05:putt?4.35:est.clubType==="wedge"?3.6:3.65);
+  var headW=headL*(est.clubType==="driver"?.86:est.clubType==="wood"?.78:
+    est.clubType==="hybrid"?.69:putt?.51:est.clubType==="wedge"?.44:.39);
   var contactCx=w*(dirSign===1?.60:.40);
   var ballCx0=contactCx+tgt*(headW/2+br);
   /* direction vectors; positive display angle tilts toward the top of
@@ -3929,38 +3968,53 @@ function drawImpactCloseup(ctx,w,h,f,t,opts){
     ctx.closePath();ctx.fill();
     ctx.globalAlpha=1;
   }
-  /* ---- shaft + clubhead (top-down, detailed rendering) ---- */
-  var heelX=hcX-tgt*headW*.08,heelY=hcY+headL/2;
-  var shaftEndX=heelX-tgt*br*.3,shaftEndY=sceneH-4;
+  /* ---- shaft + clubhead (top-down, same anatomy as Address) ----
+     Hosel neck continues out of the heel along the shaft axis;
+     shaft slants toward the target side going down (hands ahead
+     of the ball), putter more upright than irons/woods. */
+  var heelX=hcX-tgt*headW*.16,heelY=hcY+headL*.42;
+  var slantI=putt?.2:(est.clubType==="driver"||est.clubType==="wood"||
+    est.clubType==="hybrid")?.34:.3;
+  var shaftEndY=sceneH-2;
+  var shaftEndX=heelX+tgt*Math.min((shaftEndY-heelY)*slantI,64);
   var sdx=shaftEndX-heelX,sdy=shaftEndY-heelY,slen=Math.hypot(sdx,sdy)||1;
-  var spx=-sdy/slen,spy=sdx/slen;
-  function impShaft(t0,t1,w0,w1,fill){
-    var ax=heelX+sdx*t0,ay=heelY+sdy*t0,bx3=heelX+sdx*t1,by3=heelY+sdy*t1;
+  var ux=sdx/slen,uy=sdy/slen,spx=-uy,spy=ux;
+  function impShaft(d0,d1,w0,w1,fill){
+    var ax=heelX+ux*d0,ay=heelY+uy*d0,bx3=heelX+ux*d1,by3=heelY+uy*d1;
     ctx.fillStyle=fill;ctx.beginPath();
     ctx.moveTo(ax+spx*w0,ay+spy*w0);ctx.lineTo(bx3+spx*w1,by3+spy*w1);
     ctx.lineTo(bx3-spx*w1,by3-spy*w1);ctx.lineTo(ax-spx*w0,ay-spy*w0);
     ctx.closePath();ctx.fill();
   }
+  var hoselLenI=Math.min(headL*.3,24),ferruleLenI=7;
+  var gripLenI=clamp(slen*.36,20,54),gripStartI=slen-gripLenI;
+  var ihg=ctx.createLinearGradient(heelX+spx*5,heelY,shaftEndX-spx*5,shaftEndY);
+  ihg.addColorStop(0,"#eef3f7");ihg.addColorStop(.55,"#93a5b6");ihg.addColorStop(1,"#4a5a6a");
+  impShaft(-6,hoselLenI,br*.2,br*.15,ihg);                 /* hosel neck */
+  impShaft(hoselLenI,hoselLenI+ferruleLenI,br*.155,br*.145,"#141c16"); /* ferrule */
+  impShaft(hoselLenI+ferruleLenI-2.5,hoselLenI+ferruleLenI,br*.15,br*.145,"#a9dc55");
   var isg=ctx.createLinearGradient(heelX+spx*4,heelY,shaftEndX-spx*4,shaftEndY);
   isg.addColorStop(0,"#e8eef4");isg.addColorStop(.5,"#9fb0c0");isg.addColorStop(1,"#4a5a6a");
-  impShaft(0,.6,br*.11,br*.09,isg);
+  impShaft(hoselLenI+ferruleLenI,gripStartI+2,br*.135,br*.115,isg);
   ctx.strokeStyle="rgba(255,255,255,.7)";ctx.lineWidth=1.2;ctx.lineCap="round";
-  ctx.beginPath();ctx.moveTo(heelX+spx*br*.05,heelY+spy*br*.05);
-  ctx.lineTo(heelX+sdx*.58+spx*br*.04,heelY+sdy*.58+spy*br*.04);ctx.stroke();
-  impShaft(0,.06,br*.14,br*.13,"#141c16");       /* ferrule */
-  impShaft(.06,.085,br*.13,br*.125,"#a9dc55");   /* accent ring */
+  ctx.beginPath();
+  ctx.moveTo(heelX+ux*(hoselLenI+ferruleLenI)+spx*br*.055,
+    heelY+uy*(hoselLenI+ferruleLenI)+spy*br*.055);
+  ctx.lineTo(heelX+ux*(gripStartI-3)+spx*br*.045,
+    heelY+uy*(gripStartI-3)+spy*br*.045);ctx.stroke();
   var igg=ctx.createLinearGradient(heelX+spx*5,heelY,shaftEndX-spx*5,shaftEndY);
   igg.addColorStop(0,"#3a463c");igg.addColorStop(.5,"#1d261f");igg.addColorStop(1,"#0d130e");
-  impShaft(.56,1,br*.16,br*.17,igg);             /* wrapped grip */
+  impShaft(gripStartI,slen,br*.22,br*.235,igg);            /* wrapped grip */
   ctx.strokeStyle="rgba(255,255,255,.14)";ctx.lineWidth=1.3;
-  for(var igi=0;igi<6;igi++){
-    var igt=.62+igi*.06,igx=heelX+sdx*igt,igy=heelY+sdy*igt;
+  for(var igi=1;igi<5;igi++){
+    var igd=gripStartI+gripLenI*igi/5;
+    var igx=heelX+ux*igd,igy=heelY+uy*igd;
     ctx.beginPath();
-    ctx.moveTo(igx+spx*br*.15-sdx/slen*br*.12,igy+spy*br*.15-sdy/slen*br*.12);
-    ctx.lineTo(igx-spx*br*.15+sdx/slen*br*.12,igy-spy*br*.15+sdy/slen*br*.12);
+    ctx.moveTo(igx+spx*br*.21-ux*br*.12,igy+spy*br*.21-uy*br*.12);
+    ctx.lineTo(igx-spx*br*.21+ux*br*.12,igy-spy*br*.21+uy*br*.12);
     ctx.stroke();
   }
-  impShaft(.56,.59,br*.165,br*.165,"#a9dc55");
+  impShaft(gripStartI,gripStartI+3,br*.225,br*.225,"#a9dc55");
   /* head shadow, layered */
   ctx.fillStyle="rgba(0,0,0,.16)";
   ctx.beginPath();ctx.ellipse(hcX+6,hcY+9,headW*.78,headL*.55,0,0,7);ctx.fill();
@@ -3973,8 +4027,9 @@ function drawImpactCloseup(ctx,w,h,f,t,opts){
     ctx.moveTo(fx,hcY-headL*.34);
     ctx.quadraticCurveTo(fx,hcY-headL/2,hcX,hcY-headL/2);
     ctx.quadraticCurveTo(bx2,hcY-headL/2,bx2,hcY-headL*.22);
-    ctx.quadraticCurveTo(bx2-tgt*headW*.14,hcY,bx2,hcY+headL*.3);
-    ctx.quadraticCurveTo(bx2,hcY+headL/2,heelX,heelY);
+    ctx.quadraticCurveTo(bx2-tgt*headW*.1,hcY,bx2,hcY+headL*.28);
+    /* heel narrows and flows into the hosel base */
+    ctx.quadraticCurveTo(bx2,hcY+headL*.46,heelX,heelY+headL*.06);
     ctx.lineTo(fx,hcY+headL*.36);
     ctx.closePath();
   }
@@ -4022,15 +4077,15 @@ function drawImpactCloseup(ctx,w,h,f,t,opts){
   var faceBand=ctx.createLinearGradient(fx,0,fx-tgt*headW*.3,0);
   faceBand.addColorStop(0,"#f7fafc");faceBand.addColorStop(1,"#8596a8");
   ctx.fillStyle=faceBand;ctx.beginPath();
-  ctx.moveTo(fx,hcY-headL*.34);ctx.lineTo(fx-tgt*headW*.3,hcY-headL*.38);
-  ctx.lineTo(fx-tgt*headW*.3,hcY+headL*.4);ctx.lineTo(fx,hcY+headL*.36);
+  ctx.moveTo(fx,hcY-headL*.34);ctx.lineTo(fx-tgt*headW*.24,hcY-headL*.38);
+  ctx.lineTo(fx-tgt*headW*.24,hcY+headL*.4);ctx.lineTo(fx,hcY+headL*.36);
   ctx.closePath();ctx.fill();
   ctx.strokeStyle="rgba(240,246,250,.95)";ctx.lineWidth=3.2;ctx.lineCap="round";
   ctx.beginPath();ctx.moveTo(fx,hcY-headL*.34);
   ctx.lineTo(fx,hcY+headL*.36);ctx.stroke();
   var grooveCount=est.clubType==="wedge"?5:4;
   for(var gi=1;gi<=grooveCount;gi++){
-    var gx3=fx-tgt*gi*headW*.3/(grooveCount+.4);
+    var gx3=fx-tgt*gi*headW*.24/(grooveCount+.4);
     ctx.strokeStyle="rgba(38,50,62,.6)";ctx.lineWidth=1.4;
     ctx.beginPath();ctx.moveTo(gx3,hcY-headL*.31);
     ctx.lineTo(gx3,hcY+headL*.34);ctx.stroke();
@@ -4060,13 +4115,6 @@ function drawImpactCloseup(ctx,w,h,f,t,opts){
     ctx.beginPath();ctx.moveTo(bx2+tgt*headW*.06,hcY+headL*.28);
     ctx.quadraticCurveTo(hcX,hcY+headL*.52,fx-tgt*headW*.05,hcY+headL*.37);ctx.stroke();
   }
-  /* hosel neck at the heel */
-  ctx.fillStyle="#8596a8";ctx.beginPath();
-  ctx.moveTo(heelX-headW*.16,heelY-headL*.1);
-  ctx.lineTo(heelX+headW*.14,heelY-headL*.06);
-  ctx.lineTo(heelX+headW*.1,heelY+4);ctx.lineTo(heelX-headW*.1,heelY+4);
-  ctx.closePath();ctx.fill();
-  ctx.strokeStyle="rgba(20,30,40,.45)";ctx.lineWidth=1.1;ctx.stroke();
   /* impact-location marker on the face (toe up / heel down) */
   if(t>=.32){
     var mpY=hcY-clamp(est.locX/16,-1,1)*headL*.32;
@@ -4256,6 +4304,68 @@ function drawRangeFlight(ctx,w,h,f,ease){
     ctx.beginPath();ctx.roundRect(lx,ly,tw,24,12);ctx.fill();
     ctx.strokeStyle="rgba(201,241,111,.6)";ctx.lineWidth=1.2;ctx.stroke();
     ctx.fillStyle="#eaffd0";ctx.textAlign="center";ctx.fillText(label,lx+tw/2,ly+16.5);
+  }
+  /* TPS-style landing top-view inset on the right rail: fairway
+     strip, target ring, carry + total dots. Toggleable from the
+     result screen; never covers the trajectory centre. */
+  if(S.showLanding&&w>=300&&h>=190){
+    var iw=76,iy=52,ih=Math.min(h-iy-8,248),ix=w-iw-10; /* below the toggle button, never under it */
+    ctx.fillStyle="rgba(6,14,8,.82)";ctx.beginPath();
+    ctx.roundRect(ix,iy,iw,ih,12);ctx.fill();
+    ctx.strokeStyle="rgba(255,255,255,.22)";ctx.lineWidth=1.2;ctx.stroke();
+    ctx.save();ctx.beginPath();ctx.roundRect(ix+3,iy+3,iw-6,ih-6,9);ctx.clip();
+    /* fairway strip, target at top */
+    var fw=iw*.52,fx0=ix+iw/2-fw/2;
+    ctx.fillStyle="#2e5c33";ctx.fillRect(ix,iy,iw,ih);
+    ctx.fillStyle="#4c8a42";
+    ctx.beginPath();
+    ctx.moveTo(fx0+fw*.18,iy);ctx.lineTo(fx0+fw*.82,iy);
+    ctx.lineTo(fx0+fw,iy+ih);ctx.lineTo(fx0,iy+ih);ctx.closePath();ctx.fill();
+    ctx.strokeStyle="rgba(255,255,255,.35)";ctx.setLineDash([3,4]);ctx.lineWidth=1.2;
+    ctx.beginPath();ctx.moveTo(ix+iw/2,iy+6);ctx.lineTo(ix+iw/2,iy+ih-8);ctx.stroke();
+    ctx.setLineDash([]);
+    var maxD=Math.max(S.target,f.total)*1.12;
+    function insetPt(dist,dev){
+      var yy=iy+ih-14-(dist/maxD)*(ih-40);
+      var xx=ix+iw/2+clamp(dev,-42,42)/42*(iw*.36);
+      return {x:xx,y:yy};
+    }
+    /* distance ticks every 50y */
+    ctx.fillStyle="rgba(255,255,255,.75)";ctx.font="700 8.5px sans-serif";
+    ctx.textAlign="left";
+    for(var td=50;td<maxD;td+=50){
+      var tp=insetPt(td,0);
+      ctx.fillText(td,ix+5,tp.y+3);
+      ctx.strokeStyle="rgba(255,255,255,.18)";ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(ix+iw/2-fw*.3,tp.y);ctx.lineTo(ix+iw/2+fw*.3,tp.y);ctx.stroke();
+    }
+    /* target ring */
+    var tg=insetPt(S.target,0);
+    ctx.strokeStyle="#c9f16f";ctx.lineWidth=1.8;
+    ctx.beginPath();ctx.ellipse(tg.x,tg.y,11,5,0,0,7);ctx.stroke();
+    ctx.fillStyle="#e5484d";ctx.beginPath();
+    ctx.moveTo(tg.x,tg.y-11);ctx.lineTo(tg.x+8,tg.y-7.5);ctx.lineTo(tg.x,tg.y-4);
+    ctx.closePath();ctx.fill();
+    /* shot line + carry/total dots, appearing with the flight */
+    if(ease>.55){
+      var cp2=insetPt(f.carry,f.dev),tp2=insetPt(f.total,f.dev*1.04);
+      var st2=insetPt(0,0);
+      ctx.strokeStyle="rgba(201,241,111,.85)";ctx.lineWidth=1.8;ctx.lineCap="round";
+      ctx.beginPath();ctx.moveTo(st2.x,st2.y);
+      ctx.quadraticCurveTo(ix+iw/2+clamp(f.dev,-42,42)/42*(iw*.2),
+        (st2.y+cp2.y)/2,cp2.x,cp2.y);ctx.stroke();
+      ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(cp2.x,cp2.y,3,0,7);ctx.fill();
+      ctx.strokeStyle="#c9f16f";ctx.lineWidth=1.6;ctx.stroke();
+      if(ease>.9){
+        ctx.fillStyle="#c9f16f";ctx.beginPath();ctx.arc(tp2.x,tp2.y,3.4,0,7);ctx.fill();
+        ctx.strokeStyle="rgba(8,16,9,.7)";ctx.stroke();
+      }
+    }
+    ctx.restore();
+    ctx.fillStyle="rgba(255,255,255,.92)";ctx.font="900 10px sans-serif";
+    ctx.textAlign="center";ctx.fillText("落點俯視",ix+iw/2,iy+15);
+    ctx.font="800 9.5px sans-serif";ctx.fillStyle="#cfe0c6";
+    ctx.fillText("偏"+(f.dev>=0?"右":"左")+" "+Math.abs(Math.round(f.dev))+"y",ix+iw/2,iy+ih-5);
   }
 }
 function drawFlight(now){
@@ -6065,7 +6175,7 @@ function drawLiveClubPreview(ctx,w,h){
   /* Driver auto-tees high (half a ball above the crown), woods low,
      irons sit on the mat — the peg and raised ball say it instantly */
   var teeHgt=teeHeight(),teePx=teeHgt*br*.95,ballY=groundY-teePx;
-  var headScale=.62;
+  var headScale=.7;
   var faceGap=clubHeadDims(club().type).w/2*headScale*club().size;
   var contactX=ballX-tgt*(br+faceGap);
   var R=Math.min(w*.15,140);
@@ -7561,6 +7671,12 @@ $("drawerClose").onclick=closeDrawer;
 $("scrim").onclick=closeDrawer;
 document.addEventListener("keydown",function(e){if(e.key==="Escape"){closeDrawer();closeClubPicker();closeHolePicker();closeHolePreview();}});
 $("replayBtn").onclick=startReplay;
+$("landingToggle").onclick=function(){
+  S.showLanding=!S.showLanding;
+  this.setAttribute("aria-pressed",S.showLanding?"true":"false");
+  this.classList.toggle("off",!S.showLanding);
+  if(S.flight)drawFlight(performance.now());
+};
 $("flightCanvas").onclick=function(){
   if(!S.flight||!S.flightAnim)return;
   var now=performance.now(),elapsed=now-S.flightAnim.t0;
@@ -7778,8 +7894,14 @@ function loop(now){
   if(S.scene==="address"||S.mode==="swing")drawStage(now);
   if(S.impactOverlay)drawImpactOverlay(now);
   if(S.mode==="course"&&S.scene==="panorama"&&now-(loop._courseDraw||0)>150){loop._courseDraw=now;drawCourse();}
-  if(S.flightAnim&&now-S.flightAnim.t0<IMPACT_MS+FLIGHT_MS+100&&
-     $("resultCard").classList.contains("show"))drawFlight(now);
+  /* flight canvas: redraw while animating, and again if the result
+     layout settled to a different canvas size after the final frame
+     (otherwise the bitmap stretches and the landing inset vanishes) */
+  var fcEl=$("flightCanvas");
+  if(S.flight&&$("resultCard").classList.contains("show")&&
+     ((S.flightAnim&&now-S.flightAnim.t0<IMPACT_MS+FLIGHT_MS+100)||
+      fcEl.width!==Math.round(fcEl.clientWidth*2)||
+      fcEl.height!==Math.round(fcEl.clientHeight*2)))drawFlight(now);
   if(now-lastHud>90){
     lastHud=now;
     updateDiag();
@@ -7866,127 +7988,156 @@ function drawBall(ctx,x,y,r,ry,roll){
    everything (target right). Sensor mapping already drives pos
    negative on the takeaway, so head motion matches the real swing. */
 function clubHeadDims(type){
-  /* local units: w = face-to-back (x), l = toe-to-heel (y) */
-  if(type==="driver")return {w:56,l:80};
-  if(type==="wood")return {w:48,l:76};
-  if(type==="hybrid")return {w:40,l:74};
-  if(type==="putter")return {w:30,l:92};
-  if(type==="wedge")return {w:27,l:82};
-  return {w:24,l:84}; /* irons */
+  /* local units, real proportions against a 42.7mm ball:
+     w = face-to-back depth, l = toe-to-heel length.
+     Driver ~118x112mm, wood ~108x96, hybrid ~98x82, iron blade
+     ~78mm long, wedge ~76, mallet putter ~105x58. Projected
+     golfer-eye depth is shallower than the full crown depth. */
+  if(type==="driver")return {w:74,l:86};
+  if(type==="wood")return {w:64,l:82};
+  if(type==="hybrid")return {w:54,l:78};
+  if(type==="putter")return {w:46,l:90};
+  if(type==="wedge")return {w:35,l:80};
+  return {w:32,l:82}; /* irons */
 }
 function stanceHeadX(posDeg,contactX,R,dirSign){
   return contactX-Math.sin(posDeg*Math.PI/180)*R*dirSign;
 }
+/* One club, one anatomy, every scene (Address / panorama mat):
+   toe up-screen, heel down-screen, face toward the target, hosel
+   neck continuing out of the heel along the shaft axis, shaft
+   running down toward the hands and slanting slightly toward the
+   target side (hands ahead of the ball, real shaft lean — the
+   grip ends roughly below the ball, never splayed away from it).
+   Putter shaft is more upright (70 deg lie) than irons (62) and
+   woods (58), which shows up as a smaller slant from vertical. */
 function drawClubHead(ctx,x,y,scale,dirSign,shaftToY){
   var c=club(),type=c.type,s=scale*c.size;
   var dims=clubHeadDims(type),hw=dims.w/2,hl=dims.l/2;
   var tgt=-dirSign; /* target direction on screen: RH left, LH right */
-  /* Tapered shaft + wrapped grip: from the heel (bottom of the head)
-     down toward the hands, slanting slightly away from the target.
-     Metallic shaft with a specular streak, black ferrule at the
-     hosel, dark grip with wrap rings and an accent band. */
-  if(shaftToY!=null&&shaftToY>y+hl*s*.4){
-    var heelX=x-tgt*hw*.18*s,heelY=y+hl*s*.9;
-    var gripX=heelX-tgt*Math.min(26,(shaftToY-heelY)*.1);
+  /* face opens with hinge/lag, squares as release unhinges; drawn in
+     the RH frame (face toward -x) and mirrored for LH by the scale.
+     Total face rotation is capped so the face always reads square-ish
+     to the ball at contact. */
+  var faceAng=clamp(clamp((S.hinge-42)/170,-.14,.3)+
+    clamp(S.face/140,-.3,.3)+clamp(S.lat/220,-.16,.16),-.16,.24);
+  if(S.ballAnim&&S.ballAnim.fx&&S.ballAnim.headReleaseAt){
+    var twAge=performance.now()-S.ballAnim.headReleaseAt;
+    if(twAge>=0&&twAge<420)faceAng+=clamp(S.ballAnim.est.locX/16,-1,1)*
+      S.ballAnim.fx.twist*Math.exp(-twAge/170);
+  }
+  var rot=faceAng*.55;
+  /* heel / hosel base in head-local coords (back of centre, heel
+     end), transformed to screen so the shaft stays welded to the
+     heel even while the face rotates */
+  var heelLx=hw*.16,heelLy=hl*.8;
+  var heelX=x+(dirSign*heelLx*Math.cos(rot)-heelLy*Math.sin(rot))*s;
+  var heelY=y+(dirSign*heelLx*Math.sin(rot)+heelLy*Math.cos(rot))*s;
+  if(shaftToY!=null&&shaftToY>heelY+10){
+    /* shaft axis: down toward the hands, slanting target-side */
+    var slant=type==="putter"?.2:(type==="driver"||type==="wood"||type==="hybrid")?.34:.3;
+    var gripX=heelX+tgt*Math.min((shaftToY-heelY)*slant,86);
     var dx=gripX-heelX,dy=shaftToY-heelY,len=Math.hypot(dx,dy)||1;
-    var px=-dy/len,py=dx/len; /* perpendicular */
-    function shaftPoly(t0,t1,w0,w1,fill){
-      var ax=heelX+dx*t0,ay=heelY+dy*t0,bx=heelX+dx*t1,by=heelY+dy*t1;
+    var ux=dx/len,uy=dy/len,px=-uy,py=ux; /* axis + perpendicular */
+    function shaftSeg(d0,d1,w0,w1,fill){
+      var ax=heelX+ux*d0,ay=heelY+uy*d0,bx=heelX+ux*d1,by=heelY+uy*d1;
       ctx.fillStyle=fill;ctx.beginPath();
       ctx.moveTo(ax+px*w0,ay+py*w0);ctx.lineTo(bx+px*w1,by+py*w1);
       ctx.lineTo(bx-px*w1,by-py*w1);ctx.lineTo(ax-px*w0,ay-py*w0);
       ctx.closePath();ctx.fill();
     }
+    var hoselLen=Math.min(hl*.42*s,26),ferruleLen=6*s+3;
+    var gripLen=clamp(len*.34,36,96);
+    var gripStart=len-gripLen;
+    /* hosel neck: metallic taper continuing out of the heel */
+    var hg=ctx.createLinearGradient(heelX+px*5,heelY,gripX-px*5,shaftToY);
+    hg.addColorStop(0,"#eef3f7");hg.addColorStop(.55,"#93a5b6");hg.addColorStop(1,"#4a5a6a");
+    shaftSeg(-4*s,hoselLen,4.6*s,3.4*s,hg);
+    /* ferrule: black collar + accent ring where shaft meets hosel */
+    shaftSeg(hoselLen,hoselLen+ferruleLen,3.5*s,3.3*s,"#141c16");
+    shaftSeg(hoselLen+ferruleLen-2.4*s,hoselLen+ferruleLen,3.45*s,3.35*s,"#a9dc55");
+    /* tapered metallic shaft with a specular streak */
     var sg=ctx.createLinearGradient(heelX+px*4,heelY,gripX-px*4,shaftToY);
     sg.addColorStop(0,"#e8eef4");sg.addColorStop(.45,"#9fb0c0");
     sg.addColorStop(.78,"#5f7182");sg.addColorStop(1,"#39485a");
-    shaftPoly(0,.62,2.5*s,2*s,sg);
-    /* specular streak along the shaft */
+    shaftSeg(hoselLen+ferruleLen,gripStart+2,3.1*s,2.6*s,sg);
     ctx.strokeStyle="rgba(255,255,255,.75)";ctx.lineWidth=Math.max(1,1.2*s);
     ctx.lineCap="round";ctx.beginPath();
-    ctx.moveTo(heelX+px*1.1*s,heelY+py*1.1*s);
-    ctx.lineTo(heelX+dx*.6+px*.9*s,heelY+dy*.6+py*.9*s);ctx.stroke();
-    /* ferrule: black collar + accent ring where shaft meets hosel */
-    shaftPoly(0,.055,3.1*s,3*s,"#141c16");
-    shaftPoly(.055,.075,3*s,2.95*s,"#a9dc55");
-    /* grip: thicker, matte, with diagonal wrap rings */
-    var gg=ctx.createLinearGradient(heelX+px*5,heelY,gripX-px*5,shaftToY);
+    ctx.moveTo(heelX+ux*(hoselLen+ferruleLen)+px*1.3*s,
+      heelY+uy*(hoselLen+ferruleLen)+py*1.3*s);
+    ctx.lineTo(heelX+ux*(gripStart-4)+px*1.1*s,
+      heelY+uy*(gripStart-4)+py*1.1*s);ctx.stroke();
+    /* grip: clearly thicker than the shaft, matte, wrap rings */
+    var gg=ctx.createLinearGradient(heelX+px*6,heelY,gripX-px*6,shaftToY);
     gg.addColorStop(0,"#3a463c");gg.addColorStop(.5,"#1d261f");gg.addColorStop(1,"#0d130e");
-    shaftPoly(.58,1,3.7*s,3.9*s,gg);
+    shaftSeg(gripStart,len,5.1*s,5.5*s,gg);
     ctx.strokeStyle="rgba(255,255,255,.14)";ctx.lineWidth=Math.max(1,1.3*s);
-    for(var gi=0;gi<7;gi++){
-      var gt=.62+gi*.055,gx=heelX+dx*gt,gy=heelY+dy*gt;
+    var rings=Math.max(4,Math.round(gripLen/13));
+    for(var gi=1;gi<rings;gi++){
+      var gd=gripStart+gripLen*gi/rings;
+      var gx=heelX+ux*gd,gy=heelY+uy*gd;
       ctx.beginPath();
-      ctx.moveTo(gx+px*3.6*s-dx/len*3*s,gy+py*3.6*s-dy/len*3*s);
-      ctx.lineTo(gx-px*3.6*s+dx/len*3*s,gy-py*3.6*s+dy/len*3*s);
+      ctx.moveTo(gx+px*5*s-ux*3*s,gy+py*5*s-uy*3*s);
+      ctx.lineTo(gx-px*5*s+ux*3*s,gy-py*5*s+uy*3*s);
       ctx.stroke();
     }
-    shaftPoly(.58,.605,3.8*s,3.8*s,"#a9dc55");
-    /* grip end cap */
+    shaftSeg(gripStart,gripStart+3.2*s,5.2*s,5.2*s,"#a9dc55");
+    /* grip end cap, square to the shaft axis */
     ctx.fillStyle="#0d130e";ctx.beginPath();
-    ctx.ellipse(gripX,shaftToY,3.9*s,2.2*s,Math.atan2(dy,dx),0,7);ctx.fill();
+    ctx.ellipse(gripX,shaftToY,5.5*s,2.6*s,Math.atan2(dy,dx),0,7);ctx.fill();
   }
-  /* face opens with hinge/lag, squares as release unhinges; drawn in
-     the RH frame (face toward -x) and mirrored for LH by the scale */
-  /* total face rotation is capped so the face always reads square-ish
-     to the ball at contact; an uncapped sum could swing the head
-     sideways and make a centred strike look like a total miss */
-  var faceAng=clamp(clamp((S.hinge-42)/170,-.14,.3)+
-    clamp(S.face/140,-.3,.3)+clamp(S.lat/220,-.16,.16),-.16,.24);
-  /* off-centre strike twists the face at contact, then it recovers */
-  if(S.ballAnim&&S.ballAnim.fx&&S.ballAnim.est&&S.ballAnim.headReleaseAt){
-    var twAge=performance.now()-S.ballAnim.headReleaseAt;
-    if(twAge>=0&&twAge<420)faceAng+=clamp(S.ballAnim.est.locX/16,-1,1)*
-      S.ballAnim.fx.twist*Math.exp(-twAge/170);
-  }
-  ctx.save();ctx.translate(x,y);ctx.scale(dirSign*s,s);ctx.rotate(faceAng*.55);
-  /* soft layered shadow */
+  ctx.save();ctx.translate(x,y);ctx.scale(dirSign*s,s);ctx.rotate(rot);
+  /* soft layered shadow, offset away from the target light */
   ctx.fillStyle="rgba(0,0,0,.16)";
-  ctx.beginPath();ctx.ellipse(6,9,hw*1.05,hl*1.02,0,0,7);ctx.fill();
+  ctx.beginPath();ctx.ellipse(7,9,hw*1.02,hl*1.0,0,0,7);ctx.fill();
   ctx.fillStyle="rgba(0,0,0,.26)";
-  ctx.beginPath();ctx.ellipse(4,7,hw*.95,hl*.98,0,0,7);ctx.fill();
+  ctx.beginPath();ctx.ellipse(5,7,hw*.94,hl*.97,0,0,7);ctx.fill();
   function headPath(){
     ctx.beginPath();
     if(type==="driver"||type==="wood"||type==="hybrid"){
-      ctx.moveTo(-hw,-hl*.62);
-      ctx.quadraticCurveTo(-hw,-hl,-hw*.25,-hl);
-      ctx.quadraticCurveTo(hw*.85,-hl*.92,hw,-hl*.3);
-      ctx.quadraticCurveTo(hw*1.12,0,hw,hl*.42);
-      ctx.quadraticCurveTo(hw*.7,hl*.95,-hw*.1,hl);
-      ctx.lineTo(-hw,hl*.66);
+      /* crown from above: face edge at -hw with slight bulge, toe
+         rounded at top, back sweeping round to the heel, heel
+         narrowing toward the hosel base */
+      ctx.moveTo(-hw,-hl*.6);
+      ctx.quadraticCurveTo(-hw*1.04,0,-hw,hl*.62);
+      ctx.quadraticCurveTo(-hw*.6,hl*.94,-hw*.05,hl*.97);
+      ctx.quadraticCurveTo(hw*.55,hl*.92,hw*.86,hl*.5);
+      ctx.quadraticCurveTo(hw*1.08,0,hw*.8,-hl*.55);
+      ctx.quadraticCurveTo(hw*.45,-hl*.97,-hw*.3,-hl*.97);
+      ctx.quadraticCurveTo(-hw*.85,-hl*.92,-hw,-hl*.6);
     }else if(type==="putter"){
-      ctx.roundRect(-hw,-hl,hw*2,hl*2,10);
+      /* mallet: straight face edge, squared toe/heel, deep back */
+      ctx.moveTo(-hw,-hl*.88);
+      ctx.quadraticCurveTo(-hw,-hl,-hw*.55,-hl);
+      ctx.lineTo(hw*.62,-hl);
+      ctx.quadraticCurveTo(hw,-hl,hw,-hl*.6);
+      ctx.lineTo(hw,hl*.55);
+      ctx.quadraticCurveTo(hw,hl*.94,hw*.5,hl*.97);
+      ctx.lineTo(-hw*.1,hl*.97);
+      ctx.quadraticCurveTo(-hw,hl*.9,-hw,hl*.6);
+      ctx.closePath();
+      return;
     }else{
-      ctx.moveTo(-hw,-hl*.7);
-      ctx.quadraticCurveTo(-hw,-hl,-hw*.1,-hl);
-      ctx.quadraticCurveTo(hw*.9,-hl*.96,hw,-hl*.55);
-      ctx.lineTo(hw*.82,hl*.55);
-      ctx.quadraticCurveTo(hw*.7,hl,-hw*.05,hl);
-      ctx.lineTo(-hw,hl*.72);
+      /* iron/wedge blade from the golfer's eye: straight topline
+         along the face edge, rounded toe, back edge tapering to a
+         heel that flows into the hosel */
+      ctx.moveTo(-hw,-hl*.72);
+      ctx.quadraticCurveTo(-hw,-hl,-hw*.15,-hl);
+      ctx.quadraticCurveTo(hw*.75,-hl*.94,hw*.92,-hl*.5);
+      ctx.lineTo(hw*.78,hl*.42);
+      ctx.quadraticCurveTo(hw*.68,hl*.86,hw*.16,hl*.95);
+      ctx.lineTo(-hw*.35,hl*.9);
+      ctx.quadraticCurveTo(-hw,hl*.82,-hw,hl*.55);
     }
     ctx.closePath();
   }
-  function hosel(){
-    /* neck where the shaft enters the heel, with ferrule rings */
-    var hg=ctx.createLinearGradient(-hw*.2,hl*.72,hw*.5,hl*1.02);
-    hg.addColorStop(0,"#d7dfe8");hg.addColorStop(.55,"#8596a8");hg.addColorStop(1,"#4a5a6a");
-    ctx.fillStyle=hg;ctx.beginPath();
-    ctx.moveTo(-hw*.34,hl*.7);ctx.lineTo(hw*.34,hl*.78);
-    ctx.lineTo(hw*.3,hl*1.04);ctx.lineTo(-hw*.16,hl*1.04);
-    ctx.closePath();ctx.fill();
-    ctx.strokeStyle="rgba(20,30,40,.45)";ctx.lineWidth=1.2;ctx.stroke();
-    ctx.fillStyle="#141c16";ctx.fillRect(-hw*.2,hl*.94,hw*.54,hl*.07);
-    ctx.fillStyle="#a9dc55";ctx.fillRect(-hw*.2,hl*.9,hw*.54,hl*.035);
-  }
   function gloss(strength){
-    /* clipped specular sweep from the upper toe side */
     ctx.save();headPath();ctx.clip();
     var rg=ctx.createRadialGradient(-hw*.55,-hl*.72,2,-hw*.2,-hl*.3,hw*2.1);
     rg.addColorStop(0,"rgba(255,255,255,"+strength+")");
     rg.addColorStop(.45,"rgba(255,255,255,"+(strength*.32)+")");
     rg.addColorStop(1,"rgba(255,255,255,0)");
     ctx.fillStyle=rg;ctx.fillRect(-hw*1.2,-hl*1.1,hw*2.6,hl*2.2);
-    /* darkened sole-side falloff */
     var dg=ctx.createLinearGradient(0,hl*.25,0,hl*1.05);
     dg.addColorStop(0,"rgba(0,0,0,0)");dg.addColorStop(1,"rgba(0,0,0,.3)");
     ctx.fillStyle=dg;ctx.fillRect(-hw*1.2,0,hw*2.6,hl*1.1);
@@ -7999,8 +8150,6 @@ function drawClubHead(ctx,x,y,scale,dirSign,shaftToY){
     ctx.fillText(txt,0,0);ctx.restore(); /* un-mirror text for LH */
   }
   if(type==="driver"||type==="wood"||type==="hybrid"){
-    /* big dark crown, carbon weave, silver face plate with score
-       lines, alignment chevron, sole plate + weight screw */
     var crown=ctx.createRadialGradient(-hw*.5,-hl*.65,4,0,0,hw*1.9);
     crown.addColorStop(0,"#5d7186");crown.addColorStop(.42,"#232f3c");
     crown.addColorStop(1,"#0b1118");
@@ -8008,135 +8157,104 @@ function drawClubHead(ctx,x,y,scale,dirSign,shaftToY){
     ctx.save();headPath();ctx.clip();
     ctx.strokeStyle="rgba(255,255,255,.07)";ctx.lineWidth=3;
     for(var wi=-4;wi<7;wi++){
-      ctx.beginPath();ctx.moveTo(-hw+wi*9,-hl);
-      ctx.quadraticCurveTo(wi*9,0,-hw+wi*9,hl);ctx.stroke();
-      ctx.beginPath();ctx.moveTo(-hw,-hl+wi*13);
-      ctx.quadraticCurveTo(hw*.4,-hl+wi*13+7,hw*1.15,-hl+wi*13);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(-hw+wi*11,-hl);
+      ctx.quadraticCurveTo(wi*11,0,-hw+wi*11,hl);ctx.stroke();
     }
     ctx.restore();
     ctx.strokeStyle="rgba(6,12,16,.6)";ctx.lineWidth=1.5;headPath();ctx.stroke();
-    /* face plate */
-    var fg=ctx.createLinearGradient(-hw,0,-hw*.4,0);
+    /* face plate: narrow band behind the face edge, score lines
+       running toe-to-heel across it */
+    var fg=ctx.createLinearGradient(-hw,0,-hw*.45,0);
     fg.addColorStop(0,"#eef3f7");fg.addColorStop(.55,"#aebbc8");fg.addColorStop(1,"#718394");
     ctx.fillStyle=fg;ctx.beginPath();
-    ctx.moveTo(-hw,-hl*.62);ctx.lineTo(-hw*.5,-hl*.74);
-    ctx.quadraticCurveTo(-hw*.34,0,-hw*.5,hl*.74);
-    ctx.lineTo(-hw,hl*.66);ctx.closePath();ctx.fill();
+    ctx.moveTo(-hw,-hl*.6);
+    ctx.quadraticCurveTo(-hw*1.04,0,-hw,hl*.62);
+    ctx.lineTo(-hw*.48,hl*.72);
+    ctx.quadraticCurveTo(-hw*.62,0,-hw*.48,-hl*.72);
+    ctx.closePath();ctx.fill();
     ctx.strokeStyle="rgba(38,50,62,.5)";ctx.lineWidth=1.2;ctx.stroke();
-    /* face score lines (toe-heel grooves + centre marks) */
     ctx.strokeStyle="rgba(38,50,62,.55)";ctx.lineWidth=1.3;ctx.lineCap="round";
     [-.48,-.3,-.12,.06,.24,.42].forEach(function(o){
       ctx.beginPath();ctx.moveTo(-hw+2.5,o*hl);
-      ctx.quadraticCurveTo(-hw*.72,o*hl+1.5,-hw*.52,o*hl);ctx.stroke();});
-    ctx.strokeStyle="rgba(38,50,62,.35)";
-    ctx.beginPath();ctx.moveTo(-hw*.82,-hl*.5);ctx.lineTo(-hw*.8,hl*.52);ctx.stroke();
+      ctx.quadraticCurveTo(-hw*.74,o*hl+1.5,-hw*.54,o*hl);ctx.stroke();});
     ctx.fillStyle="rgba(38,50,62,.65)";
-    ctx.beginPath();ctx.arc(-hw*.72,0,2.4,0,7);ctx.fill();
-    /* crown alignment chevron + accent swoosh */
+    ctx.beginPath();ctx.arc(-hw*.74,0,2.4,0,7);ctx.fill();
+    /* crown alignment chevron pointing at the target + accent swoosh */
     ctx.strokeStyle="#eaffd0";ctx.lineWidth=2.6;ctx.lineJoin="round";
-    ctx.beginPath();ctx.moveTo(-hw*.08,-hl*.3);ctx.lineTo(hw*.2,-hl*.16);
-    ctx.lineTo(-hw*.08,-hl*.02);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-hw*.05,-hl*.16);ctx.lineTo(-hw*.34,0);
+    ctx.lineTo(-hw*.05,hl*.16);ctx.stroke();
     ctx.strokeStyle="rgba(169,220,85,.85)";ctx.lineWidth=3;
-    ctx.beginPath();ctx.moveTo(hw*.5,-hl*.72);
-    ctx.quadraticCurveTo(hw*1.02,0,hw*.5,hl*.72);ctx.stroke();
-    /* sole plate + rear weight */
-    ctx.strokeStyle="rgba(215,222,230,.5)";ctx.lineWidth=2.2;
-    ctx.beginPath();ctx.moveTo(-hw*.55,hl*.8);
-    ctx.quadraticCurveTo(hw*.3,hl*1.0,hw*.72,hl*.55);ctx.stroke();
-    ctx.fillStyle="#39485a";ctx.beginPath();ctx.arc(hw*.58,hl*.42,4.2,0,7);ctx.fill();
+    ctx.beginPath();ctx.moveTo(hw*.45,-hl*.72);
+    ctx.quadraticCurveTo(hw*.98,0,hw*.45,hl*.72);ctx.stroke();
+    ctx.fillStyle="#39485a";ctx.beginPath();ctx.arc(hw*.55,hl*.45,4.2,0,7);ctx.fill();
     ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=1.2;ctx.stroke();
     gloss(.34);
-    engrave(c.id,hw*.3,hl*.14,13,"rgba(255,255,255,.92)");
-    hosel();
+    engrave(c.id,hw*.28,hl*.12,13,"rgba(255,255,255,.92)");
   }else if(type==="putter"){
-    /* mallet from above: milled face insert, alignment line to the
-       ball, dark back cavity, twin weight screws */
     var metal=ctx.createLinearGradient(-hw,0,hw,0);
     metal.addColorStop(0,"#eef3f7");metal.addColorStop(.45,"#aebbc8");
     metal.addColorStop(.78,"#718394");metal.addColorStop(1,"#4a5a6a");
     ctx.fillStyle=metal;headPath();ctx.fill();
     ctx.strokeStyle="rgba(20,30,40,.5)";ctx.lineWidth=1.5;ctx.stroke();
-    var ins=ctx.createLinearGradient(-hw,0,-hw*.35,0);
+    /* milled face insert along the face edge */
+    var ins=ctx.createLinearGradient(-hw,0,-hw*.4,0);
     ins.addColorStop(0,"#f4f7fa");ins.addColorStop(1,"#8596a8");
     ctx.fillStyle=ins;ctx.beginPath();
-    ctx.roundRect(-hw,-hl,hw*.68,hl*2,8);ctx.fill();
+    ctx.roundRect(-hw,-hl*.92,hw*.6,hl*1.84,7);ctx.fill();
     ctx.strokeStyle="rgba(38,50,62,.5)";ctx.lineWidth=1.2;
-    for(var mi=0;mi<5;mi++){
-      var mx=-hw+3+mi*(hw*.68-6)/4;
-      ctx.beginPath();ctx.moveTo(mx,-hl+4);ctx.lineTo(mx,hl-4);ctx.stroke();
+    for(var mi=0;mi<4;mi++){
+      var mx=-hw+3+mi*(hw*.6-6)/3;
+      ctx.beginPath();ctx.moveTo(mx,-hl*.85);ctx.lineTo(mx,hl*.85);ctx.stroke();
     }
+    /* dark back cavity + alignment line from face centre to back */
     ctx.fillStyle="#232f3c";ctx.beginPath();
-    ctx.roundRect(hw*.22,-hl*.82,hw*.68,hl*1.64,8);ctx.fill();
+    ctx.roundRect(hw*.18,-hl*.8,hw*.66,hl*1.6,8);ctx.fill();
     ctx.strokeStyle="rgba(255,255,255,.3)";ctx.lineWidth=1.2;ctx.stroke();
     ctx.strokeStyle="#ffffff";ctx.lineWidth=3.2;ctx.lineCap="round";
-    ctx.beginPath();ctx.moveTo(-hw+2,0);ctx.lineTo(hw*.78,0);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-hw+2,0);ctx.lineTo(hw*.72,0);ctx.stroke();
     ctx.fillStyle="#8596a8";
-    ctx.beginPath();ctx.arc(hw*.56,-hl*.55,3.4,0,7);
-    ctx.arc(hw*.56,hl*.55,3.4,0,7);ctx.fill();
-    ctx.strokeStyle="rgba(255,255,255,.5)";ctx.lineWidth=1;
-    ctx.beginPath();ctx.arc(hw*.56,-hl*.55,3.4,0,7);
-    ctx.arc(hw*.56,hl*.55,3.4,0,7);ctx.stroke();
+    ctx.beginPath();ctx.arc(hw*.5,-hl*.55,3.4,0,7);
+    ctx.arc(hw*.5,hl*.55,3.4,0,7);ctx.fill();
     gloss(.3);
-    hosel();
   }else{
-    /* iron / wedge blade from above: brushed face band with grooves,
-       cavity back with muscle bar, top-line highlight, toe screw;
-       wedge gets a thicker gold bounce sole + extra grooves */
+    /* iron/wedge: topline highlight on the face edge, cavity back
+       with muscle bar toward the back edge — the golfer sees the
+       back of the blade, not a full grooved face standing upright */
     var wedge=type==="wedge";
     var blade=ctx.createLinearGradient(-hw,0,hw,0);
     blade.addColorStop(0,"#f0f3f6");blade.addColorStop(.42,"#b6c3d0");
     blade.addColorStop(.75,"#7d8fa1");blade.addColorStop(1,"#55687a");
     ctx.fillStyle=blade;headPath();ctx.fill();
     ctx.strokeStyle="rgba(38,50,62,.6)";ctx.lineWidth=1.5;ctx.stroke();
-    /* face band + grooves running toe-to-heel */
-    var fb=ctx.createLinearGradient(-hw,0,-hw*.3,0);
-    fb.addColorStop(0,"#f7fafc");fb.addColorStop(1,"#93a5b6");
-    ctx.fillStyle=fb;ctx.beginPath();
-    ctx.moveTo(-hw,-hl*.7);ctx.lineTo(-hw*.34,-hl*.8);
-    ctx.quadraticCurveTo(-hw*.2,0,-hw*.34,hl*.8);
-    ctx.lineTo(-hw,hl*.72);ctx.closePath();ctx.fill();
-    ctx.strokeStyle="rgba(38,50,62,.55)";ctx.lineWidth=1.25;ctx.lineCap="round";
-    var grooveN=wedge?5:4;
-    for(var gi2=0;gi2<grooveN;gi2++){
-      var gx=-hw+3+gi2*(hw*.62-5)/Math.max(grooveN-1,1);
-      ctx.beginPath();ctx.moveTo(gx,-hl*.62);
-      ctx.quadraticCurveTo(gx+1.6,0,gx,hl*.64);ctx.stroke();
-      ctx.strokeStyle="rgba(255,255,255,.4)";
-      ctx.beginPath();ctx.moveTo(gx+1.1,-hl*.62);
-      ctx.quadraticCurveTo(gx+2.7,0,gx+1.1,hl*.64);ctx.stroke();
-      ctx.strokeStyle="rgba(38,50,62,.55)";
-    }
-    /* cavity back + muscle bar */
+    /* cavity inset */
     ctx.fillStyle="rgba(43,56,70,.55)";ctx.beginPath();
-    ctx.roundRect(-hw*.12,-hl*.66,hw*.82,hl*1.32,7);ctx.fill();
+    ctx.roundRect(-hw*.42,-hl*.66,hw*1.02,hl*1.3,8);ctx.fill();
     ctx.strokeStyle="rgba(255,255,255,.45)";ctx.lineWidth=1.3;ctx.stroke();
+    /* muscle bar along the back edge */
     var mb=ctx.createLinearGradient(0,-hl*.6,0,hl*.6);
     mb.addColorStop(0,"#d7dfe8");mb.addColorStop(1,"#718394");
     ctx.fillStyle=mb;ctx.beginPath();
-    ctx.roundRect(hw*.34,-hl*.58,hw*.3,hl*1.16,5);ctx.fill();
+    ctx.roundRect(hw*.34,-hl*.56,hw*.34,hl*1.1,6);ctx.fill();
     ctx.fillStyle="#39485a";ctx.beginPath();
-    ctx.arc(hw*.49,-hl*.42,2.8,0,7);ctx.arc(hw*.49,hl*.42,2.8,0,7);ctx.fill();
-    /* top line + sole */
-    ctx.strokeStyle="rgba(255,255,255,.9)";ctx.lineWidth=2.4;
+    ctx.arc(hw*.51,-hl*.4,2.8,0,7);ctx.arc(hw*.51,hl*.4,2.8,0,7);ctx.fill();
+    /* topline: bright straight edge the golfer aims with */
+    ctx.strokeStyle="rgba(255,255,255,.95)";ctx.lineWidth=3;ctx.lineCap="round";
     ctx.beginPath();ctx.moveTo(-hw,-hl*.68);
-    ctx.quadraticCurveTo(-hw*.2,-hl*.98,hw*.55,-hl*.82);ctx.stroke();
+    ctx.lineTo(-hw,hl*.58);ctx.stroke();
+    ctx.strokeStyle="rgba(38,50,62,.35)";ctx.lineWidth=1.2;
+    ctx.beginPath();ctx.moveTo(-hw+3.4,-hl*.62);
+    ctx.lineTo(-hw+3.4,hl*.54);ctx.stroke();
     if(wedge){
-      var gold=ctx.createLinearGradient(0,hl*.4,0,hl);
+      /* thicker bounce sole reads as a warm band at the heel-side
+         back edge, plus an extra groove tick set near the topline */
+      var gold=ctx.createLinearGradient(0,hl*.3,0,hl);
       gold.addColorStop(0,"#f2d492");gold.addColorStop(1,"#b57f2a");
-      ctx.fillStyle=gold;ctx.beginPath();
-      ctx.moveTo(hw*.8,-hl*.52);ctx.lineTo(hw*.84,hl*.5);
-      ctx.quadraticCurveTo(hw*.7,hl,-hw*.05,hl);
-      ctx.lineTo(-hw*.02,hl*.82);
-      ctx.quadraticCurveTo(hw*.55,hl*.82,hw*.62,hl*.45);
-      ctx.lineTo(hw*.6,-hl*.5);ctx.closePath();ctx.fill();
-      ctx.strokeStyle="rgba(120,82,26,.6)";ctx.lineWidth=1.2;ctx.stroke();
-    }else{
-      ctx.strokeStyle="rgba(38,50,62,.5)";ctx.lineWidth=2.6;
-      ctx.beginPath();ctx.moveTo(hw*.84,-hl*.5);ctx.lineTo(hw*.8,hl*.52);ctx.stroke();
+      ctx.strokeStyle=gold;ctx.lineWidth=4.5;ctx.lineCap="round";
+      ctx.beginPath();ctx.moveTo(hw*.72,hl*.3);
+      ctx.quadraticCurveTo(hw*.62,hl*.82,hw*.16,hl*.93);ctx.stroke();
     }
     gloss(.36);
-    engrave(c.id,hw*.08,0,11.5,"rgba(30,42,54,.85)");
-    hosel();
+    engrave(c.id,-hw*.02,0,11.5,"rgba(30,42,54,.85)");
   }
   ctx.restore();
 }
