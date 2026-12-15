@@ -815,7 +815,7 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
         <div class="previewMapWrap">
           <canvas id="previewCanvas" aria-label="俯視球道策略圖，可雙指縮放、拖曳平移、雙擊放大"></canvas>
           <div class="previewLegend" aria-hidden="true">
-            <span>— 建議路線</span><span>◎ 建議落點</span><span>⚑ 旗位</span>
+            <span>— 建議路線</span><span>◎ 建議落點</span><span>⚑ 旗位</span><span>◎ 等高線＝斜坡區</span><span>┄ OB 邊</span>
           </div>
           <div class="previewZoom">
             <button id="previewZoomOut" aria-label="縮小球道圖">−</button>
@@ -1166,11 +1166,22 @@ var HOLES=[
 function holeHazards(i){
   var s=(i+1)*7919, rnd=function(){s=(s*1103515245+12345)%2147483648;return s/2147483648;};
   var h=HOLES[i], hz=[];
-  hz.push({type:"sand",fx:(rnd()<.5?-1:1)*(0.55+rnd()*.5),fy:.86+rnd()*.08,r:.045+rnd()*.02});
-  hz.push({type:"sand",fx:(rnd()<.5?-1:1)*(0.5+rnd()*.6),fy:.45+rnd()*.25,r:.04+rnd()*.02});
-  if(i%3===1) hz.push({type:"water",fx:(rnd()<.5?-1:1)*(.7+rnd()*.5),fy:.55+rnd()*.2,r:.09+rnd()*.04});
-  if(i%4===2) hz.push({type:"water",fx:0,fy:.93,r:.07});
-  return {hz:hz,windDir:Math.floor(rnd()*8),windSpd:Math.round(1+rnd()*5)};
+  /* hazard sizes are judged areas, not just decoration: bunkers
+     ~12-20y deep, side water ~25-40y, front water guards the green
+     approach but never reaches the green surface or the pin */
+  hz.push({type:"sand",fx:(rnd()<.5?-1:1)*(0.55+rnd()*.5),fy:.86+rnd()*.08,r:.028+rnd()*.012});
+  hz.push({type:"sand",fx:(rnd()<.5?-1:1)*(0.5+rnd()*.6),fy:.45+rnd()*.25,r:.026+rnd()*.012});
+  if(i%3===1) hz.push({type:"water",fx:(rnd()<.5?-1:1)*(.75+rnd()*.45),fy:.52+rnd()*.2,r:.05+rnd()*.025});
+  if(i%4===2) hz.push({type:"water",fx:0,fy:.875,r:.038});
+  var windDir=Math.floor(rnd()*8),windSpd=Math.round(1+rnd()*5);
+  /* Slope patches are real mapped terrain (drawn as contour patches on
+     every hole map), so a slope lie is never invisible: one on the
+     fairway edge, one in the rough. kind cycles per hole. */
+  var kinds=["above","below","up","down"];
+  var slopes=[
+    {fx:(rnd()<.5?-1:1)*(.34+rnd()*.22),fy:.34+rnd()*.3,rx:13,ry:30,kind:kinds[i%4]},
+    {fx:(rnd()<.5?-1:1)*(.82+rnd()*.3),fy:.52+rnd()*.34,rx:14,ry:32,kind:kinds[(i+2)%4]}];
+  return {hz:hz,slopes:slopes,windDir:windDir,windSpd:windSpd};
 }
 var WIND_NAMES=["北風","東北風","東風","東南風","南風","西南風","西風","西北風"];
 /* Fairway centreline x (yards) at fraction f tee->green. One definition
@@ -1187,6 +1198,81 @@ function holeCenterX(hole,f){
    green on doglegs too instead of floating off in the rough. */
 function hazardXY(hole,z){
   return {x:holeCenterX(hole,z.fy)+z.fx*34,y:z.fy*hole.y};
+}
+/* ---- one geometry for every view and every judgement ----
+   Picker mini map, strategy preview, in-hole panorama, flight/landing
+   map and the shot engine all read these definitions: pin position,
+   hazard ellipse radii, fairway half-width, green/fringe radii, slope
+   patches, elevation. What the player sees is what the ball is
+   judged on. */
+var HOLE_ELEV=[6,-4,9,12,-7,4,10,-3,14,-6,3,11,-9,5,13,8,-5,7]; /* green minus tee, yards */
+function pinPos(i){
+  var hole=HOLES[i],pinDepth=[-8,0,8][i%3],pinSide=((i*7)%3-1)*7;
+  return {x:hole.bend*38+pinSide,y:hole.y+pinDepth,depth:pinDepth,side:pinSide,
+    label:(pinDepth<0?"前":pinDepth>0?"後":"中")+(pinSide<0?"左":pinSide>0?"右":"中")+"旗位"};
+}
+function hazardRadii(hole,z){return {rx:z.r*hole.y*.6,ry:z.r*hole.y};}
+function fairwayHalfAt(f){return 21*(1-clamp(f,0,1)*.22);}
+function elevAt(i,y){ /* yards above tee level along the hole */
+  var hole=HOLES[i],f=clamp(y/hole.y,0,1.08);
+  return HOLE_ELEV[i]*(f*f*(3-2*Math.min(f,1)))+Math.sin(f*Math.PI)*HOLE_ELEV[i]*.18;
+}
+var SLOPE_LIE={above:"斜坡·球高於腳",below:"斜坡·球低於腳",up:"斜坡·上坡球位",down:"斜坡·下坡球位"};
+/* Lie judgement at a point, in hole yards. Order: water/sand, green,
+   fringe, mapped slope patch, fairway, rough, trees, OB. */
+function lieAt(i,x,y){
+  var hole=HOLES[i],hz=holeHazards(i),pin=pinPos(i);
+  for(var zi=0;zi<hz.hz.length;zi++){
+    var z=hz.hz[zi],zp=hazardXY(hole,z),rr=hazardRadii(hole,z);
+    if(Math.pow((x-zp.x)/rr.rx,2)+Math.pow((y-zp.y)/rr.ry,2)<1)
+      return z.type==="water"?{lie:"水池",kind:"water",hz:z}:
+        {lie:Math.hypot(pin.x-x,pin.y-y)<=34?"果嶺邊沙坑":"球道沙坑",
+         kind:Math.hypot(pin.x-x,pin.y-y)<=34?"sandGreen":"sandFair",hz:z};
+  }
+  var gx=hole.bend*38,gy=hole.y;
+  if(Math.pow((x-gx)/17,2)+Math.pow((y-gy)/15,2)<=1)return {lie:"果嶺",kind:"green"};
+  if(Math.pow((x-gx)/22,2)+Math.pow((y-gy)/20,2)<=1)return {lie:"果嶺邊",kind:"fringe"};
+  for(var si=0;si<hz.slopes.length;si++){
+    var sp=hz.slopes[si],spx=holeCenterX(hole,sp.fy)+sp.fx*34,spy=sp.fy*hole.y;
+    if(Math.pow((x-spx)/sp.rx,2)+Math.pow((y-spy)/sp.ry,2)<1)
+      return {lie:SLOPE_LIE[sp.kind],kind:"slope-"+sp.kind};
+  }
+  var f=clamp(y/hole.y,0,1),dx=Math.abs(x-holeCenterX(hole,f));
+  if(y>hole.y+18||y<-14||dx>58)return {lie:"OB",kind:"ob"};
+  if(dx<=fairwayHalfAt(f))return {lie:"球道",kind:"fairway"};
+  if(dx<=38)return {lie:"長草區",kind:"rough"};
+  return {lie:"樹下長草",kind:"trees"};
+}
+/* How a lie changes the shot: distance loss %, dispersion multiplier,
+   roll multiplier, lateral bias (yards at 150y, RH frame; + = right),
+   launch delta. This is what makes the next shot's difficulty real. */
+function lieEffect(kind){
+  switch(kind){
+    case "sandGreen":return {loss:22,disp:1.5,roll:.12,bias:0,launch:6,note:"果嶺邊沙坑：爆發式出沙，距離折損約 22%，球落地幾乎不停滾"};
+    case "sandFair":return {loss:16,disp:1.4,roll:.3,bias:0,launch:2,note:"球道沙坑：先球後沙，距離折損約 16%，偏向放大"};
+    case "rough":return {loss:13,disp:1.35,roll:.4,bias:-3,launch:2,note:"長草纏桿頸：距離折損約 13%，桿面易關閉往左（右手）"};
+    case "trees":return {loss:20,disp:1.6,roll:.35,bias:-4,launch:-7,note:"樹下長草：低彈道脫困優先，距離折損約 20%"};
+    case "fringe":return {loss:2,disp:1.05,roll:.65,bias:0,launch:0,note:"果嶺邊：可切可推，落地滾動較多"};
+    case "slope-above":return {loss:3,disp:1.15,roll:.9,bias:-7,launch:1,note:"球高於腳：球自然往左飛（右手），瞄準右側補償"};
+    case "slope-below":return {loss:3,disp:1.15,roll:.9,bias:7,launch:-1,note:"球低於腳：球自然往右飛（右手），瞄準左側補償"};
+    case "slope-up":return {loss:7,disp:1.1,roll:.55,bias:0,launch:5,note:"上坡球位：等於增加 loft，飛高飛短，折損約 7%"};
+    case "slope-down":return {loss:-4,disp:1.15,roll:1.35,bias:0,launch:-4,note:"下坡球位：飛低而遠，落地多滾約 35%"};
+    case "green":return {loss:0,disp:1,roll:1,bias:0,launch:0,note:"果嶺上推桿"};
+    default:return {loss:0,disp:1,roll:1,bias:0,launch:0,note:"球道好球位，照常進攻"};
+  }
+}
+function lieKindOf(lie){
+  if(lie==="果嶺")return "green";
+  if(lie==="果嶺邊")return "fringe";
+  if(lie.indexOf("果嶺邊沙坑")>=0)return "sandGreen";
+  if(lie.indexOf("沙坑")>=0)return "sandFair";
+  if(lie.indexOf("樹")>=0)return "trees";
+  if(lie.indexOf("長草")>=0)return "rough";
+  if(lie.indexOf("球高於腳")>=0)return "slope-above";
+  if(lie.indexOf("球低於腳")>=0)return "slope-below";
+  if(lie.indexOf("上坡")>=0)return "slope-up";
+  if(lie.indexOf("下坡")>=0)return "slope-down";
+  return "fairway";
 }
 
 /* ================= state ================= */
@@ -1301,13 +1387,14 @@ function beep(freq,dur){ if(!S.sound||!audioCtx)return;
   if(S.vibrate&&navigator.vibrate)try{navigator.vibrate(35);}catch(e){}
 }
 function setPhase(txt,sub){$("phaseTxt").textContent=txt;$("phaseSub").textContent=sub||"";}
-function isPuttContext(){return S.mode==="putt"||(S.mode==="course"&&courseOnGreen());}
+function isPuttContext(){return S.mode==="putt"||(S.mode==="course"&&(courseOnGreen()||
+  (S.course.lie==="果嶺邊"&&S.club==="Putter")));}
 function courseHole(){return HOLES[Math.min(S.course.hole,17)];}
 function courseRemaining(){
-  var h=courseHole(), gx=h.bend*38, gy=h.y;
-  return Math.hypot(gx-S.course.bx,gy-S.course.by);
+  var pin=pinPos(Math.min(S.course.hole,17));
+  return Math.hypot(pin.x-S.course.bx,pin.y-S.course.by);
 }
-function courseOnGreen(){return S.mode==="course"&&!S.course.done&&S.course.strokes>0&&S.course.lie==="果嶺"&&courseRemaining()<=16;}
+function courseOnGreen(){return S.mode==="course"&&!S.course.done&&S.course.strokes>0&&S.course.lie==="果嶺";}
 
 /* ================= build UI ================= */
 /* mini club-head drawing per club type, for the bag picker + drawer grid */
@@ -1390,7 +1477,10 @@ function buildClubs(){
   syncTargetUI();
 }
 function selectClub(id,announce,keepTarget){
+  if(S.mode==="course"&&courseOnGreen())id="Putter"; /* on the green it is always the putter */
   S.club=id;S.clubByMode[S.mode]=id;persistPrefs();
+  if(S.mode==="course"&&S.course.lie==="果嶺邊"&&id==="Putter"&&typeof setupCoursePutt==="function"){
+    setupCoursePutt();if(typeof syncPuttUI==="function")syncPuttUI();}
   /* choosing a club brings its suggested target distance with it;
      keepTarget is for scenario/course/mode-restore auto-picks */
   if(!keepTarget&&club().target)setTarget(club().target,club().target);
@@ -1505,8 +1595,8 @@ function updateContextPill(){
   else if(S.mode==="putt"){txt="Putter · "+S.putt.dist.toFixed(1)+"m · Stimp "+S.putt.stimp;}
   else{var h=courseHole();var shape=h.bend>0?"狗腿右":h.bend<0?"狗腿左":"直道";
     txt=S.course.practice?
-      "單洞·第"+(S.course.hole+1)+"洞 Par"+h.par+" "+shape+"·"+S.club+"·剩"+Math.round(courseRemaining())+"y":
-      "第"+(S.course.hole+1)+"洞 Par"+h.par+" "+shape+"·第"+(S.course.strokes+1)+"桿·"+S.club+"·剩"+Math.round(courseRemaining())+"y";}
+      "單洞·第"+(S.course.hole+1)+"洞 Par"+h.par+"·"+S.course.lie+"·剩"+Math.round(courseRemaining())+"y":
+      "第"+(S.course.hole+1)+"洞 Par"+h.par+"·第"+(S.course.strokes+1)+"桿·"+S.course.lie+"·剩"+Math.round(courseRemaining())+"y";}
   $("contextPill").textContent=txt+" ▾";
   $("quickBall").textContent=ballDef().name+" ▾";
   var qt=$("quickTime");
@@ -2745,16 +2835,27 @@ function finalizeFullSwing(m){
   if(sc)tips.push("情境要點（"+sc.name+"）："+sc.tip);
   if(!tips.length)tips.push("手腕動作很完整：hinge、release 時機與節奏都在理想區間，維持這個感覺重複練習一致性。");
   tips=tips.slice(0,3);
+  var sit=S.mode==="course"?courseSituation():null;
   var verdict=score>=88?"遊戲高手級！":score>=78?"很好的揮桿":score>=65?"穩定的練習揮桿":score>=50?"有進步空間":"先慢下來找節奏";
-  var sub=S.club+" · "+(sc?sc.name:"球場擊球")+" · 推定擊球點速度指數 "+speedIndex+
+  var sub="";
+  if(sit){
+    sub="第 "+(S.course.hole+1)+" 洞 Par "+courseHole().par+" · 第 "+(S.course.strokes+1)+
+      " 桿 · "+S.course.lie+" · 瞄準"+sit.aim.label+" "+Math.round(sit.aim.dist)+
+      "y（實打 "+Math.round(sit.plays)+"y · "+sit.windTxt+"）· "+S.club;
+    if(sit.kind!=="fairway"&&sit.kind!=="tee")
+      tips=[sit.eff.note+"。"].concat(tips).slice(0,3);
+  }
+  var sub2=S.club+" · "+(sc?sc.name:"球場擊球")+" · 推定擊球點速度指數 "+speedIndex+
     " · release "+rel.txt+"（手腕數據為推估）";
+  if(!sit)sub=sub2;
   /* ---- 飛行推算（感測器推估，非 launch monitor 實測） ---- */
   var c=club(),conf=confidenceLevel(m);
   var clubSpeed=clamp(m.maxVel/11.2,32,128)*(c.type==="driver"?1.04:c.type==="wedge"?.9:1);
   var smash=c.type==="driver"?1.47:c.type==="wedge"?1.24:1.37;
   var ballSpeed=clubSpeed*smash*(rel.k==="early"?.94:1);
   var est=estimateImpact({putt:false,lat:m.latAtImpact,hinge:m.hingeAtImpact,
-    relK:rel.k,planeStd:m.planeStd,low:!!(sc&&sc.low)});
+    relK:rel.k,planeStd:m.planeStd,low:!!(sc&&sc.low)||!!(sit&&sit.kind==="trees")});
+  if(sit)est.launch=clamp(est.launch+sit.eff.launch,2,42);
   var attack=est.attack,launch=est.launch,face=est.face,path=est.path;
   var startDir=est.startDir;
   var curve=(face-path)*2.1;
@@ -2765,18 +2866,69 @@ function finalizeFullSwing(m){
   else if(curve>6){shape="大右曲";shapeEn="Slice";}
   else if(curve>2.2){shape="小右曲";shapeEn="Fade";}
   else{shape=startDir<0?"直偏左":"直偏右";shapeEn="Straight";}
-  var lossPct=sc?sc.loss:(S.course.lie.indexOf("沙坑")>=0?18:S.course.lie.indexOf("長草")>=0?14:0);
-  var carry=Math.max(8,c.base*clamp(m.maxVel/800,.38,1.12)*(.8+.28*(score/100))*(1-lossPct/100)*(1+S.wind*.012));
+  launch=est.launch;
+  var lossPct=sc?sc.loss:(sit?sit.eff.loss:0);
+  /* short shots around the green need a much lower power floor than a
+     full swing, or every chip flies 20y+ */
+  var velFloor=sit&&sit.aim.dist<75?.1:.38;
+  var carry=Math.max(4,c.base*clamp(m.maxVel/800,velFloor,1.12)*(.8+.28*(score/100))*(1-lossPct/100)*(1+(sit?0:S.wind)*.012));
   var roll=c.type==="driver"?17:c.type==="wedge"?2.5:6.5;
   if(sc&&(sc.ground==="rough"||sc.ground==="sand"))roll*=.35;
-  var total=carry+roll*(1+S.wind*.03);
-  var apex=clamp(carry*Math.tan(launch*Math.PI/180)*.30,3,42);
+  var total=carry+roll*(1+(sit?0:S.wind)*.03);
   var dev=Math.tan(startDir*Math.PI/180)*carry+curve*1.15;
+  var outcome=null,weakFx=[];
+  if(sit){
+    /* ---- course physics: weakness + lie + wind + elevation all move
+       the actual ball, and the numbers are reported back ---- */
+    var dirSign=S.handed==="R"?1:-1,scaleD=clamp(carry/150,.25,1.6);
+    var hingeLoss=m.hingePeak<hingeRange[0]?
+      Math.min(.18,(hingeRange[0]-m.hingePeak)*.006):0;
+    if(hingeLoss>.02)weakFx.push("hinge 不足少飛約 "+Math.round(carry*hingeLoss)+"y");
+    var relLoss=rel.k==="early"?.06:rel.k==="late"?.03:0;
+    if(relLoss)weakFx.push("release "+(rel.k==="early"?"過早":"偏晚")+"少飛約 "+Math.round(carry*relLoss)+"y");
+    carry*=1-hingeLoss-relLoss;
+    if(sit.eff.loss)weakFx.push(sit.aim&&S.course.lie+"折損 "+sit.eff.loss+"%");
+    var windCarry=sit.along*1.9*scaleD;
+    carry=Math.max(3,carry+windCarry-sit.elevDelta*.85);
+    if(Math.abs(windCarry)>=3)weakFx.push((windCarry<0?"逆風少飛約 ":"順風多飛約 ")+Math.abs(Math.round(windCarry))+"y");
+    if(Math.abs(sit.elevDelta)>=4)weakFx.push((sit.elevDelta>0?"上坡少飛約 ":"下坡多飛約 ")+Math.abs(Math.round(sit.elevDelta*.85))+"y");
+    var tempoDev=0;
+    if(m.tempo<2.3)tempoDev=(2.3-m.tempo)*10*dirSign;
+    else if(m.tempo>3.9)tempoDev=-(m.tempo-3.9)*5*dirSign;
+    if(Math.abs(tempoDev*scaleD)>=2)weakFx.push("節奏"+(m.tempo<2.3?"過快":"過慢")+"偏"+(tempoDev>0?"右":"左")+"約 "+Math.abs(Math.round(tempoDev*scaleD))+"y");
+    var planeDev=m.planeStd>11?(m.planeStd-11)*.9*(path>=0?1:-1):0;
+    if(Math.abs(planeDev)>=2)weakFx.push("平面晃動偏"+(planeDev>0?"右":"左")+"約 "+Math.abs(Math.round(planeDev))+"y");
+    var lieBias=sit.eff.bias*dirSign*scaleD;
+    if(Math.abs(lieBias)>=2)weakFx.push(S.course.lie+"把球帶偏"+(lieBias>0?"右":"左")+"約 "+Math.abs(Math.round(lieBias))+"y");
+    var windDev=sit.cross*2.1*scaleD;
+    if(Math.abs(windDev)>=2)weakFx.push("側風吹偏"+(windDev>0?"右":"左")+"約 "+Math.abs(Math.round(windDev))+"y");
+    dev=(Math.tan(startDir*Math.PI/180)*carry+curve*1.15)*sit.eff.disp+
+      lieBias+windDev+tempoDev*scaleD+planeDev;
+    roll*=sit.eff.roll*(1+sit.along*.025);
+    total=carry+Math.max(0,roll);
+    /* landing surface feeds back into roll: green checks, sand/water stop */
+    var prov=courseShotOutcome(sit,carry,total,dev);
+    if(prov.kind==="green")total=carry+Math.max(0,roll)*.4;
+    else if(prov.kind==="fringe")total=carry+Math.max(0,roll)*.7;
+    else if(prov.kind==="sandGreen"||prov.kind==="sandFair"||prov.kind==="water")total=carry;
+    outcome=courseShotOutcome(sit,carry,total,dev);
+  }
+  var apex=clamp(carry*Math.tan(launch*Math.PI/180)*.30,3,42);
   var weak=rel.k==="early"?"弱點：release 過早，桿面偏關閉":rel.k==="late"?"弱點：release 偏晚，桿面打開":
     m.tempo<2.3?"弱點：節奏過快，手腕來不及 hinge":m.planeStd>11?"弱點：平面過陡／晃動，路徑不穩":
     m.hingePeak<hingeRange[0]?"弱點：hinge 不足，槓桿不完整":face>2.5?"弱點：桿面打開，球往右飛":
     face<-2.5?"弱點：桿面關閉，球往左拉":"弱點不明顯，維持節奏拚一致性";
-  showResult(score,verdict,sub,tips,[
+  if(sit&&sit.carryWarn)tips=[sit.carryWarn.txt+"，這一桿 Carry "+Math.round(carry)+"y。"].concat(tips).slice(0,3);
+  var courseGroup=sit?{title:"球場情況與落點（同一套地圖判定）",items:[
+    [S.course.lie,"","擊球球位",sit.eff.note,sit.kind==="fairway"||sit.kind==="tee"?"ok":"warn"],
+    [Math.round(sit.aim.dist)+"y","","瞄準"+sit.aim.label,"實打 "+Math.round(sit.plays)+"y · 建議 "+sit.suggested,"ok"],
+    [sit.windName,"","風向風速",sit.windTxt+"（沿瞄準線 "+(sit.along>=0?"順":"逆")+" "+Math.abs(sit.along).toFixed(1)+" m/s）","warn"],
+    [(sit.elevDelta>=0?"+":"")+Math.round(sit.elevDelta)+"y","","到目標高低差",sit.elevDelta>2?"上坡多估距離":sit.elevDelta<-2?"下坡少估距離":"大致平坦","ok"],
+    [outcome.lie,"","落點球位",outcome.penalty?"罰一桿後 drop":"",outcome.penalty?"bad":outcome.kind==="green"?"ok":"warn"],
+    [outcome.kind==="green"?(outcome.remAfter*0.914).toFixed(1)+"m":Math.round(outcome.remAfter)+"y","",
+      outcome.kind==="green"?"上果嶺 · 距旗":"旗位剩餘",outcome.kind==="green"?"下一桿推桿判讀":"下一桿瞄準已依新球位更新","ok"]
+  ]}:null;
+  showResult(score,verdict,sub,tips,(courseGroup?[courseGroup]:[]).concat([
     {title:"Impact 擊球數據（推估）",items:[
       [fmtDeg(est.dispPath),"","Club Path 揮桿路徑（正值 in-to-out）",est.pathTxt,Math.abs(path)<2?"ok":"warn"],
       [fmtDeg(est.dispFace),"","Face Angle 桿面角（正值打開）",est.faceTxt,Math.abs(face)<1.5?"ok":"bad"],
@@ -2817,11 +2969,14 @@ function finalizeFullSwing(m){
     {title:"信心",items:[
       [conf.v+"%","","推估信心",conf.txt,conf.v>=55?"ok":"warn"],
       [S.lastSource==="sensor"?"陀螺儀":S.lastSource==="drag"?"觸控拖曳":"示範訊號","","訊號來源","單支手機握把運動推估","warn"]]}
-  ],{putt:false,carry:carry,total:total,apex:apex,dev:dev,
+  ]),{putt:false,carry:carry,total:total,apex:apex,dev:dev,course:outcome,
      carryTxt:String(Math.round(total)),unit:" y",
      carryLab:"總距離 Total（推估）· Carry "+Math.round(carry)+"y",
-     shapeTxt:"球路："+shape+"（"+shapeEn+"）· 落點偏"+(dev>=0?"右":"左")+" "+Math.abs(Math.round(dev))+"y",
-     weakTxt:weak+"。",
+     shapeTxt:"球路："+shape+"（"+shapeEn+"）· 落點偏"+(dev>=0?"右":"左")+" "+Math.abs(Math.round(dev))+"y"+
+       (outcome?" · 落點："+outcome.lie+(outcome.penalty?"（罰一桿）":"")+
+         (outcome.kind==="green"?" · 上果嶺剩 "+(outcome.remAfter*0.914).toFixed(1)+"m 推桿":
+          " · 旗位剩 "+Math.round(outcome.remAfter)+"y"):""),
+     weakTxt:weak+(weakFx.length?"。這一桿實際影響："+weakFx.join("；"):"")+"。",
      pathDiag:"Impact 推估（娛樂參考）："+est.diag,
      impact:est,ground:groundType(),teeH:est.teeH,
      core:[["Tempo Ratio",m.tempo.toFixed(1)+":1"],["Impact Speed",Math.round(clubSpeed)+" mph"],
@@ -2829,7 +2984,7 @@ function finalizeFullSwing(m){
        ["Face to Path",fmtDeg(est.dispFtp)]]});
   recordHistory(S.mode==="course"?"course":"swing",score,
     S.club+" · 節奏 "+m.tempo.toFixed(1)+":1 · hinge "+Math.round(m.hingePeak)+"°",m.tempo);
-  if(S.mode==="course")courseApplyShot(m,score,rel,{total:total,dev:dev});
+  if(S.mode==="course")courseApplyShot(m,score,rel,outcome);
   else setPhase("完成","按「下一球」：舉起看全景，放下準備打擊");
 }
 /* ---- putting model ---- */
@@ -3571,91 +3726,102 @@ function drawFlight(now){
     ctx.fillText(f.dist.toFixed(1)+" m",bx,by+22);
     return;
   }
-  if(S.mode!=="course"){drawRangeFlight(ctx,w,h,f,ease);return;}
-  /* course flight: side view toward the green + flag */
-  var pal=DAYTIME[S.dayTime]||DAYTIME.morning;
-  var horizon=h*.52;
-  var sky=ctx.createLinearGradient(0,0,0,horizon);
-  sky.addColorStop(0,pal.sky[0]);sky.addColorStop(1,pal.sky[2]);
-  ctx.fillStyle=sky;ctx.fillRect(0,0,w,horizon);
-  drawRidge(ctx,w,horizon,horizon+2,58,5.3,.004,pal.ridgeFar,pal);
-  mistBand(ctx,w,horizon-30,horizon+3,pal,.2);
-  drawRidge(ctx,w,horizon,horizon+4,40,23.1,.0058,pal.ridgeMid,pal);
-  drawRidge(ctx,w,horizon,horizon+6,24,47.9,.008,pal.ridgeNear,pal);
-  var fg=ctx.createLinearGradient(0,horizon,0,h);
-  fg.addColorStop(0,pal.fairway[1]);fg.addColorStop(1,pal.fairway[2]);
-  ctx.fillStyle=fg;ctx.fillRect(0,horizon,w,h-horizon);
-  var x0=44,x1=w-70,groundY=h-42;
-  var maxD=Math.max(f.total*1.12,S.target*1.05,80);
-  function DX(d){return x0+(d/maxD)*(x1-x0);}
-  ctx.font="800 11px sans-serif";ctx.textAlign="center";
-  [50,100,150,200,250].forEach(function(d){
-    if(d>maxD)return;
-    ctx.strokeStyle="rgba(255,255,255,.3)";ctx.setLineDash([4,5]);
-    ctx.beginPath();ctx.moveTo(DX(d),horizon+8);ctx.lineTo(DX(d),groundY+14);ctx.stroke();ctx.setLineDash([]);
-    ctx.fillStyle="rgba(10,25,12,.7)";ctx.beginPath();ctx.roundRect(DX(d)-19,groundY+16,38,17,5);ctx.fill();
-    ctx.fillStyle="#fff";ctx.fillText(d+"y",DX(d),groundY+28);
-  });
-  /* target flag */
-  var tx=DX(S.mode==="course"?f.total:S.target);
-  ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(tx,groundY);ctx.lineTo(tx,groundY-30);ctx.stroke();
-  ctx.fillStyle="#e5484d";ctx.beginPath();ctx.moveTo(tx,groundY-30);ctx.lineTo(tx+15,groundY-24);ctx.lineTo(tx,groundY-18);ctx.closePath();ctx.fill();
-  /* trajectory (side view, curve shown as lateral label) */
-  var apexPx=clamp(f.apex*3.1,26,horizon-34);
-  ctx.strokeStyle="#ffd76a";ctx.lineWidth=3.4;ctx.lineCap="round";ctx.beginPath();
-  for(var tt2=0;tt2<=ease;tt2+=.025){
-    var d=f.carry*tt2;
-    var y=groundY-(f.teeH?f.teeH*10:0)*(1-tt2)-Math.sin(Math.min(tt2*1.06,1)*Math.PI)*apexPx*(1-tt2*.12);
-    tt2===0?ctx.moveTo(DX(0),groundY):ctx.lineTo(DX(d),y);
-  }
-  ctx.stroke();
-  if(f.teeH>0){
-    ctx.fillStyle="#f4f6f2";ctx.beginPath();
-    ctx.moveTo(DX(0)-3.5,groundY-(f.teeH*10)+6);ctx.lineTo(DX(0)+3.5,groundY-(f.teeH*10)+6);
-    ctx.lineTo(DX(0)+1.4,groundY+3);ctx.lineTo(DX(0)-1.4,groundY+3);
-    ctx.closePath();ctx.fill();
-  }
-  /* roll */
-  if(ease>.92){
-    ctx.strokeStyle="rgba(255,255,255,.85)";ctx.setLineDash([3,4]);ctx.lineWidth=2.4;
-    ctx.beginPath();ctx.moveTo(DX(f.carry),groundY);ctx.lineTo(DX(f.total),groundY);ctx.stroke();ctx.setLineDash([]);
-  }
-  var bd2=ballDef();
-  var curD=f.carry*ease,curY=groundY-(f.teeH?f.teeH*10:0)*(1-ease)-Math.sin(Math.min(ease*1.06,1)*Math.PI)*apexPx*(1-ease*.12);
-  if(ease>=1){curD=f.total;curY=groundY;}
-  ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(DX(curD)+2,groundY+4,8,3.4,0,0,7);ctx.fill();
-  var bg2=ctx.createRadialGradient(DX(curD)-2,curY-2,1,DX(curD),curY,8);
-  bg2.addColorStop(0,bd2.c1);bg2.addColorStop(1,bd2.c2);
-  ctx.fillStyle=bg2;ctx.beginPath();ctx.arc(DX(curD),curY,7,0,7);ctx.fill();
-  /* apex + carry labels */
-  ctx.fillStyle="rgba(8,16,9,.68)";ctx.beginPath();ctx.roundRect(12,12,196,52,10);ctx.fill();
-  ctx.fillStyle="#fff";ctx.textAlign="left";ctx.font="900 15px sans-serif";
-  ctx.fillText("Carry "+Math.round(f.carry)+"y · Total "+Math.round(f.total)+"y",22,34);
-  ctx.font="700 12px sans-serif";ctx.fillStyle="#cfe0c6";
-  ctx.fillText("最高點 "+Math.round(f.apex)+"y · 落點偏"+(f.dev>=0?"右":"左")+" "+Math.abs(Math.round(f.dev))+"y（推估）",22,54);
-  /* top-down inset */
-  var iw=104,ih=128,ix=w-iw-12,iy=12;
-  ctx.fillStyle="rgba(16,38,20,.88)";ctx.beginPath();ctx.roundRect(ix,iy,iw,ih,12);ctx.fill();
-  ctx.strokeStyle="rgba(255,255,255,.25)";ctx.stroke();
-  ctx.fillStyle="#3f7a3c";ctx.beginPath();ctx.roundRect(ix+iw/2-17,iy+10,34,ih-20,14);ctx.fill();
-  /* horizontal mowing bands across the inset fairway */
-  ctx.save();ctx.clip();
-  for(var ib=0;ib<8;ib++){
-    ctx.fillStyle=ib%2===0?"rgba(255,255,255,.035)":"rgba(0,58,0,.045)";
-    ctx.fillRect(ix+iw/2-17,iy+10+ib*(ih-20)/8,34,(ih-20)/8+1);
-  }
+  if(S.mode!=="course"||!f.course){drawRangeFlight(ctx,w,h,f,ease);return;}
+  /* Course flight on the SAME hole map as the picker, preview and
+     panorama: same fairway bend, hazards, slope patches, OB line and
+     pin. The tracer runs from the actual start, through the carry
+     point, rolls to the judged landing (or drop point), so the player
+     sees exactly where the ball finished and what remains. */
+  var oc=f.course;
+  var segTop=Math.max(oc.land.y,oc.carryPt.y,oc.aim.y);
+  if(oc.pin.y<segTop+70)segTop=oc.pin.y+18;
+  var m=drawHoleMap(ctx,w,h,oc.hole,{pad:26,padTop:64,padBot:40,
+    y0:oc.from.y-26,y1:segTop+34});
+  var X=m.X,Y=m.Y;
+  var sx=X(oc.from.x),sy=Y(oc.from.y);
+  var cxp=X(oc.carryPt.x),cyp=Y(oc.carryPt.y);
+  var lx=X(oc.land.x),ly=Y(oc.land.y);
+  var txp=X(oc.to.x),typ=Y(oc.to.y);
+  var axp=X(oc.aim.x),ayp=Y(oc.aim.y);
+  var pinx=X(oc.pin.x),piny=Y(oc.pin.y);
+  /* aim line that was shown before the shot */
+  ctx.save();ctx.setLineDash([2,7]);ctx.lineCap="round";
+  ctx.strokeStyle="rgba(6,12,7,.5)";ctx.lineWidth=5;
+  ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(axp,ayp);ctx.stroke();
+  ctx.strokeStyle="rgba(230,250,168,.85)";ctx.lineWidth=2.2;
+  ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(axp,ayp);ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle="rgba(230,250,168,.9)";ctx.lineWidth=1.8;
+  ctx.beginPath();ctx.arc(axp,ayp,9,0,7);ctx.stroke();
   ctx.restore();
-  ctx.strokeStyle="#ffd76a";ctx.lineWidth=2.4;ctx.beginPath();
-  for(var tt3=0;tt3<=ease;tt3+=.05){
-    var px=ix+iw/2+f.dev*tt3*tt3*1.15,py=iy+ih-14-tt3*(ih-30);
-    tt3===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+  /* flight curve: start -> carry, bowed by the lateral deviation */
+  var ctrlX=(sx+cxp)/2,ctrlY=(sy+cyp)/2-Math.min(46,Math.abs(sy-cyp)*.16+8);
+  function flightPt(t){
+    var a=(1-t)*(1-t),b=2*(1-t)*t,cc=t*t;
+    return {x:a*sx+b*ctrlX+cc*cxp,y:a*sy+b*ctrlY+cc*cyp};
   }
-  ctx.stroke();
-  ctx.fillStyle="#fff";ctx.beginPath();
-  ctx.arc(ix+iw/2+f.dev*ease*ease*1.15,iy+ih-14-ease*(ih-30),4,0,7);ctx.fill();
-  ctx.fillStyle="#e5484d";ctx.beginPath();ctx.arc(ix+iw/2,iy+16,4,0,7);ctx.fill();
-  ctx.fillStyle="rgba(255,255,255,.85)";ctx.font="700 10px sans-serif";ctx.textAlign="center";
-  ctx.fillText("俯視落點",ix+iw/2,iy+ih-3);
+  var flightT=clamp(ease/.82,0,1),rollT=clamp((ease-.82)/.18,0,1);
+  ctx.save();
+  ctx.strokeStyle="#ffd76a";ctx.lineWidth=3.2;ctx.lineCap="round";ctx.lineJoin="round";
+  ctx.shadowColor="rgba(255,215,106,.8)";ctx.shadowBlur=8;
+  ctx.beginPath();
+  for(var tt=0;tt<=flightT;tt+=.025){
+    var pp=flightPt(tt);tt===0?ctx.moveTo(pp.x,pp.y):ctx.lineTo(pp.x,pp.y);
+  }
+  var pe=flightPt(flightT);ctx.lineTo(pe.x,pe.y);ctx.stroke();
+  ctx.restore();
+  /* roll-out carry -> landing, then drop relocation if penalised */
+  if(rollT>0){
+    ctx.strokeStyle="rgba(255,255,255,.95)";ctx.setLineDash([3,4]);ctx.lineWidth=2.4;
+    ctx.beginPath();ctx.moveTo(cxp,cyp);
+    ctx.lineTo(cxp+(lx-cxp)*rollT,cyp+(ly-cyp)*rollT);ctx.stroke();ctx.setLineDash([]);
+  }
+  if(ease>=1&&oc.penalty){
+    ctx.strokeStyle="rgba(255,138,122,.95)";ctx.setLineDash([4,4]);ctx.lineWidth=2.2;
+    ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(txp,typ);ctx.stroke();ctx.setLineDash([]);
+    ctx.strokeStyle="#ff8a7a";ctx.lineWidth=2.4;
+    ctx.beginPath();
+    ctx.moveTo(lx-6,ly-6);ctx.lineTo(lx+6,ly+6);
+    ctx.moveTo(lx+6,ly-6);ctx.lineTo(lx-6,ly+6);ctx.stroke();
+  }
+  /* carry marker + landing rings */
+  if(flightT>=1){
+    ctx.fillStyle="#ffd76a";ctx.beginPath();ctx.arc(cxp,cyp,3.6,0,7);ctx.fill();
+    ctx.strokeStyle="rgba(6,12,7,.6)";ctx.lineWidth=1;ctx.stroke();
+  }
+  if(ease>=1){
+    [13,8].forEach(function(r){
+      ctx.strokeStyle="rgba(201,241,111,.95)";ctx.lineWidth=2.2;
+      ctx.beginPath();ctx.ellipse(txp,typ,r,r*.62,0,0,7);ctx.stroke();
+    });
+  }
+  /* start marker */
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(sx,sy,4,0,7);ctx.fill();
+  ctx.strokeStyle="rgba(6,12,7,.65)";ctx.lineWidth=1.2;ctx.stroke();
+  /* ball along flight, then roll, resting at the judged spot */
+  var bp=rollT>0?{x:cxp+(lx-cxp)*rollT,y:cyp+(ly-cyp)*rollT}:flightPt(flightT);
+  if(ease>=1)bp={x:txp,y:typ};
+  var br2=6.5-2.2*ease;
+  ctx.fillStyle="rgba(0,0,0,.32)";
+  ctx.beginPath();ctx.ellipse(bp.x+2,bp.y+3.5,br2,br2*.42,0,0,7);ctx.fill();
+  var bd2=ballDef(),bg2=ctx.createRadialGradient(bp.x-2,bp.y-2,1,bp.x,bp.y,br2+1);
+  bg2.addColorStop(0,bd2.c1);bg2.addColorStop(1,bd2.c2);
+  ctx.fillStyle=bg2;ctx.beginPath();ctx.arc(bp.x,bp.y,br2,0,7);ctx.fill();
+  ctx.strokeStyle="rgba(6,12,7,.5)";ctx.lineWidth=1;ctx.stroke();
+  /* labels: shot summary, pin, landing lie + remaining */
+  ctx.fillStyle="rgba(8,16,9,.72)";ctx.beginPath();ctx.roundRect(10,10,196,46,10);ctx.fill();
+  ctx.strokeStyle="rgba(201,241,111,.4)";ctx.lineWidth=1;ctx.stroke();
+  ctx.fillStyle="#fff";ctx.textAlign="left";ctx.font="900 13px sans-serif";
+  ctx.fillText("第 "+(oc.hole+1)+" 洞 Carry "+Math.round(f.carry)+" · Total "+Math.round(f.total)+"y",18,29);
+  ctx.font="700 11px sans-serif";ctx.fillStyle="#cfe0c6";
+  ctx.fillText("最高 "+Math.round(f.apex)+"y · 偏"+(f.dev>=0?"右":"左")+Math.abs(Math.round(f.dev))+
+    "y · "+oc.lieBefore+"→"+oc.lie,18,47);
+  if(piny>54)courseChip(ctx,w,pinx,piny>150?piny-34:piny+42,
+    "旗位 · "+(oc.kind==="green"?"剩 "+(oc.remAfter*0.914).toFixed(1)+"m":"剩 "+Math.round(oc.remAfter)+"y"),oc.kind==="green");
+  else courseChip(ctx,w,w-74,84,"旗位剩 "+Math.round(oc.remAfter)+"y ↑",false);
+  if(ease>=1)courseChip(ctx,w,txp-(txp>w*.45?74:-74),typ+16,
+    "落點："+oc.lie+(oc.penalty?" · 罰一桿 drop":""),true);
+  courseChip(ctx,w,sx+(sx>w*.45?-70:70),sy+16,"起點 · "+oc.lieBefore,false);
 }
 function updateCountChip(){
   $("countChip").textContent="Count "+S.sessionCount+(S.lastReplay?" · 重播上一桿":"");
@@ -3717,23 +3883,37 @@ function drawTrend(){
 function suggestCourseClub(){
   if(S.mode!=="course")return;
   if(courseOnGreen()){selectClub("Putter",false,true);setupCoursePutt();return;}
-  var rem=courseRemaining();
-  var best=CLUBS[0],bd=1e9;
-  CLUBS.forEach(function(c){if(!c.base)return;
-    if(c.id==="1W"&&S.course.strokes>0)return;
-    var d=Math.abs(c.base-rem);if(d<bd){bd=d;best=c;}});
-  if(S.course.strokes===0&&courseHole().par>3)best=CLUBS[0];
-  selectClub(best.id,false,true);
-  setTarget(clamp(Math.round(rem/5)*5,30,280),best.target||150);
+  var sit=courseSituation();
+  if(!sit)return;
+  selectClub(sit.suggested,false,true);
+  setTarget(clamp(Math.round(sit.plays/5)*5,15,280),club().target||150);
 }
+/* Green slope is a property of the hole; the read (up/down/break) is
+   derived from where the ball actually lies relative to the pin, so
+   the same green reads differently from the other side. Aim/power the
+   player already dialled in are kept until the ball moves. */
 function setupCoursePutt(){
+  var c=S.course,i=Math.min(c.hole,17),pin=pinPos(i);
   var remM=courseRemaining()*0.914;
-  var hz=holeHazards(S.course.hole);
-  S.putt.dist=clamp(Math.round(remM*2)/2,.5,14);
-  S.putt.slope=1+(hz.windSpd%3)*.5;
-  S.putt.dir=["ltr","rtl","up","down"][S.course.hole%4];
-  S.putt.stimp=10+(S.course.hole%3);
-  S.putt.grain="cross";S.putt.aim=0;S.putt.power=S.putt.dist;S.putt.lastPath=null;
+  var key=i+"|"+c.strokes+"|"+c.bx.toFixed(1)+"|"+c.by.toFixed(1);
+  var fresh=S.coursePuttKey!==key;S.coursePuttKey=key;
+  S.putt.dist=clamp(Math.round(remM*2)/2,.5,16);
+  var downAng=(i*47+20)*Math.PI/180; /* downhill direction on this green */
+  var dx=pin.x-c.bx,dy=pin.y-c.by,len=Math.max(Math.hypot(dx,dy),.1);
+  var ux=dx/len,uy=dy/len;
+  var downhillAlong=ux*Math.sin(downAng)+uy*Math.cos(downAng);
+  var downhillRight=uy*Math.sin(downAng)-ux*Math.cos(downAng);
+  var slopePct=.8+(i%4)*.6;
+  if(Math.abs(downhillAlong)>=Math.abs(downhillRight)){
+    S.putt.dir=downhillAlong>0?"down":"up";
+    S.putt.slope=Math.round(slopePct*Math.abs(downhillAlong)*2)/2||.5;
+  }else{
+    S.putt.dir=downhillRight>0?"ltr":"rtl";
+    S.putt.slope=Math.round(slopePct*Math.abs(downhillRight)*2)/2||.5;
+  }
+  S.putt.stimp=10+(i%3);
+  S.putt.grain=["cross","with","against"][i%3];
+  if(fresh){S.putt.aim=0;S.putt.power=S.putt.dist;S.putt.lastPath=null;S.putt.reveal=false;}
 }
 function courseTotals(){
   if(S.course.practice){
@@ -3749,7 +3929,8 @@ function syncCourseUI(){
   $("holeName").textContent=c.practice?("單洞練習 · 第 "+(c.hole+1)+" 洞"):
     c.done?"18 洞完成":"第 "+(c.hole+1)+" 洞";
   var hz=holeHazards(Math.min(c.hole,17));
-  $("holeMeta").textContent="Par "+h.par+" · "+h.y+"y · "+WIND_NAMES[hz.windDir]+" "+hz.windSpd+" m/s";
+  $("holeMeta").textContent="Par "+h.par+" · "+h.y+"y · "+WIND_NAMES[hz.windDir]+" "+hz.windSpd+
+    " m/s · 高低差 "+(HOLE_ELEV[Math.min(c.hole,17)]>0?"+":"")+HOLE_ELEV[Math.min(c.hole,17)]+"y";
   $("courseTot").textContent=c.practice?
     (c.done?"本洞 "+c.lastScore+" 桿 · Par "+h.par:"本洞已打 "+c.strokes+" 桿 · Par "+h.par):
     "總桿 "+(tot.strokes+c.strokes)+" · "+
@@ -3761,13 +3942,17 @@ function syncCourseUI(){
   }else if(c.done){
     $("holeStatus").textContent="全場完成：總桿 "+tot.strokes+"，"+(tot.diff===0?"平標準桿":tot.diff>0?"高於標準桿 "+tot.diff+" 桿":"低於標準桿 "+Math.abs(tot.diff)+" 桿")+"。按「重新開始」再打一場。";
   }else{
-    var aimS=courseAim();
-    $("holeStatus").textContent="第 "+(c.strokes+1)+" 桿 · 你在"+c.lie+" · 瞄準"+
-      (aimS?(aimS.kind==="pin"?"旗位":"建議落點")+" "+
-        (courseOnGreen()?(aimS.dist*0.914).toFixed(1)+"m":Math.round(aimS.dist)+"y")+
-        "（建議 "+aimS.club+"）":"旗位")+
-      " · 旗位剩 "+Math.round(courseRemaining())+"y · 目前球桿 "+S.club+
-      "。舉起看全景確認瞄準線，選好後放下靜止校正。";
+    var sitS=courseSituation();
+    $("holeStatus").textContent=sitS?
+      "第 "+(c.strokes+1)+" 桿 · 你在"+c.lie+" · 瞄準"+sitS.aim.label+" "+
+      (courseOnGreen()?(sitS.aim.dist*0.914).toFixed(1)+"m":
+        Math.round(sitS.aim.dist)+"y（實打 "+Math.round(sitS.plays)+"y）")+
+      " · 旗位剩 "+Math.round(sitS.rem)+"y · "+sitS.windName+"（"+sitS.windTxt+"）"+
+      " · 高低差 "+(sitS.elevDelta>=0?"+":"")+Math.round(sitS.elevDelta)+"y"+
+      " · 建議 "+sitS.suggested+(S.club!==sitS.suggested?"（目前 "+S.club+"）":"")+
+      "。"+sitS.eff.note+"。"+(sitS.carryWarn?sitS.carryWarn.txt+"。":"")+
+      (sitS.aim.note?sitS.aim.note+"。":"")+"舉起看全景確認瞄準線，選好後放下靜止校正。"
+      :"本洞完成。";
   }
   buildScorecard();drawCourse();updateContextPill();
 }
@@ -3792,54 +3977,62 @@ function saveCourse(){
   if(S.course.practice)save("coursePractice",S.course);
   else save("course",S.course);
 }
-function courseApplyShot(m,score,rel,shown){
-  var c=S.course,h=courseHole(),hz=holeHazards(c.hole);
-  var aim=courseAim(); /* shoot along the aim line the panorama showed */
-  c.started=true;c.strokes++;
-  /* advance by exactly the total distance / lateral deviation the
-     result screen and flight tracer just showed — one result, everywhere */
-  var carry=shown?shown.total:club().base*clamp(m.maxVel/800,.38,1.12)*(.8+.28*(score/100));
-  var devDeg=shown?Math.atan2(shown.dev,Math.max(shown.total,1))*180/Math.PI:
-    clamp(m.latAtImpact*.22+(rel.k==="early"?-4.5:rel.k==="late"?3.5:0),-13,13)*
-    (S.handed==="R"?1:-1);
-  var gx=h.bend*38,gy=h.y;
-  var ang=Math.atan2((aim?aim.x:gx)-c.bx,(aim?aim.y:gy)-c.by)+devDeg*Math.PI/180;
-  var nx=c.bx+Math.sin(ang)*carry,ny=c.by+Math.cos(ang)*carry;
-  /* 風的橫向影響（遊戲推估） */
-  nx+=Math.sin(hz.windDir*Math.PI/4)*hz.windSpd*1.6*(carry/200);
+/* Landing outcome from the exact carry/total/deviation the result
+   screen shows, judged on the same map geometry (lieAt). Water drops
+   at the entry point, OB drops at the boundary — both +1 stroke.
+   Computed before the result is shown so the flight map, the result
+   text and the next shot's lie can never disagree. */
+function courseShotOutcome(sit,carry,total,dev){
+  var c=S.course,i=Math.min(c.hole,17),hole=HOLES[i],pin=pinPos(i);
+  var aim=sit.aim,dx=aim.x-c.bx,dy=aim.y-c.by,len=Math.max(Math.hypot(dx,dy),.1);
+  var ux=dx/len,uy=dy/len,rx=uy,ry=-ux; /* right of aim line */
   var from={x:c.bx,y:c.by};
-  c.bx=nx;c.by=Math.min(ny,h.y+18);
-  /* 障礙判定 */
-  var penalty=0,lie=null;
-  hz.hz.forEach(function(z){
-    var zp=hazardXY(h,z),zx=zp.x,zy=zp.y,rx=z.r*h.y*.6,ry=z.r*h.y;
-    if(Math.pow((c.bx-zx)/rx,2)+Math.pow((c.by-zy)/ry,2)<1){
-      if(z.type==="water"){penalty=1;lie="水池邊（罰一桿）";
-        c.bx=from.x+(c.bx-from.x)*.55;c.by=from.y+(c.by-from.y)*.55;}
-      else lie=courseRemaining()<=30?"果嶺邊沙坑":"球道沙坑";
+  var carryPt={x:from.x+ux*carry+rx*dev*.92,y:from.y+uy*carry+ry*dev*.92};
+  var land={x:from.x+ux*total+rx*dev,y:from.y+uy*total+ry*dev};
+  var info=lieAt(i,land.x,land.y),penalty=0,drop={x:land.x,y:land.y},note="";
+  if(info.kind==="water"){
+    penalty=1;note="落水罰一桿，drop 在入水點前";
+    var tIn=1;
+    for(var t=0;t<=1.001;t+=.02){
+      var px=from.x+(land.x-from.x)*t,py=from.y+(land.y-from.y)*t;
+      if(lieAt(i,px,py).kind==="water"){tIn=Math.max(0,t-.04);break;}
     }
-  });
-  /* OB: well outside the corridor (or past the green) costs one
-     stroke and drops at the boundary, like the water drop. */
-  var obCenter=holeCenterX(h,c.by/h.y);
-  if(!penalty&&(Math.abs(c.bx-obCenter)>58||c.by>h.y+16)){
-    penalty=1;lie="OB 邊（罰一桿）";
-    c.bx=obCenter+clamp(c.bx-obCenter,-52,52);
-    c.by=clamp(c.by,0,h.y+10);
+    drop={x:from.x+(land.x-from.x)*tIn,y:from.y+(land.y-from.y)*tIn};
+    info=lieAt(i,drop.x,drop.y);
+    if(info.kind==="water"){drop={x:from.x,y:from.y};info=lieAt(i,drop.x,drop.y);}
+  }else if(info.kind==="ob"){
+    penalty=1;note="OB 罰一桿，drop 在界線邊";
+    var f=clamp(land.y/hole.y,0,1),cx=holeCenterX(hole,f);
+    drop={x:cx+clamp(land.x-cx,-52,52),y:clamp(land.y,-4,hole.y+10)};
+    info=lieAt(i,drop.x,drop.y);
+    if(info.kind==="ob"||info.kind==="water"){
+      drop={x:holeCenterX(hole,clamp(drop.y/hole.y,0,1)),y:clamp(drop.y,0,hole.y)};
+      info=lieAt(i,drop.x,drop.y);
+    }
   }
-  c.strokes+=penalty;
-  if(!lie){
-    var centerX=holeCenterX(h,c.by/h.y);
-    if(courseRemaining()<=14)lie="果嶺";
-    else if(Math.abs(c.bx-centerX)>27)lie=Math.abs(c.bx-centerX)>46?"樹下長草":"長草區";
-    else lie="球道";
-  }
-  c.lie=lie;
-  c.shots.push({x1:from.x,y1:from.y,x2:c.bx,y2:c.by});
-  S.courseAnim={t0:performance.now(),from:from,to:{x:c.bx,y:c.by},carry:Math.round(carry),dev:Math.round(devDeg)};
+  return {hole:i,from:from,aim:{x:aim.x,y:aim.y,label:aim.label},
+    carryPt:carryPt,land:land,to:drop,carry:carry,total:total,dev:dev,
+    lie:info.lie,kind:info.kind,penalty:penalty,note:note,
+    remAfter:Math.hypot(pin.x-drop.x,pin.y-drop.y),pin:pin,
+    lieBefore:c.lie,plays:sit.plays,windTxt:sit.windTxt};
+}
+function courseApplyShot(m,score,rel,outcome){
+  var c=S.course;
+  c.started=true;c.strokes+=1+(outcome?outcome.penalty:0);
+  if(!outcome)return;
+  c.bx=outcome.to.x;c.by=outcome.to.y;c.lie=outcome.lie;
+  c.shots.push({x1:outcome.from.x,y1:outcome.from.y,
+    x2:outcome.to.x,y2:outcome.to.y,dev:outcome.dev,lie:outcome.lie});
+  S.courseAnim={t0:performance.now(),from:outcome.from,to:outcome.to,
+    carry:Math.round(outcome.carry),dev:Math.round(outcome.dev)};
   saveCourse();
-  toast("擊球 "+Math.round(carry)+"y · "+(devDeg<-1?"偏左":devDeg>1?"偏右":"直")+" · 落點："+lie+(penalty?"（罰一桿）":""));
-  setPhase("落點："+lie,"剩 "+Math.round(courseRemaining())+"y · 按「下一桿」繼續");
+  toast("擊球 "+Math.round(outcome.total)+"y · 落點："+outcome.lie+
+    (outcome.penalty?"（"+outcome.note+"）":"")+
+    (outcome.kind==="green"?" · 上果嶺剩 "+(outcome.remAfter*0.914).toFixed(1)+"m":
+     " · 旗位剩 "+Math.round(outcome.remAfter)+"y"));
+  setPhase("落點："+outcome.lie,
+    (outcome.kind==="green"?"上果嶺 · 按「下一桿」舉起判讀推桿":
+     "旗位剩 "+Math.round(outcome.remAfter)+"y · 按「下一桿」看新球位全景"));
   if(c.strokes>=12){finishHole(12,"拾球（上限 12 桿）");return;}
   suggestCourseClub();syncCourseUI();
 }
@@ -3848,18 +4041,24 @@ function courseApplyPutt(rollM,latCm,holed){
   /* Only a ball that actually dropped finishes the hole here; a ball
      stopping beside the cup stays in play at its real stop position. */
   if(holed){finishHole(c.strokes,"進洞！");return;}
-  var h=courseHole(),gx=h.bend*38,gy=h.y;
+  var pin=pinPos(Math.min(c.hole,17));
   var rollY=rollM/0.914;
-  var ang=Math.atan2(gx-c.bx,gy-c.by);
+  var ang=Math.atan2(pin.x-c.bx,pin.y-c.by);
+  var fx=c.bx,fy=c.by;
   c.bx+=Math.sin(ang)*rollY+Math.cos(ang)*(latCm/100/0.914);
   c.by+=Math.cos(ang)*rollY-Math.sin(ang)*(latCm/100/0.914);
-  c.lie="果嶺";
+  /* a putt from the fringe can stop on the fringe; judge the stop
+     point on the same map instead of assuming the green */
+  var stopInfo=lieAt(Math.min(c.hole,17),c.bx,c.by);
+  c.lie=stopInfo.kind==="green"||stopInfo.kind==="fringe"?stopInfo.lie:"果嶺";
   if(courseRemaining()*0.914<.25){
     finishHole(c.strokes,"停在洞邊，輕推進洞");return;
   }
-  c.shots.push({x1:c.bx,y1:c.by,x2:c.bx,y2:c.by,putt:true});
+  c.shots.push({x1:fx,y1:fy,x2:c.bx,y2:c.by,putt:true});
+  saveCourse();
   if(c.strokes>=12){finishHole(12,"拾球（上限 12 桿）");return;}
-  setupCoursePutt();saveCourse();syncCourseUI();
+  if(c.lie==="果嶺")setupCoursePutt();else suggestCourseClub();
+  saveCourse();syncCourseUI();
   toast("推桿後距洞 "+(courseRemaining()*0.914).toFixed(1)+"m");
   setPhase("果嶺上","按「下一桿」：舉起判讀，放下準備推桿");
 }
@@ -3911,10 +4110,14 @@ function drawHoleMap(ctx,w,h,idx,opts){
      more on wide screens), capped so corridor + rough fits the width.
      The old fixed mapping stretched the fairway ~2x sideways, which
      made every hole look fat, short and wrongly bent. */
-  var ppyY=mapH/(hole.y*1.06);
+  /* optional zoom window (flight tracer): same geometry, cropped to
+     the shot segment so a 385y hole is not squashed into the result
+     canvas; everything outside the window simply draws off-canvas */
+  var y0=opts.y0||0,y1=opts.y1||hole.y;
+  var ppyY=mapH/((y1-y0)*1.06);
   var ppy=Math.min(ppyY*1.35*clamp(w/h,1,1.6),(w/2-8)/92);
   function X(x){return w/2+x*ppy;}
-  function Y(y){return h-padBot-y*ppyY;}
+  function Y(y){return h-padBot-(y-y0)*ppyY;}
   function centerAt(f){return holeCenterX(hole,f);}
   var rnd=holeRng(idx*104729+17);
   /* championship rough: deep green base, sunlit centre, diagonal
@@ -4079,18 +4282,64 @@ function drawHoleMap(ctx,w,h,idx,opts){
   if(!mini){
     ctx.strokeStyle="rgba(255,255,255,.20)";ctx.setLineDash([4,5]);ctx.lineWidth=1;
     ctx.fillStyle="rgba(255,255,255,.72)";ctx.font="700 11px sans-serif";ctx.textAlign="left";
+    var pinA=pinPos(idx);
     [100,150,200,250].forEach(function(d){
       if(d>=hole.y)return;
-      ctx.beginPath();ctx.ellipse(X(hole.bend*38),Y(hole.y),d*ppy,d*ppyY,0,0,7);ctx.stroke();
-      ctx.fillText(d+"y",X(hole.bend*38)+6,Y(hole.y)-d*ppyY+12);
+      ctx.beginPath();ctx.ellipse(X(pinA.x),Y(pinA.y),d*ppy,d*ppyY,0,0,7);ctx.stroke();
+      ctx.fillText(d+"y",X(pinA.x)+6,Y(pinA.y)-d*ppyY+12);
     });
     ctx.setLineDash([]);
+  }
+  /* mapped slope patches: contour ellipses + downhill ticks, exactly
+     where lieAt() will call a slope lie */
+  hz.slopes.forEach(function(sp){
+    var spx=X(holeCenterX(hole,sp.fy)+sp.fx*34),spy=Y(sp.fy*hole.y);
+    var srx=Math.max(sp.rx*ppy,mini?7:10),sry=Math.max(sp.ry*ppyY,mini?6:9);
+    ctx.fillStyle="rgba(233,180,76,.13)";
+    ctx.beginPath();ctx.ellipse(spx,spy,srx,sry,.35,0,7);ctx.fill();
+    [.72,.45].forEach(function(fr){
+      ctx.strokeStyle="rgba(255,215,106,.4)";ctx.lineWidth=1;
+      ctx.beginPath();ctx.ellipse(spx,spy,srx*fr,sry*fr,.35,0,7);ctx.stroke();
+    });
+    if(!mini){
+      ctx.strokeStyle="rgba(255,215,106,.75)";ctx.lineWidth=1.6;ctx.lineCap="round";
+      var sdir=sp.kind==="above"?-1:sp.kind==="below"?1:0;
+      var vdir=sp.kind==="up"?1:sp.kind==="down"?-1:0;
+      for(var tk=-1;tk<=1;tk++){
+        var tx2=spx+tk*srx*.45,ty2=spy+(sdir?tk*sry*.3:tk*sry*.42);
+        ctx.beginPath();ctx.moveTo(tx2,ty2);
+        ctx.lineTo(tx2+sdir*7,ty2+vdir*7);ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(tx2+sdir*7,ty2+vdir*7);
+        ctx.lineTo(tx2+sdir*7-(sdir?3:2.6),ty2+vdir*7-(vdir?3:-2.6));
+        ctx.moveTo(tx2+sdir*7,ty2+vdir*7);
+        ctx.lineTo(tx2+sdir*7-(sdir?3:-2.6),ty2+vdir*7-(vdir?3:2.6));
+        ctx.stroke();
+      }
+    }
+  });
+  /* OB boundary: dashed line at the exact judged corridor edge */
+  if(!mini){
+    ctx.strokeStyle="rgba(255,120,100,.5)";ctx.lineWidth=1.4;ctx.setLineDash([6,5]);
+    [-58,58].forEach(function(off){
+      ctx.beginPath();
+      for(var f4=0;f4<=1.001;f4+=.04){
+        var ox=X(centerAt(f4)+off),oy=Y(f4*hole.y);
+        f4===0?ctx.moveTo(ox,oy):ctx.lineTo(ox,oy);
+      }
+      ctx.stroke();
+    });
+    ctx.setLineDash([]);
+    ctx.fillStyle="rgba(255,170,150,.9)";ctx.font="800 10px sans-serif";ctx.textAlign="center";
+    ctx.fillText("OB",X(centerAt(.5)-58),Y(hole.y*.5)-6);
+    ctx.fillText("OB",X(centerAt(.5)+58),Y(hole.y*.5)-6);
   }
   /* hazards: reflective water, white raked sand with lip shadow */
   hz.hz.forEach(function(z,zi){
     var zp=hazardXY(hole,z),zx=X(zp.x),zy=Y(zp.y);
-    var rx=Math.max(z.r*hole.y*.6*ppy*.92,9*k+3);
-    var ry=Math.max(z.r*hole.y*ppyY*.82,7*k+2.5);
+    var rr2=hazardRadii(hole,z);
+    var rx=mini?Math.max(rr2.rx*ppy,9*k+3):rr2.rx*ppy;
+    var ry=mini?Math.max(rr2.ry*ppyY,7*k+2.5):rr2.ry*ppyY;
     var rot=.4+zi*.35;
     /* soft ground shadow under the hazard lip */
     ctx.fillStyle="rgba(0,22,0,.42)";
@@ -4161,7 +4410,7 @@ function drawHoleMap(ctx,w,h,idx,opts){
   /* green complex: apron, collar ring, contoured putting surface
      with slope shading, flag with cast shadow */
   var gx=X(hole.bend*38),gy=Y(hole.y);
-  var grx=(mini?21:30)*k+7,gry=(mini?15:21)*k+5;
+  var grx=mini?(21*k+7):Math.max(17*ppy,15),gry=mini?(15*k+5):Math.max(15*ppyY,11);
   ctx.fillStyle="rgba(0,22,0,.42)";
   ctx.beginPath();ctx.ellipse(gx+4,gy+5,grx*1.16,gry*1.16,-.3,0,7);ctx.fill();
   /* apron / fringe */
@@ -4195,20 +4444,22 @@ function drawHoleMap(ctx,w,h,idx,opts){
   ctx.restore();
   ctx.strokeStyle="rgba(240,255,225,.4)";ctx.lineWidth=1.1;
   ctx.beginPath();ctx.ellipse(gx,gy,grx,gry,-.3,0,7);ctx.stroke();
-  /* flagstick with shadow + waving flag */
+  /* flagstick at the actual pin position (same pinPos the engine
+     measures remaining distance to), with shadow + waving flag */
+  var pinD=pinPos(idx),pxx=X(pinD.x),pyy=Y(pinD.y);
   var fh=(mini?17:27)*k+4;
   ctx.strokeStyle="rgba(0,30,0,.35)";ctx.lineWidth=2.4;ctx.lineCap="round";
-  ctx.beginPath();ctx.moveTo(gx+2,gy+1.5);ctx.lineTo(gx+fh*.42,gy+fh*.3);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(pxx+2,pyy+1.5);ctx.lineTo(pxx+fh*.42,pyy+fh*.3);ctx.stroke();
   ctx.strokeStyle="#f7f7f2";ctx.lineWidth=2;
-  ctx.beginPath();ctx.moveTo(gx,gy);ctx.lineTo(gx,gy-fh);ctx.stroke();
-  var flagG=ctx.createLinearGradient(gx,gy-fh,gx+16*k+4,gy-fh+6*k);
+  ctx.beginPath();ctx.moveTo(pxx,pyy);ctx.lineTo(pxx,pyy-fh);ctx.stroke();
+  var flagG=ctx.createLinearGradient(pxx,pyy-fh,pxx+16*k+4,pyy-fh+6*k);
   flagG.addColorStop(0,"#f0564f");flagG.addColorStop(1,"#c92f36");
   ctx.fillStyle=flagG;ctx.beginPath();
-  ctx.moveTo(gx,gy-fh);
-  ctx.quadraticCurveTo(gx+9*k+2,gy-fh+2*k,gx+16*k+4,gy-fh+5.5*k+2);
-  ctx.quadraticCurveTo(gx+8*k+2,gy-fh+8*k+2,gx,gy-fh+10.5*k+3);
+  ctx.moveTo(pxx,pyy-fh);
+  ctx.quadraticCurveTo(pxx+9*k+2,pyy-fh+2*k,pxx+16*k+4,pyy-fh+5.5*k+2);
+  ctx.quadraticCurveTo(pxx+8*k+2,pyy-fh+8*k+2,pxx,pyy-fh+10.5*k+3);
   ctx.closePath();ctx.fill();
-  ctx.fillStyle="#0d200e";ctx.beginPath();ctx.arc(gx,gy,3*k+1.2,0,7);ctx.fill();
+  ctx.fillStyle="#0d200e";ctx.beginPath();ctx.arc(pxx,pyy,3*k+1.2,0,7);ctx.fill();
   ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=1;ctx.stroke();
   /* tee box: striped championship tee with markers */
   var teeX=X(0),teeY=Y(0);
@@ -4259,20 +4510,86 @@ function drawHoleMap(ctx,w,h,idx,opts){
 function courseAim(){
   var c=S.course,hole=courseHole();
   if(c.done)return null;
-  var st=holeStrategy(Math.min(c.hole,17)),rem=courseRemaining();
-  function mk(p,label,clubId,kind){
+  var st=holeStrategy(Math.min(c.hole,17)),rem=courseRemaining(),pin=st.pin;
+  var kind=lieKindOf(c.lie);
+  function mk(p,label,clubId,k,note){
     return {x:p.x,y:p.y,dist:Math.hypot(p.x-c.bx,p.y-c.by),
-      label:label,club:clubId,kind:kind,st:st,rem:rem};
+      label:label,club:clubId,kind:k,st:st,rem:rem,note:note||""};
   }
-  if(courseOnGreen())return mk(st.pin,"旗位","Putter","pin");
+  if(courseOnGreen())return mk(pin,"旗位","Putter","pin","果嶺推桿判讀");
+  if(kind==="fringe")return mk(pin,"旗位","SW","pin","果嶺邊切桿（也可換推桿推）");
   if(c.strokes===0)
-    return hole.par===3?mk(st.pin,"旗位",st.teeClub.id,"pin")
-                       :mk(st.landing,"建議落點",st.teeClub.id,"landing");
-  if(rem<=205)return mk(st.pin,"旗位",clubForDistance(rem,false).id,"pin");
-  var ty=Math.min(c.by+218,hole.y-100);
-  if(ty<c.by+120)ty=c.by+150;
-  var p={x:holeCenterX(hole,ty/hole.y),y:ty};
-  return mk(p,"建議落點",clubForDistance(Math.hypot(p.x-c.bx,p.y-c.by),true).id,"landing");
+    return hole.par===3?mk(pin,"旗位",st.teeClub.id,"pin","Par 3 直接攻旗")
+                       :mk(st.landing,"建議落點",st.teeClub.id,"landing",
+                          st.layup?"中央危險區守落點帶，先 layup":"開球落建議區");
+  if(kind==="trees"){
+    var ty=Math.min(c.by+115,hole.y-60);
+    var p={x:holeCenterX(hole,ty/hole.y),y:ty};
+    return mk(p,"脫困落點",rem<=95?"PW":"5I","escape","樹下先低飛回球道，別硬攻旗");
+  }
+  if(kind==="sandFair"&&rem>95){
+    var ty2=Math.min(c.by+145,hole.y-80);
+    var p2={x:holeCenterX(hole,ty2/hole.y),y:ty2};
+    return mk(p2,"脫困落點","7I","escape","球道沙坑先脫困回球道");
+  }
+  if(rem<=215)return mk(pin,"旗位",clubForDistance(rem,false).id,"pin",
+    rem<=60?"短桿攻旗，控制落點與滾動":"進攻果嶺");
+  if(hole.par===5&&rem<=252&&kind==="fairway")
+    return mk(pin,"旗位",clubForDistance(rem,true).id,"pin","Par 5 拚兩桿上果嶺");
+  var ty3=Math.max(c.by+155,hole.y-98);
+  if(ty3>hole.y-72)ty3=c.by+145;
+  var p3={x:holeCenterX(hole,ty3/hole.y),y:ty3};
+  return mk(p3,"建議落點",clubForDistance(Math.hypot(p3.x-c.bx,p3.y-c.by),true).id,
+    "landing","推進到剩約 100y 的進攻位置");
+}
+/* The full situation for this shot, computed once and shared by the
+   panorama chips, the caddie status line, club suggestion and the
+   shot physics: lie effect, remaining to the pin, wind along/across
+   the actual aim line, elevation change to the target, plays-like
+   distance, hazard carry on the line, suggested club. */
+function courseSituation(aimOpt){
+  var c=S.course,i=Math.min(c.hole,17),hole=HOLES[i];
+  var aim=aimOpt||courseAim();if(!aim)return null;
+  var hz=holeHazards(i),kind=c.strokes===0?"tee":lieKindOf(c.lie);
+  var eff=kind==="tee"?{loss:0,disp:1,roll:1,bias:0,launch:0,note:"發球台，球架高照常開球"}:lieEffect(kind);
+  var dx=aim.x-c.bx,dy=aim.y-c.by,len=Math.max(Math.hypot(dx,dy),.1);
+  var ux=dx/len,uy=dy/len;
+  var wa=hz.windDir*Math.PI/4;
+  var wvx=-Math.sin(wa)*hz.windSpd,wvy=-Math.cos(wa)*hz.windSpd; /* blows toward */
+  var along=wvx*ux+wvy*uy;               /* + tailwind, - headwind (m/s) */
+  var cross=wvx*uy-wvy*ux;               /* + pushes right of aim line */
+  var elevDelta=elevAt(i,aim.y)-elevAt(i,c.by);
+  var windScale=clamp(aim.dist/150,.15,1.25);
+  var plays=aim.dist-along*1.7*windScale+elevDelta*clamp(aim.dist/120,.3,1);
+  var need=plays/Math.max(1-eff.loss/100,.55);
+  var suggested;
+  if(courseOnGreen())suggested="Putter";
+  else if(kind==="fringe")suggested="SW";
+  else if(aim.kind==="escape")suggested=aim.club;
+  else if(c.strokes===0&&hole.par!==3)suggested=aim.st.teeClub.id;
+  else suggested=clubForDistance(clamp(need,35,245),
+    c.strokes===0||need>195).id;
+  var windTxt=Math.abs(along)>=Math.abs(cross)?
+    (along<-0.8?"逆風":along>0.8?"順風":"微風"):
+    ("側風往"+(cross>0?"右":"左")+"吹");
+  /* hazard sitting on the aim line: carry needed to clear it */
+  var carryWarn=null;
+  hz.hz.forEach(function(z){
+    var zp=hazardXY(hole,z),rr=hazardRadii(hole,z);
+    var px=zp.x-c.bx,py=zp.y-c.by,proj=px*ux+py*uy,lat=Math.abs(px*uy-py*ux);
+    if(proj>18&&proj<aim.dist+12&&lat<rr.rx+7)
+      carryWarn={type:z.type,clear:Math.round(proj+rr.ry),
+        txt:(z.type==="water"?"水池":"沙坑")+"在瞄準線上，飛越需 Carry "+Math.round(proj+rr.ry)+"y"};
+  });
+  if(carryWarn&&carryWarn.type==="water"&&carryWarn.clear+6>need&&aim.kind==="pin"){
+    need=carryWarn.clear+6; /* club up: short is wet, long is safe */
+    if(kind!=="fringe"&&!courseOnGreen())
+      suggested=clubForDistance(clamp(need,35,245),need>195,false).id;
+  }
+  return {aim:aim,kind:kind,eff:eff,rem:courseRemaining(),along:along,cross:cross,
+    elevDelta:elevDelta,plays:plays,need:need,suggested:suggested,
+    windTxt:windTxt,windName:WIND_NAMES[hz.windDir]+" "+hz.windSpd+" m/s",
+    carryWarn:carryWarn,hz:hz};
 }
 /* small map label chip, clamped inside the canvas */
 function courseChip(ctx,w,x,y,txt,accent){
@@ -4350,7 +4667,9 @@ function drawCourse(){
       ctx.strokeStyle="rgba(230,250,168,"+(.5-.32*pulse).toFixed(2)+")";ctx.lineWidth=2;
       ctx.beginPath();ctx.ellipse(ax,ay,lrx+4+pulse*8,lry+3+pulse*6,-.2,0,7);ctx.stroke();
       ctx.fillStyle="#e6faa8";ctx.beginPath();ctx.arc(ax,ay,3.6,0,7);ctx.fill();
-      courseChip(ctx,w,ax,ay+lry+17,"瞄準這裡 "+Math.round(aim.dist)+"y · 建議 "+aim.club,true);
+      var sit0=courseSituation(aim);
+      courseChip(ctx,w,ax,ay+lry+17,"瞄準這裡 "+Math.round(aim.dist)+"y · 實打 "+
+        Math.round(sit0.plays)+"y · 建議 "+sit0.suggested,true);
     }
     /* flag: gold ring + remaining distance */
     ctx.strokeStyle="rgba(255,215,106,.95)";ctx.lineWidth=2.2;
@@ -4358,12 +4677,13 @@ function drawCourse(){
     courseChip(ctx,w,pinX,pinY>158?pinY-32:pinY+40,
       aim.kind==="pin"?(courseOnGreen()?
           "旗位 · 剩 "+(aim.dist*0.914).toFixed(1)+"m · 推桿":
-          "瞄準旗位 · 剩 "+Math.round(pinDist)+"y · 建議 "+aim.club)
+          "瞄準旗位 · 剩 "+Math.round(pinDist)+"y · 實打 "+
+            Math.round(courseSituation(aim).plays)+"y · 建議 "+courseSituation(aim).suggested)
         :"旗位 · 剩 "+Math.round(pinDist)+"y",aim.kind==="pin");
     /* dogleg direction, labelled on the outside of the turn */
     if(aim.st.bendPt&&c.by<aim.st.bendPt.y-15){
       var dir=hole.bend>0?1:-1;
-      courseChip(ctx,w,X(aim.st.bendPt.x)-dir*72,Y(aim.st.bendPt.y),
+      courseChip(ctx,w,X(aim.st.bendPt.x)-dir*78,Y(aim.st.bendPt.y)-30,
         dir>0?"球道往右轉 ➜":"⬅ 球道往左轉",false);
     }
   }
@@ -4380,10 +4700,16 @@ function drawCourse(){
   if(aim&&!S.courseAnim)
     courseChip(ctx,w,ballX+(ballX>=w*.42?-76:76),ballY+2,
       "你在這裡 · "+c.lie,true);
-  /* wind chip under the score box, clear of the green */
-  if(aim)courseChip(ctx,w,w-58,94,
-    WIND_NAMES[hz.windDir]+" "+hz.windSpd+" m/s",false);
-  else courseChip(ctx,w,w/2,94,"本洞完成 · 看記分卡",true);
+  /* wind + situation chips under the score box, clear of the green:
+     lie, wind effect on this aim line, elevation, hazard carry */
+  if(aim){
+    var sit=courseSituation(aim);
+    courseChip(ctx,w,w*.34,132,c.lie+" · "+WIND_NAMES[hz.windDir]+hz.windSpd+"m/s "+
+      sit.windTxt+" · 高低差"+(sit.elevDelta>=0?"+":"")+Math.round(sit.elevDelta)+"y",true);
+    if(sit.carryWarn)courseChip(ctx,w,w*.34,158,"⚠ "+sit.carryWarn.txt,false);
+    else if(aim.note)courseChip(ctx,w,w*.34,158,aim.note,false);
+  }
+  else courseChip(ctx,w,w/2,132,"本洞完成 · 看記分卡",true);
 }
 /* ---- hole picker + single-hole practice ----
    Practice swaps S.course for a practice object; the formal 18-hole
@@ -4410,7 +4736,8 @@ function buildHolePicker(){
       '<button class="holePreviewBtn" aria-label="第 '+(i+1)+' 洞策略預覽">策略</button>'+
       '<button class="holeCardMain" aria-label="第 '+(i+1)+" 洞 Par "+hole.par+" "+hole.y+' 碼，單洞練習">'+
       "<canvas></canvas><b>第 "+(i+1)+" 洞 · Par "+hole.par+"</b><small>"+
-      hole.y+"y · "+shape+(hasWater?" · 水池":"")+" · 沙坑</small></button>";
+      hole.y+"y · "+shape+(hasWater?" · 水池":"")+" · 沙坑 · 高低差"+
+      (HOLE_ELEV[i]>0?"+":"")+HOLE_ELEV[i]+"y</small></button>";
     card.querySelector(".holeCardMain").onclick=function(){startPracticeHole(i);};
     card.querySelector(".holePreviewBtn").onclick=function(){openHolePreview(i);};
     grid.appendChild(card);
@@ -4438,21 +4765,22 @@ function closeHolePicker(){
    computed from the same geometry the shot engine uses: hazard
    centres/radii, fairway centreline bend, green at bend*38. Pin
    position rotates deterministically per hole. */
-function clubForDistance(d,allowWood){
+function clubForDistance(d,allowWood,allowDriver){
   var best=null,bd=1e9;
   CLUBS.forEach(function(c){
     if(!c.base)return;
-    if(!allowWood&&(c.type==="driver"||c.type==="wood"))return;
+    if(c.type==="driver"&&!allowDriver)return; /* driver is a tee club */
+    if(!allowWood&&c.type==="wood")return;
     var dd=Math.abs(c.base-d);if(dd<bd){bd=dd;best=c;}
   });
   return best;
 }
 function holeStrategy(i){
   var hole=HOLES[i],hz=holeHazards(i),y=hole.y;
-  var pinDepth=[-8,0,8][i%3],pinSide=((i*7)%3-1)*7;
-  var pin={x:hole.bend*38+pinSide,y:y+pinDepth,
-    label:(pinDepth<0?"前":pinDepth>0?"後":"中")+(pinSide<0?"左":pinSide>0?"右":"中")+"旗位",
-    dist:Math.round(Math.hypot(hole.bend*38+pinSide,y+pinDepth))};
+  var pp=pinPos(i);
+  var pin={x:pp.x,y:pp.y,label:pp.label,
+    dist:Math.round(Math.hypot(pp.x,pp.y))};
+  var elev=HOLE_ELEV[i];
   var hazards=hz.hz.map(function(z){
     var zp=hazardXY(hole,z),cx=zp.x,cy=zp.y,ry=z.r*y;
     return {type:z.type,x:cx,y:cy,near:Math.round(cy-ry),
@@ -4470,7 +4798,7 @@ function holeStrategy(i){
   var landing,landing2=null,teeClub,layup=false;
   if(hole.par===3){
     landing={x:pin.x,y:pin.y,dist:pin.dist,label:"果嶺旗位"};
-    teeClub=clubForDistance(pin.dist,true);
+    teeClub=clubForDistance(pin.dist+elev,true);
   }else{
     var targetDist=hole.par===5?235:Math.min(235,y-105);
     var lx=centerAt(targetDist/y),ly=targetDist;
@@ -4493,7 +4821,7 @@ function holeStrategy(i){
   }
   var approachFrom=landing2||landing;
   var approach=hole.par===3?0:Math.round(Math.hypot(pin.x-approachFrom.x,pin.y-approachFrom.y));
-  var approachClub=hole.par===3?null:clubForDistance(approach,false);
+  var approachClub=hole.par===3?null:clubForDistance(approach+elev*.4,approach>195);
   /* wind: hole plays toward the top of the map (north) */
   var wa=hz.windDir*Math.PI/4;
   var along=-Math.cos(wa),cross=-Math.sin(wa);
@@ -4516,6 +4844,8 @@ function holeStrategy(i){
       "y 建議區 → 剩 "+approach+"y 用 "+approachClub.id+" 攻"+pin.label+
       "。"+(bendPt?"轉折往"+bendPt.dir+"，開球靠外側留進攻角度。":"直道洞，開球上球道就贏一半。");
   }
+  if(Math.abs(elev)>=4)route+=" 高低差 "+(elev>0?"+":"")+elev+"y（"+
+    (elev>0?"上坡":"下坡")+"），實打約 "+(pin.dist+elev)+"y。";
   var dangers=[];
   hazards.forEach(function(hz2){
     var kind=hz2.type==="water"?"水池":"沙坑";
@@ -4528,9 +4858,17 @@ function holeStrategy(i){
   if(bendPt)dangers.push("狗腿往"+bendPt.dir+"：轉折點約 "+bendPt.dist+
     "y，開太直會穿出球道進長草／樹下，靠外側打。");
   dangers.push("球道兩側外是長草與 OB 邊：偏離中心線太多會罰桿或只能脫困。");
+  hz.slopes.forEach(function(sp){
+    var spx=holeCenterX(hole,sp.fy)+sp.fx*34,spy=Math.round(sp.fy*y);
+    dangers.push("等高線斜坡區（"+SLOPE_LIE[sp.kind]+"）在約 "+spy+"y、球道"+
+      (spx<holeCenterX(hole,sp.fy)?"左":"右")+"側：落進去球路會被坡面帶偏，下一桿先補償瞄準。");
+  });
+  if(Math.abs(elev)>=6)dangers.push("高低差 "+(elev>0?"上坡 +":"下坡 ")+elev+
+    "y：果嶺比發球台"+(elev>0?"高，實打距離要多估":"低，實打距離要少估")+
+    "約 "+Math.abs(elev)+"y，選桿已自動計入。");
   if(hz.windSpd>=5)dangers.push("風速 "+hz.windSpd+" m/s 不小："+windEffect+
     (playAs?"，距離按 "+(playAs>0?"多":"少")+" "+Math.abs(playAs)+"y 估。":"。"));
-  return {hole:hole,hz:hz,pin:pin,front:y-14,back:y+14,hazards:hazards,
+  return {hole:hole,hz:hz,pin:pin,elev:elev,front:y-14,back:y+14,hazards:hazards,
     bendPt:bendPt,landing:landing,landing2:landing2,teeClub:teeClub,layup:layup,
     approach:approach,approachClub:approachClub,windTxt:windTxt,
     windEffect:windEffect,playAs:playAs,route:route,dangers:dangers,
@@ -4544,7 +4882,7 @@ function openHolePreview(i){
   var st=holeStrategy(previewState.hole),hole=st.hole;
   $("previewTitle").textContent="第 "+(previewState.hole+1)+" 洞 · 策略預覽";
   $("previewSub").textContent="Par "+hole.par+" · "+hole.y+"y · "+st.shape+
-    " · "+st.windTxt+"（原創球道）";
+    " · "+st.windTxt+" · 高低差 "+(st.elev>0?"+":"")+st.elev+"y（原創球道）";
   var cells=[
     ["旗位距離",st.pin.dist+"<small> y · "+st.pin.label+"</small>"],
     ["果嶺前緣 / 後緣",st.front+"<small> / </small>"+st.back+"<small> y</small>"],
@@ -4553,7 +4891,9 @@ function openHolePreview(i){
     ["建議開球桿",st.teeClub.id+"<small> · "+(st.layup?"保守 layup":hole.par===3?"直接攻果嶺":"開球進攻")+"</small>"],
     hole.par===3?["風的影響",st.windEffect]
       :["進攻剩餘",st.approach+"<small> y · 建議 "+st.approachClub.id+"</small>"],
-    ["風向風速",st.windTxt+"<small> · "+st.windEffect+"</small>"]
+    ["風向風速",st.windTxt+"<small> · "+st.windEffect+"</small>"],
+    ["高低差",(st.elev>0?"+":"")+st.elev+"<small> y · "+(st.elev>2?"上坡，實打多估":st.elev<-2?"下坡，實打少估":"大致平坦")+"</small>"],
+    ["實打距離",Math.round(st.pin.dist+st.elev+st.playAs)+"<small> y · 旗位+高低差+風</small>"]
   ];
   $("previewGrid").innerHTML=cells.map(function(c){
     return '<div class="previewCell"><div class="k">'+c[0]+'</div><div class="v">'+c[1]+"</div></div>";
@@ -4619,7 +4959,8 @@ function drawHolePreview(){
     ctx.fillStyle="rgba(201,241,111,.16)";
     ctx.beginPath();ctx.ellipse(px,py,30,20,-.25,0,7);ctx.fill();
     ctx.fillStyle="#e6faa8";ctx.beginPath();ctx.arc(px,py,3.4,0,7);ctx.fill();
-    previewLabel(ctx,px,py+34,p===st.landing2?p.label+" · 剩 "+st.approach+"y":p.label+" "+p.dist+"y",true);
+    previewLabel(ctx,p===st.landing2?clamp(px-64,58,w-58):px,py+34,
+      p===st.landing2?p.label+" · 剩 "+st.approach+"y":p.label+" "+p.dist+"y",true);
   });
   /* bend point */
   if(st.bendPt){
@@ -4629,24 +4970,19 @@ function drawHolePreview(){
     previewLabel(ctx,bx+(hole.bend>0?-52:52),by,"轉折 "+st.bendPt.dist+"y",false);
   }
   /* hazard carry labels */
-  st.hazards.forEach(function(hz2){
+  st.hazards.forEach(function(hz2,hi){
     var hx=X(hz2.x),hy=Y(hz2.y);
-    var off=hz2.x<0?-46:46;
-    previewLabel(ctx,clamp(hx+off,52,w-52),hy,
+    var off=hz2.x<holeCenterX(hole,hz2.y/hole.y)?-52:52;
+    previewLabel(ctx,clamp(hx+off,52,w-52),hy+(hi%2?20:-20),
       (hz2.type==="water"?"水池 ":"沙坑 ")+hz2.center+"y",false);
   });
   /* green front/back + pin */
   var gx=X(hole.bend*38),gy=Y(hole.y);
-  previewLabel(ctx,gx,gy+44,"前緣 "+st.front+"y · 後緣 "+st.back+"y",false);
+  previewLabel(ctx,clamp(gx+(hole.bend>0?-76:76),64,w-64),gy+30,"前緣 "+st.front+"y · 後緣 "+st.back+"y",false);
   var px2=X(st.pin.x),py2=Y(st.pin.y);
-  ctx.strokeStyle="#fff";ctx.lineWidth=2;
-  ctx.beginPath();ctx.moveTo(px2,py2);ctx.lineTo(px2,py2-24);ctx.stroke();
-  ctx.fillStyle="#e5484d";ctx.beginPath();
-  ctx.moveTo(px2,py2-24);ctx.lineTo(px2+15,py2-19);ctx.lineTo(px2,py2-14);
-  ctx.closePath();ctx.fill();
   ctx.strokeStyle="rgba(255,215,106,.95)";ctx.lineWidth=2;
   ctx.beginPath();ctx.arc(px2,py2,7,0,7);ctx.stroke();
-  previewLabel(ctx,px2,py2-38,"旗位 "+st.pin.dist+"y",true);
+  previewLabel(ctx,px2,py2-42,"旗位 "+st.pin.dist+"y · "+st.pin.label,true);
   previewLabel(ctx,X(0),Y(0)+30,"開球台",false);
   ctx.restore();
   /* wind arrow (screen space): arrow points where the wind blows to */
@@ -4910,6 +5246,8 @@ function groundType(){
   if(S.mode==="course"){
     var lie=S.course.lie;
     if(lie.indexOf("沙坑")>=0)return "sand";
+    if(lie.indexOf("斜坡")>=0)return "slope";
+    if(lie==="果嶺邊")return "fringe";
     if(lie.indexOf("長草")>=0||lie.indexOf("樹")>=0)return "rough";
     if(lie==="發球台")return "tee";
     return "fairway";
@@ -5522,7 +5860,8 @@ function drawCleanAddress(ctx,w,h,now){
   var ballY=h*.5;
   var br=clamp(Math.min(w,h)*.062,26,38);
   /* static ground is cached; per frame only ball/club/ring are drawn */
-  var gkey="addr|"+Math.round(w/4)+"x"+Math.round(h/4)+"|"+dprKey()+"|"+S.mode+"|"+ground+"|"+(sc?sc.id:"")+"|"+S.handed+"|"+
+  var gkey="addr|"+Math.round(w/4)+"x"+Math.round(h/4)+"|"+dprKey()+"|"+S.mode+"|"+ground+"|"+(sc?sc.id:"")+"|"+
+    (S.mode==="course"?S.course.lie:"")+"|"+S.handed+"|"+
     Math.round(ballX/4)+"|"+Math.round(ballY/4)+"|"+Math.round(br);
   if(sceneCache.key!==gkey){
     var gcv=document.createElement("canvas");
@@ -5561,8 +5900,11 @@ function drawCleanAddress(ctx,w,h,now){
     for(var sr=0;sr<6;sr++){gctx.beginPath();
       gctx.ellipse(cx,h*.62,w*.22+sr*w*.09,26+sr*20,0,Math.PI*.12,Math.PI*.88);gctx.stroke();}
   }
-  if(ground==="slope"&&sc&&sc.tilt){
-    var sh=gctx.createLinearGradient(sc.tilt>0?0:w,0,sc.tilt>0?w:0,0);
+  var slopeTilt=sc&&sc.tilt?sc.tilt:
+    (S.mode==="course"&&S.course.lie.indexOf("球高於腳")>=0?-1:
+     S.mode==="course"&&S.course.lie.indexOf("球低於腳")>=0?1:0);
+  if(ground==="slope"&&slopeTilt){
+    var sh=gctx.createLinearGradient(slopeTilt>0?0:w,0,slopeTilt>0?w:0,0);
     sh.addColorStop(0,"rgba(0,0,0,.20)");sh.addColorStop(.55,"rgba(0,0,0,0)");
     sh.addColorStop(1,"rgba(255,255,255,.07)");
     gctx.fillStyle=sh;gctx.fillRect(0,0,w,h);
@@ -6252,7 +6594,8 @@ function runDemo(putt){
       /* Demo swing scaled to the shot: course = remaining distance,
          range = target, so a labelled demo plays sensible golf
          instead of overshooting every green at full power. */
-      var desired=S.mode==="course"?(courseRemaining()<=70?courseRemaining()*1.03:courseRemaining()*.94):S.target;
+      var sitD=S.mode==="course"?courseSituation():null;
+      var desired=sitD?clamp(sitD.need,12,260):S.target;
       var peakVel=clamp(800*desired/Math.max(club().base,40),270,950)*q;
       var amp=clamp(52+desired*.17,56,112);
       var top=-amp;
