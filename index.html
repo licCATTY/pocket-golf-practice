@@ -72,7 +72,7 @@ button.pill{pointer-events:auto;cursor:pointer;min-height:38px}
 /* live numbers as one slim edge strip — never stacked over the fairway */
 .hudBL{left:12px;bottom:62px;display:flex;align-items:center;gap:12px;
   background:rgba(8,14,9,.5);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);
-  border-radius:999px;padding:6px 14px;max-width:calc(100% - 150px)}
+  border-radius:999px;padding:6px 14px;max-width:calc(100% - 172px);overflow:hidden}
 .stat{display:flex;align-items:baseline;gap:5px;white-space:nowrap}
 .stat .v{font-size:14px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
 .stat .v small{font-size:10px;color:var(--mut);font-weight:600}
@@ -85,41 +85,68 @@ button.pill{pointer-events:auto;cursor:pointer;min-height:38px}
 .quickBar button{background:rgba(8,14,9,.68);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.18);
   border-radius:999px;padding:9px 14px;font-size:13.5px;font-weight:800;min-height:40px}
 .quickBar button:active{transform:scale(.97)}
-/* ===== golf bag dock: bag button + current-club circle badge ===== */
-.bagDock{position:absolute;right:12px;bottom:62px;z-index:7;display:flex;align-items:flex-end;gap:9px}
-.clubBadge{width:56px;height:56px;border-radius:50%;flex:none;display:flex;flex-direction:column;
-  align-items:center;justify-content:center;gap:0;background:rgba(8,14,9,.68);backdrop-filter:blur(10px);
-  border:2.5px solid var(--acc);box-shadow:0 10px 26px rgba(0,0,0,.45),0 0 0 4px rgba(201,241,111,.14)}
-.clubBadge b{font-size:18px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
-.clubBadge span{font-size:9px;color:var(--mut);letter-spacing:.14em;font-weight:700}
+/* ===== golf bag dock: glass FAB group — current-club circle + stand bag ===== */
+.bagDock{position:absolute;right:12px;bottom:60px;z-index:7;display:flex;align-items:center;gap:9px;
+  padding:7px 10px 7px 8px;border-radius:26px;
+  background:linear-gradient(155deg,rgba(38,58,40,.82),rgba(8,15,10,.8));
+  backdrop-filter:blur(14px) saturate(1.25);-webkit-backdrop-filter:blur(14px) saturate(1.25);
+  border:1px solid rgba(255,255,255,.18);
+  box-shadow:0 18px 42px rgba(0,0,0,.52),inset 0 1px 0 rgba(255,255,255,.16),inset 0 -12px 24px rgba(0,0,0,.28);
+  transition:transform .16s ease,border-color .16s ease}
+.bagDock:active{transform:scale(.965)}
+.bagDock:has(.bagBtn[aria-expanded="true"]){border-color:rgba(201,241,111,.6)}
+.clubBadge{width:54px;height:54px;border-radius:50%;flex:none;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:1px;padding:0;min-height:0;
+  background:radial-gradient(circle at 34% 28%,#2c4a30 0%,#12241a 62%,#0a1710 100%);
+  border:2.5px solid var(--acc);
+  box-shadow:0 8px 20px rgba(0,0,0,.45),0 0 0 4px rgba(201,241,111,.13),inset 0 1px 0 rgba(255,255,255,.22)}
+.clubBadge b{font-size:18px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.clubBadge span{font-size:9px;color:var(--acc);letter-spacing:.18em;font-weight:800;text-indent:.18em}
 .clubBadge.putter b{font-size:15px}
-.bagBtn{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 8px 4px;min-height:0;
-  background:rgba(8,14,9,.55);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.18);
-  border-radius:18px;box-shadow:0 12px 30px rgba(0,0,0,.45)}
-.bagBtn:active{transform:scale(.96)}
-.bagBtn svg{display:block;width:40px;height:52px}
-.bagBtn span{font-size:10.5px;font-weight:800;color:var(--acc);letter-spacing:.1em}
-.bagBtn[aria-expanded="true"]{border-color:rgba(201,241,111,.65)}
-/* club picker panel, opened from the bag */
-.clubPicker{position:absolute;right:12px;bottom:150px;z-index:16;width:min(348px,calc(100% - 24px));
-  max-height:min(64%,520px);overflow-y:auto;background:rgba(13,22,15,.96);backdrop-filter:blur(14px);
-  border:1px solid rgba(201,241,111,.35);border-radius:20px;padding:12px 12px 14px;
-  box-shadow:0 24px 60px rgba(0,0,0,.6)}
-.clubPickerHead{display:flex;align-items:baseline;gap:8px;padding:2px 2px 10px}
-.clubPickerHead b{font-size:16px}
-.clubPickerHead span{font-size:12px;color:var(--mut)}
-.clubPickerHead button{margin-left:auto;min-height:34px;padding:5px 12px;border-radius:999px;
-  border:1px solid var(--line);background:rgba(255,255,255,.06);font-size:12.5px;font-weight:800}
-.pickGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.pickBtn{border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:14px;
-  padding:8px 4px 7px;text-align:center;color:var(--mut);min-height:76px;position:relative}
-.pickBtn svg{display:block;margin:0 auto 2px;width:34px;height:26px}
-.pickBtn b{display:block;font-size:15.5px;color:var(--ink);line-height:1.15}
-.pickBtn span{display:block;font-size:10.5px;white-space:nowrap;overflow:hidden}
-.pickBtn.on{background:linear-gradient(160deg,#dff79b,var(--acc));border-color:transparent}
-.pickBtn.on b,.pickBtn.on span{color:#16240f}
-.pickBtn.on::after{content:"✓ 使用中";position:absolute;top:5px;right:7px;font-size:9.5px;
-  font-weight:900;color:#2c4a12;letter-spacing:.04em}
+.bagBtn{display:flex;flex-direction:column;align-items:center;gap:0;padding:0 2px;min-height:0;background:none}
+.bagBtn svg{display:block;width:50px;height:62px;filter:drop-shadow(0 5px 7px rgba(0,0,0,.4))}
+.bagBtn span{font-size:10.5px;font-weight:900;color:var(--acc);letter-spacing:.22em;text-indent:.22em;line-height:1.25}
+/* club picker panel, opened from the bag — game-style club selector */
+.clubPicker{position:absolute;right:12px;bottom:12px;z-index:16;width:min(372px,calc(100% - 24px));
+  max-height:calc(100% - 24px);display:flex;flex-direction:column;
+  background:linear-gradient(165deg,rgba(24,38,26,.97),rgba(10,18,12,.97));
+  backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);
+  border:1px solid rgba(201,241,111,.32);border-radius:24px;padding:13px 13px 15px;
+  box-shadow:0 28px 64px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.12)}
+.clubPickerHead{display:flex;align-items:center;gap:9px;padding:1px 1px 12px;flex:none}
+.clubPickerHead b{font-size:17px;letter-spacing:.02em}
+.clubPickerHead span{font-size:12px;font-weight:800;color:#16240f;background:var(--acc);
+  border-radius:999px;padding:4px 10px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.clubPickerHead button{margin-left:auto;min-height:34px;width:34px;padding:0;border-radius:50%;
+  border:1px solid var(--line);background:rgba(255,255,255,.07);font-size:13px;font-weight:800;flex:none}
+.pickGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;overflow-y:auto;min-height:0;padding:2px}
+.pickBtn{border:1px solid rgba(255,255,255,.1);background:linear-gradient(165deg,rgba(255,255,255,.07),rgba(255,255,255,.02));
+  border-radius:16px;padding:8px 3px 7px;text-align:center;color:#d5dfd0;min-height:86px;position:relative;
+  transition:transform .13s ease,border-color .13s ease}
+.pickBtn:active{transform:scale(.95)}
+.pickBtn svg{display:block;margin:0 auto 3px;width:36px;height:27px}
+.pickBtn b{display:block;font-size:17px;color:var(--ink);line-height:1.12;font-variant-numeric:tabular-nums}
+.pickBtn .pickDist{display:block;font-size:13.5px;font-weight:900;color:var(--acc);line-height:1.3;
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+.pickBtn .pickLoft{display:block;font-size:10px;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pickBtn.on{background:linear-gradient(160deg,#e6faa8,var(--acc) 58%,#a9dc55);border-color:rgba(255,255,255,.5);
+  box-shadow:0 10px 24px rgba(201,241,111,.28),inset 0 1px 0 rgba(255,255,255,.65);color:#243d12}
+.pickBtn.on b{color:#16240f}
+.pickBtn.on .pickDist{color:#2c4a12}
+.pickBtn.on .pickLoft{color:rgba(22,36,15,.62)}
+.pickBtn.on::after{content:"✓";position:absolute;top:5px;right:5px;width:17px;height:17px;border-radius:50%;
+  background:#16240f;color:var(--acc);font-size:11px;font-weight:900;line-height:17px;text-align:center}
+.targetStep{display:flex;align-items:center;gap:9px;margin-top:12px;padding:10px 11px;border-radius:16px;flex:none;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+.targetStepLab{flex:1;min-width:0}
+.targetStepLab b{display:block;font-size:14.5px;line-height:1.25}
+.targetStepLab span{display:block;font-size:10.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.targetStep button{width:42px;height:42px;min-height:42px;flex:none;border-radius:50%;font-size:21px;font-weight:900;
+  background:rgba(201,241,111,.12);border:1px solid rgba(201,241,111,.45);color:var(--acc);line-height:1}
+.targetStep button:active{transform:scale(.93)}
+.targetStep button:disabled{opacity:.32}
+.targetStep output{min-width:66px;text-align:center;font-size:20px;font-weight:900;color:var(--acc);
+  font-variant-numeric:tabular-nums}
 /* clean Address scene: edge indicators only — bag never covers ball/club */
 body[data-scene="address"] .hudBL,body[data-scene="address"] .hudTR,
 body[data-scene="address"] #contextPill,body[data-scene="address"] .quickBar,
@@ -327,12 +354,12 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
   .actionBtns .btn{font-size:13.5px}
   .safetyLine{font-size:11px}
   .hudTR .big{font-size:25px}
-  .hudBL{left:10px;bottom:58px;gap:9px;padding:5px 11px;max-width:calc(100% - 142px)}
+  .hudBL{left:10px;bottom:58px;gap:8px;padding:5px 10px;max-width:calc(100% - 152px)}
   .stat .v{font-size:13px}.stat .k{font-size:9.5px}
-  .bagDock{right:10px;bottom:58px;gap:7px}
-  .clubBadge{width:50px;height:50px}.clubBadge b{font-size:16px}
-  .bagBtn svg{width:36px;height:47px}
-  .clubPicker{right:10px;bottom:140px}
+  .bagDock{right:10px;bottom:56px;gap:8px;padding:6px 9px 6px 7px;border-radius:23px}
+  .clubBadge{width:49px;height:49px}.clubBadge b{font-size:16px}
+  .bagBtn svg{width:45px;height:56px}
+  .clubPicker{right:10px;bottom:10px;max-height:calc(100% - 20px)}
   .phaseBig{font-size:18px}.phaseSub{display:none}
   .addrInfo p{-webkit-line-clamp:2}
   #calibBtn{padding:12px 12px;font-size:14.5px}
@@ -390,32 +417,99 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
         <button id="quickHand" aria-label="切換右打或左打">右打 ⇄</button>
       </div>
       <div class="bagDock" id="bagDock">
-        <div class="clubBadge" id="clubBadge" role="status" aria-label="目前使用的球桿">
+        <button class="clubBadge" id="clubBadge" aria-label="目前使用的球桿，點按開啟球袋選桿">
           <b id="clubBadgeId">7I</b><span>使用中</span>
-        </div>
+        </button>
         <button class="bagBtn" id="bagBtn" aria-label="開啟球袋選球桿" aria-expanded="false" aria-controls="clubPicker">
-          <svg viewBox="0 0 44 58" aria-hidden="true">
-            <g stroke="#d7e4cf" stroke-width="2.2" stroke-linecap="round">
-              <line x1="14" y1="20" x2="9" y2="6"/><line x1="22" y1="19" x2="21" y2="4"/>
-              <line x1="30" y1="20" x2="34" y2="7"/>
+          <svg viewBox="0 0 68 84" aria-hidden="true">
+            <defs>
+              <linearGradient id="bagBody" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#3d8149"/><stop offset=".55" stop-color="#1e4d2a"/>
+                <stop offset="1" stop-color="#102a17"/>
+              </linearGradient>
+              <linearGradient id="bagPanel" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#f6f2df"/><stop offset="1" stop-color="#d9d2b2"/>
+              </linearGradient>
+              <linearGradient id="coverGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#fbf8ec"/><stop offset="1" stop-color="#c9c2a4"/>
+              </linearGradient>
+              <linearGradient id="metalGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#eef3ea"/><stop offset="1" stop-color="#93a696"/>
+              </linearGradient>
+              <linearGradient id="cuffGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#1c3d24"/><stop offset="1" stop-color="#0b1f11"/>
+              </linearGradient>
+            </defs>
+            <ellipse cx="34" cy="80" rx="22" ry="3" fill="rgba(0,0,0,.38)"/>
+            <g stroke="#4a5d4f" stroke-width="3.4" stroke-linecap="round">
+              <line x1="26" y1="54" x2="13" y2="78"/><line x1="42" y1="54" x2="55" y2="78"/>
             </g>
-            <ellipse cx="8.5" cy="5" rx="4.6" ry="3.6" fill="#c9f16f" transform="rotate(-24 8.5 5)"/>
-            <ellipse cx="21" cy="3.6" rx="4.2" ry="3.3" fill="#e9b44c"/>
-            <path d="M30.5 8.5 37 4.8 38.6 8 33 11.4Z" fill="#d7e4cf"/>
-            <path d="M10 19h24l-2.6 32.5a4 4 0 0 1-4 3.5H16.6a4 4 0 0 1-4-3.5Z" fill="#1e4d2a" stroke="#c9f16f" stroke-width="1.6"/>
-            <rect x="9" y="17" width="26" height="5.5" rx="2.7" fill="#c9f16f"/>
-            <path d="M15 30h14l-1 13h-12Z" fill="#173d20" stroke="rgba(201,241,111,.55)" stroke-width="1.3"/>
-            <path d="M12 24c6 3.4 14 3.4 20 0" fill="none" stroke="#e9b44c" stroke-width="2" stroke-linecap="round"/>
+            <rect x="8.5" y="76.5" width="9.5" height="3.4" rx="1.7" fill="#2c3a2f" stroke="rgba(255,255,255,.25)" transform="rotate(-8 13 78)"/>
+            <rect x="50.5" y="76.5" width="9.5" height="3.4" rx="1.7" fill="#2c3a2f" stroke="rgba(255,255,255,.25)" transform="rotate(8 55 78)"/>
+            <path d="M19 36C7.5 45 8.5 60 19.5 68" fill="none" stroke="#2c5f38" stroke-width="5" stroke-linecap="round"/>
+            <path d="M19 36C9.5 45 10.5 59 19.5 66.5" fill="none" stroke="rgba(201,241,111,.5)" stroke-width="1.4" stroke-linecap="round"/>
+            <g stroke-linecap="round">
+              <line x1="24" y1="34" x2="20.5" y2="23" stroke="#b9c8b4" stroke-width="2.6"/>
+              <line x1="31" y1="34" x2="30" y2="16" stroke="#a7b8a4" stroke-width="2.4"/>
+              <line x1="38" y1="34" x2="40" y2="15" stroke="#c7d2c4" stroke-width="2.4"/>
+              <line x1="46" y1="34" x2="55" y2="22" stroke="#9fb0a2" stroke-width="2.4"/>
+            </g>
+            <path d="M21 22c-7-2-11.5-7-11-13C10.5 3.8 15 .8 19.5 2.2 24.5 3.7 26.5 9 24.8 14.5 23.6 18.5 22.5 20.5 21 22Z"
+              fill="url(#coverGrad)" stroke="rgba(20,36,15,.35)"/>
+            <path d="M10.8 12.5Q17 15.5 24.6 12.8" fill="none" stroke="#a9dc55" stroke-width="3.4" stroke-linecap="round"/>
+            <ellipse cx="15" cy="6" rx="3.6" ry="2.1" fill="rgba(255,255,255,.55)" transform="rotate(-24 15 6)"/>
+            <path d="M18.5 20.5l4.5 1-.6 4.5-4.4-1Z" fill="#1d4a29"/>
+            <line x1="30" y1="16.5" x2="29.2" y2="9.5" stroke="#223128" stroke-width="5" stroke-linecap="round"/>
+            <line x1="29.2" y1="9.5" x2="29" y2="7.6" stroke="#a9dc55" stroke-width="5" stroke-linecap="round"/>
+            <path d="M34.5 15.5 48 8q2.5-1.2 2.2 2l-.8 5.2q-.4 2.8-3.4 3l-8 .6q-3.2 0-3.5-3.3Z"
+              fill="url(#metalGrad)" stroke="rgba(20,36,15,.3)"/>
+            <g stroke="rgba(30,45,32,.45)" stroke-width="1.2" stroke-linecap="round">
+              <line x1="38.5" y1="14.8" x2="47.5" y2="10.6"/><line x1="39.2" y1="16.8" x2="47.8" y2="12.8"/>
+            </g>
+            <g transform="rotate(24 57 18)">
+              <rect x="50.5" y="14.5" width="13.5" height="7.5" rx="3.6" fill="#232f25" stroke="rgba(255,255,255,.45)"/>
+              <line x1="52.5" y1="18.2" x2="62" y2="18.2" stroke="rgba(255,255,255,.35)" stroke-width="1.2"/>
+              <line x1="57.2" y1="16" x2="57.2" y2="20.5" stroke="#c9f16f" stroke-width="1.8" stroke-linecap="round"/>
+            </g>
+            <path d="M17.5 31h33l-2.7 40.5q-.4 5-5.6 5H25.8q-5.2 0-5.6-5Z" fill="url(#bagBody)" stroke="rgba(0,0,0,.4)"/>
+            <path d="M41.5 31h9l-2.7 40.5q-.4 5-5.6 5h-1.4q2.4-23.5.7-45.5Z" fill="url(#bagPanel)"/>
+            <path d="M41.5 31q1.7 22-.7 45.5" fill="none" stroke="#a9dc55" stroke-width="2"/>
+            <path d="M19 32.5h4.5l-.9 41.5q-2-.6-2.2-3.5Z" fill="rgba(255,255,255,.12)"/>
+            <circle cx="45.6" cy="45" r="3.6" fill="none" stroke="#1d4a29" stroke-width="1.7"/>
+            <circle cx="45.6" cy="45" r="1.3" fill="#7fb83a"/>
+            <line x1="45.6" y1="54" x2="45.6" y2="68" stroke="rgba(29,74,41,.45)" stroke-width="1.4" stroke-dasharray="2.4 2.4"/>
+            <rect x="44.4" y="55" width="2.4" height="4.6" rx="1.2" fill="#e9b44c"/>
+            <rect x="23.5" y="45.5" width="15.5" height="22.5" rx="5.5" fill="#15331e" stroke="rgba(255,255,255,.18)"/>
+            <rect x="25.2" y="47.2" width="12.1" height="19.1" rx="4" fill="none"
+              stroke="rgba(201,241,111,.4)" stroke-width="1.1" stroke-dasharray="3 3"/>
+            <line x1="31.2" y1="49.5" x2="31.2" y2="64" stroke="rgba(255,255,255,.4)" stroke-width="1.4" stroke-dasharray="2.2 2.2"/>
+            <rect x="29.9" y="50.5" width="2.6" height="5" rx="1.3" fill="#e9b44c" stroke="rgba(0,0,0,.25)"/>
+            <path d="M27.5 72.5 31.2 69.8l3.7 2.7" fill="none" stroke="#c9f16f" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="15.8" y="26" width="36.4" height="11" rx="5.5" fill="url(#cuffGrad)" stroke="rgba(201,241,111,.5)" stroke-width="1.2"/>
+            <ellipse cx="34" cy="29.2" rx="15.8" ry="3.7" fill="#04100a"/>
+            <g stroke="rgba(255,255,255,.2)" stroke-width="1.6" stroke-linecap="round">
+              <line x1="26.5" y1="27.8" x2="26.5" y2="30.6"/><line x1="34" y1="26.2" x2="34" y2="32.2"/>
+              <line x1="41.5" y1="27.8" x2="41.5" y2="30.6"/>
+            </g>
+            <rect x="18" y="27.2" width="32" height="2.6" rx="1.3" fill="rgba(255,255,255,.1)"/>
+            <line x1="17.5" y1="34.8" x2="50.5" y2="34.8" stroke="rgba(201,241,111,.85)" stroke-width="2"/>
           </svg>
           <span>選桿</span>
         </button>
       </div>
       <section class="clubPicker hidden" id="clubPicker" aria-label="球袋選桿面板">
         <div class="clubPickerHead">
-          <b>球袋 · 選球桿</b><span id="clubPickerNow">目前 7I</span>
-          <button id="clubPickerClose">✕ 關閉</button>
+          <b>選球桿</b><span id="clubPickerNow">目前 7I · 目標 150y</span>
+          <button id="clubPickerClose" aria-label="關閉選桿面板">✕</button>
         </div>
         <div class="pickGrid" id="pickGrid"></div>
+        <div class="targetStep">
+          <div class="targetStepLab"><b>目標距離</b><span id="targetStepHint">7I 建議 150y · 可微調 ±50y</span></div>
+          <button id="targetMinus" aria-label="目標距離減少 5 碼">−</button>
+          <output id="targetStepOut">150y</output>
+          <button id="targetPlus" aria-label="目標距離增加 5 碼">+</button>
+        </div>
       </section>
       <div class="sensorAlert hidden" id="sensorAlert" role="alert">
         <b id="alertTitle">還沒收到感測器訊號</b>
@@ -710,20 +804,20 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
 "use strict";
 /* ================= data ================= */
 var CLUBS=[
- {id:"1W",name:"Driver",type:"driver",loft:10.5,base:235,ballPos:1.5,posName:"靠前（左腳內側）",size:1.25},
- {id:"3W",name:"3 號木桿",type:"wood",loft:15,base:215,ballPos:1,posName:"稍前",size:1.05},
- {id:"5W",name:"5 號木桿",type:"wood",loft:18,base:200,ballPos:1,posName:"稍前",size:.98},
- {id:"4H",name:"4 號混血桿",type:"hybrid",loft:22,base:190,ballPos:.5,posName:"微前",size:.9},
- {id:"5I",name:"5 號鐵桿",type:"iron",loft:24,base:180,ballPos:.5,posName:"微前",size:.86},
- {id:"6I",name:"6 號鐵桿",type:"iron",loft:27,base:170,ballPos:.25,posName:"近置中",size:.84},
- {id:"7I",name:"7 號鐵桿",type:"iron",loft:31,base:160,ballPos:0,posName:"置中",size:.82},
- {id:"8I",name:"8 號鐵桿",type:"iron",loft:35,base:150,ballPos:0,posName:"置中",size:.8},
- {id:"9I",name:"9 號鐵桿",type:"iron",loft:39,base:140,ballPos:-.25,posName:"微後",size:.78},
- {id:"PW",name:"Pitching Wedge",type:"wedge",loft:45,base:125,ballPos:-.5,posName:"稍後",size:.8},
- {id:"GW",name:"Gap Wedge",type:"wedge",loft:50,base:110,ballPos:-.5,posName:"稍後",size:.8},
- {id:"SW",name:"Sand Wedge",type:"wedge",loft:56,base:90,ballPos:-.5,posName:"稍後",size:.82},
- {id:"LW",name:"Lob Wedge",type:"wedge",loft:60,base:70,ballPos:-.5,posName:"稍後",size:.82},
- {id:"Putter",name:"推桿",type:"putter",loft:3,base:0,ballPos:.5,posName:"微前",size:.95}
+ {id:"1W",name:"Driver",type:"driver",loft:10.5,base:235,target:230,ballPos:1.5,posName:"靠前（左腳內側）",size:1.25},
+ {id:"3W",name:"3 號木桿",type:"wood",loft:15,base:215,target:210,ballPos:1,posName:"稍前",size:1.05},
+ {id:"5W",name:"5 號木桿",type:"wood",loft:18,base:200,target:195,ballPos:1,posName:"稍前",size:.98},
+ {id:"4H",name:"4 號混血桿",type:"hybrid",loft:22,base:190,target:185,ballPos:.5,posName:"微前",size:.9},
+ {id:"5I",name:"5 號鐵桿",type:"iron",loft:24,base:180,target:175,ballPos:.5,posName:"微前",size:.86},
+ {id:"6I",name:"6 號鐵桿",type:"iron",loft:27,base:170,target:165,ballPos:.25,posName:"近置中",size:.84},
+ {id:"7I",name:"7 號鐵桿",type:"iron",loft:31,base:160,target:150,ballPos:0,posName:"置中",size:.82},
+ {id:"8I",name:"8 號鐵桿",type:"iron",loft:35,base:150,target:140,ballPos:0,posName:"置中",size:.8},
+ {id:"9I",name:"9 號鐵桿",type:"iron",loft:39,base:140,target:130,ballPos:-.25,posName:"微後",size:.78},
+ {id:"PW",name:"Pitching Wedge",type:"wedge",loft:45,base:125,target:110,ballPos:-.5,posName:"稍後",size:.8},
+ {id:"GW",name:"Gap Wedge",type:"wedge",loft:50,base:110,target:100,ballPos:-.5,posName:"稍後",size:.8},
+ {id:"SW",name:"Sand Wedge",type:"wedge",loft:56,base:90,target:80,ballPos:-.5,posName:"稍後",size:.82},
+ {id:"LW",name:"Lob Wedge",type:"wedge",loft:60,base:70,target:60,ballPos:-.5,posName:"稍後",size:.82},
+ {id:"Putter",name:"推桿",type:"putter",loft:3,base:0,target:0,ballPos:.5,posName:"微前",size:.95}
 ];
 var BALLS=[
  {id:"white",name:"經典白",c1:"#ffffff",c2:"#c9cec4",line:null},
@@ -816,7 +910,7 @@ var S={
      handedness+grip combination. */
   dirFlip:prefs.dirFlip===-1?-1:1, dirVerifiedKey:prefs.dirVerifiedKey||"",
   dirCheckPending:false,
-  scenario:prefs.scenario||"fw-clean", focus:"tempo", target:150, wind:0, ballPosAdj:0,
+  scenario:prefs.scenario||"fw-clean", focus:"tempo", target:150, targetBase:150, wind:0, ballPosAdj:0,
   putt:{dist:3,slope:1.5,dir:"ltr",grain:"cross",stimp:10,aim:0,power:3,reveal:false,lastPath:null},
   course:load("course",null),
   sensorOn:false, sensorSeen:false, demo:false,
@@ -883,21 +977,61 @@ function courseOnGreen(){return S.mode==="course"&&!S.course.done&&courseRemaini
 /* ================= build UI ================= */
 /* mini club-head drawing per club type, for the bag picker + drawer grid */
 function clubIcon(c){
-  var shaft='<line x1="29" y1="2" x2="19" y2="17" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>';
-  var head;
-  if(c.type==="driver")head='<path d="M4 24c-1.5-5 2-9.5 7.5-10.5 5-.9 9.5 1.8 10 5.5.4 3.4-2.8 5.5-7 5.8C9.6 25.2 5 26.4 4 24Z" fill="currentColor"/>';
-  else if(c.type==="wood")head='<path d="M5 24c-1-4.2 2-7.8 6.5-8.6 4.2-.8 8 1.6 8.4 4.7.4 2.9-2.4 4.7-6 5-4.2.4-8.1 1.3-8.9-1.1Z" fill="currentColor"/>';
-  else if(c.type==="hybrid")head='<path d="M6 24c-.8-3.6 1.8-6.6 5.8-7.3 3.8-.7 7.2 1.5 7.6 4.3.3 2.6-2.2 4.2-5.4 4.5-3.8.3-7.3 1.1-8-1.5Z" fill="currentColor"/>';
-  else if(c.type==="putter")head='<rect x="4" y="17" width="17" height="7.5" rx="3.4" fill="currentColor"/><line x1="8" y1="20.7" x2="17" y2="20.7" stroke="rgba(10,18,11,.55)" stroke-width="1.6" stroke-linecap="round"/>';
-  else head='<path d="M5 25.5 8.5 15.5c.4-1.2 1.8-1.6 2.8-.8l8.5 6.6c1 .8.4 2.4-.9 2.5l-11.5.9c-1.2.1-2.1.8-1.9.8Z" fill="currentColor"/>';
-  return '<svg viewBox="0 0 36 28" aria-hidden="true">'+shaft+head+'</svg>';
+  var shaft='<line x1="33" y1="2" x2="21.5" y2="16.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>'+
+    '<line x1="33" y1="2" x2="29.6" y2="6.6" stroke="rgba(10,18,11,.65)" stroke-width="4.6" stroke-linecap="round"/>'+
+    '<line x1="33" y1="2" x2="29.6" y2="6.6" stroke="#a9dc55" stroke-width="2.9" stroke-linecap="round"/>';
+  var head,detail="";
+  if(c.type==="driver"||c.type==="wood"||c.type==="hybrid"){
+    var s=c.type==="driver"?1:c.type==="wood"?.88:.76;
+    head='<path transform="translate('+(13-13*s)+' '+(26-26*s)+') scale('+s+')" '+
+      'd="M3 25C2 18 7 12.5 13.5 12 19.5 11.5 23 15 22.5 19.5 22 24 17.5 26.5 11.5 26.8 6.5 27 3.6 27.5 3 25Z" fill="currentColor"/>';
+    detail='<path d="M7.5 16.5Q12.5 14 17.5 15.5" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.7" stroke-linecap="round"/>'+
+      '<path d="M5.5 23.5Q12 25.5 20 23" fill="none" stroke="rgba(10,18,11,.4)" stroke-width="1.5" stroke-linecap="round"/>';
+  }
+  else if(c.type==="putter"){
+    head='<rect x="3" y="17" width="20" height="9" rx="4" fill="currentColor"/>';
+    detail='<line x1="5.5" y1="21.5" x2="20.5" y2="21.5" stroke="rgba(10,18,11,.45)" stroke-width="1.5" stroke-linecap="round"/>'+
+      '<line x1="13" y1="18.6" x2="13" y2="24.4" stroke="#a9dc55" stroke-width="1.9" stroke-linecap="round"/>';
+  }
+  else{
+    var wedge=c.type==="wedge";
+    head='<path d="'+(wedge?
+      "M4 26.5 8 13.5q.6-1.9 2.6-1.2l10 5.4q1.9 1 .8 3.2l-2.2 4.4q-.8 1.6-2.8 1.7l-9.4.6Q4.2 27.8 4 26.5Z":
+      "M4 26.5 9 14.5q.6-1.7 2.4-1.1l9.6 5.1q1.8 1 .6 3.3l-1.8 3.2q-.8 1.6-2.8 1.8l-10 .6Q4.2 27.6 4 26.5Z")+
+      '" fill="currentColor"/>';
+    detail='<g stroke="rgba(10,18,11,.42)" stroke-width="1.3" stroke-linecap="round">'+
+      '<line x1="8.6" y1="19" x2="17.5" y2="22.6"/><line x1="7.8" y1="21.8" x2="16.8" y2="25.2"/>'+
+      (wedge?'<line x1="9.4" y1="16.4" x2="18" y2="20"/>':'')+'</g>';
+  }
+  return '<svg viewBox="0 0 40 30" aria-hidden="true">'+shaft+head+detail+'</svg>';
+}
+/* suggested target distance per club; manual fine-tune stays within
+   base ±50y and is never auto-overwritten until the club changes */
+function targetBounds(){var b=S.targetBase||S.target;return [Math.max(10,b-50),Math.min(300,b+50)];}
+function syncTargetUI(){
+  var bd=targetBounds(),r=$("targetRange");
+  if(r){r.min=bd[0];r.max=bd[1];r.value=S.target;}
+  var o=$("targetOut");if(o)o.textContent=S.target+" y";
+  var so=$("targetStepOut");if(so)so.textContent=S.target+"y";
+  var hint=$("targetStepHint");
+  if(hint)hint.textContent=S.club==="Putter"?"推桿 · 果嶺專用":
+    "建議 "+(club().target||S.targetBase||S.target)+"y · 可調 ±50y";
+  var mn=$("targetMinus"),pl=$("targetPlus");
+  if(mn)mn.disabled=S.target<=bd[0];
+  if(pl)pl.disabled=S.target>=bd[1];
+}
+function setTarget(v,base){
+  if(typeof base==="number")S.targetBase=base;
+  var bd=targetBounds();
+  S.target=clamp(Math.round(v/5)*5,bd[0],bd[1]);
+  syncTargetUI();
 }
 function buildClubs(){
   var g=$("clubGrid");g.innerHTML="";
   var pg=$("pickGrid");if(pg)pg.innerHTML="";
   CLUBS.forEach(function(c){
     var label=c.id==="Putter"?"推桿":c.id;
-    var dist=c.base?"約 "+c.base+"y":"果嶺專用";
+    var dist=c.target?"建議 "+c.target+"y":"果嶺專用";
     var b=document.createElement("button");b.className="clubBtn"+(c.id===S.club?" on":"");
     b.innerHTML=clubIcon(c)+"<b>"+label+"</b><span>"+dist+"</span>";
     b.setAttribute("aria-label",c.id+" "+c.name+"，"+dist+(c.id===S.club?"，使用中":""));
@@ -905,20 +1039,28 @@ function buildClubs(){
     g.appendChild(b);
     if(pg){
       var p=document.createElement("button");p.className="pickBtn"+(c.id===S.club?" on":"");
-      p.innerHTML=clubIcon(c)+"<b>"+label+"</b><span>"+c.name+" · "+dist+"</span>";
-      p.setAttribute("aria-label","選用 "+c.id+" "+c.name+"，"+dist+(c.id===S.club?"，使用中":""));
+      p.innerHTML=clubIcon(c)+"<b>"+label+"</b>"+
+        '<span class="pickDist">'+(c.target?c.target+"y":"果嶺專用")+"</span>"+
+        '<span class="pickLoft">Loft '+c.loft+"°</span>";
+      p.setAttribute("aria-label","選用 "+c.id+" "+c.name+"，建議目標 "+(c.target?c.target+" 碼":"果嶺專用")+(c.id===S.club?"，使用中":""));
       p.onclick=function(){selectClub(c.id,true);closeClubPicker();};
       pg.appendChild(p);
     }
   });
   var c=club();
   $("clubInfo").textContent=c.id+" "+c.name+" · Loft 約 "+c.loft+"° · 建議球位："+c.posName+
-    (c.base?" · 遊戲距離基準 "+c.base+"y":" · 以手腕穩定與距離控制為主");
+    (c.target?" · 建議目標 "+c.target+"y（可微調 ±50y）":" · 以手腕穩定與距離控制為主");
+  syncTargetUI();
 }
-function selectClub(id,announce){
-  S.club=id;S.clubByMode[S.mode]=id;persistPrefs();buildClubs();updateContextPill();
+function selectClub(id,announce,keepTarget){
+  S.club=id;S.clubByMode[S.mode]=id;persistPrefs();
+  /* choosing a club brings its suggested target distance with it;
+     keepTarget is for scenario/course/mode-restore auto-picks */
+  if(!keepTarget&&club().target)setTarget(club().target,club().target);
+  buildClubs();updateContextPill();
   if(announce){S.calibrated=false;setAddr("idle");
-    setPhase("Address 準備","已換上 "+(id==="Putter"?"推桿":id)+"，重新校正後再揮桿");}
+    setPhase("Address 準備","已換上 "+(id==="Putter"?"推桿":id)+
+      (club().target?" · 目標 "+S.target+"y":"")+"，重新校正後再揮桿");}
 }
 /* bag + current-club circle beside the range; putting needs no choice —
    the bag hides and only the putter badge remains */
@@ -927,17 +1069,20 @@ function updateBagDock(){
   var putt=isPuttContext();
   badge.classList.toggle("putter",putt||S.club==="Putter");
   $("clubBadgeId").textContent=putt?"推桿":(S.club==="Putter"?"推桿":S.club);
-  badge.setAttribute("aria-label","目前使用的球桿："+(putt?"推桿（推桿模式自動使用）":club().name));
+  badge.setAttribute("aria-label","目前使用的球桿："+(putt?"推桿（推桿模式自動使用）":club().name+"，點按開啟球袋選桿"));
   bag.classList.toggle("hidden",putt);
   if(putt)closeClubPicker();
   var now=$("clubPickerNow");
-  if(now)now.textContent="目前 "+(S.club==="Putter"?"推桿":S.club+" · 約 "+club().base+"y");
+  if(now)now.textContent="目前 "+(S.club==="Putter"?"推桿":S.club+" · 目標 "+S.target+"y");
+  syncTargetUI();
 }
 function openClubPicker(){
   if(isPuttContext())return;
   buildClubs();
-  $("clubPicker").classList.remove("hidden");
+  var p=$("clubPicker");p.classList.remove("hidden");
   $("bagBtn").setAttribute("aria-expanded","true");
+  var on=p.querySelector(".pickBtn.on");
+  if(on)on.scrollIntoView({block:"nearest"});
 }
 function closeClubPicker(){
   var p=$("clubPicker");if(p)p.classList.add("hidden");
@@ -968,8 +1113,8 @@ function buildScenarios(){
 }
 function selectScenario(id){
   S.scenario=id;var sc=scenario();
-  S.target=sc.target;$("targetRange").value=sc.target;$("targetOut").textContent=sc.target+" y";
-  selectClub(sc.club,false);buildScenarios();
+  setTarget(sc.target,sc.target);
+  selectClub(sc.club,false,true);buildScenarios();
   $("scenarioDesc").textContent=sc.focus+"（建議 "+sc.club+" · 目標 "+sc.target+"y"+
     (sc.loss?" · 距離折損推估 "+sc.loss+"%":"")+"）";
   S.calibrated=false;setAddr("idle");updateContextPill();persistPrefs();
@@ -1023,7 +1168,7 @@ function setMode(m){
   if(m==="putt")want="Putter";
   if(m==="swing"&&(!want||want==="Putter"))want=scenario().club;
   var beforeClub=S.club;
-  if(want&&want!==S.club)selectClub(want,false);
+  if(want&&want!==S.club)selectClub(want,false,true);
   if(m==="course"){syncCourseUI();suggestCourseClub();}
   if(S.club!==beforeClub){S.calibrated=false;S.calibPct=0;setAddr("idle");}
   setScene("panorama");
@@ -2257,9 +2402,13 @@ function drawImpactCloseup(ctx,w,h,f,t,opts){
   bg.addColorStop(1,ground==="sand"?"#5e4f2e":"#17301f");
   ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
   if(ground!=="sand"){
-    ctx.fillStyle="rgba(255,255,255,.045)";
-    var pan=tl.sep*42; /* camera follows the ball: turf pans back */
-    for(var bx0=-46+pan%46;bx0<w;bx0+=46)ctx.fillRect(bx0,0,23,sceneH);
+    /* mowing passes perpendicular to the (horizontal) target line;
+       course-mode green stays a single colour, no light/dark bands */
+    if(!(ground==="green"&&S.mode==="course")){
+      ctx.fillStyle="rgba(255,255,255,.04)";
+      var pan=tl.sep*42; /* camera follows the ball: turf pans back */
+      for(var bx0=-46+pan%46;bx0<w;bx0+=46)ctx.fillRect(bx0,0,23,sceneH);
+    }
     ctx.fillStyle="rgba(0,0,0,.12)";
     for(var si=0;si<130;si++)ctx.fillRect((si*83)%w,(si*47)%sceneH,1.6,3.6);
   }
@@ -2603,6 +2752,15 @@ function drawFlight(now){
     var g0=ctx.createRadialGradient(w/2,h*.45,30,w/2,h/2,w*.72);
     g0.addColorStop(0,"#5da24e");g0.addColorStop(1,"#2a5a2c");
     ctx.fillStyle=g0;ctx.fillRect(0,0,w,h);
+    /* horizontal mowing bands help reading in putting practice;
+       the course-mode green stays a single colour */
+    if(S.mode!=="course"){
+      var pmow=Math.max(36,h/9);
+      for(var pmb=0;pmb*pmow<h;pmb++){
+        ctx.fillStyle=pmb%2===0?"rgba(255,255,255,.05)":"rgba(0,58,0,.05)";
+        ctx.fillRect(0,pmb*pmow,w,pmow+1);
+      }
+    }
     ctx.strokeStyle="rgba(255,255,255,.15)";
     for(var c=1;c<=3;c++){ctx.beginPath();ctx.ellipse(w/2,h*.45,c*w*.15,c*30,.15,0,7);ctx.stroke();}
     var bx=w/2,by=h-44,hx=w/2,hy=52;
@@ -2689,6 +2847,13 @@ function drawFlight(now){
   ctx.fillStyle="rgba(16,38,20,.88)";ctx.beginPath();ctx.roundRect(ix,iy,iw,ih,12);ctx.fill();
   ctx.strokeStyle="rgba(255,255,255,.25)";ctx.stroke();
   ctx.fillStyle="#3f7a3c";ctx.beginPath();ctx.roundRect(ix+iw/2-17,iy+10,34,ih-20,14);ctx.fill();
+  /* horizontal mowing bands across the inset fairway */
+  ctx.save();ctx.clip();
+  for(var ib=0;ib<8;ib++){
+    ctx.fillStyle=ib%2===0?"rgba(255,255,255,.035)":"rgba(0,58,0,.045)";
+    ctx.fillRect(ix+iw/2-17,iy+10+ib*(ih-20)/8,34,(ih-20)/8+1);
+  }
+  ctx.restore();
   ctx.strokeStyle="#ffd76a";ctx.lineWidth=2.4;ctx.beginPath();
   for(var tt3=0;tt3<=ease;tt3+=.05){
     var px=ix+iw/2+f.dev*tt3*tt3*1.15,py=iy+ih-14-tt3*(ih-30);
@@ -2760,14 +2925,14 @@ function drawTrend(){
 /* ================= course ================= */
 function suggestCourseClub(){
   if(S.mode!=="course")return;
-  if(courseOnGreen()){selectClub("Putter",false);setupCoursePutt();return;}
+  if(courseOnGreen()){selectClub("Putter",false,true);setupCoursePutt();return;}
   var rem=courseRemaining();
   var best=CLUBS[0],bd=1e9;
   CLUBS.forEach(function(c){if(!c.base)return;
     if(c.id==="1W"&&S.course.strokes>0)return;
     var d=Math.abs(c.base-rem);if(d<bd){bd=d;best=c;}});
   if(S.course.strokes===0&&courseHole().par>3)best=CLUBS[0];
-  selectClub(best.id,false);
+  selectClub(best.id,false,true);
 }
 function setupCoursePutt(){
   var remM=courseRemaining()*0.914;
@@ -2920,10 +3085,13 @@ function drawCourse(){
   var fg=ctx.createLinearGradient(0,h,0,0);
   fg.addColorStop(0,"#3f7a3c");fg.addColorStop(1,"#57a04b");
   ctx.fillStyle=fg;ctx.fill();
-  /* mowing stripes */
+  /* fairway is one colour against the darker rough; any mowing
+     bands stay horizontal and very low-key */
   ctx.save();ctx.clip();
-  ctx.fillStyle="rgba(255,255,255,.05)";
-  for(var s2=0;s2<12;s2+=2)ctx.fillRect(0,Y((s2+1)/12*hole.y),w,mapH/12);
+  for(var s2=0;s2<12;s2++){
+    ctx.fillStyle=s2%2===0?"rgba(255,255,255,.032)":"rgba(0,58,0,.042)";
+    ctx.fillRect(0,Y((s2+1)/12*hole.y),w,mapH/12+1);
+  }
   ctx.restore();
   /* distance arcs */
   ctx.strokeStyle="rgba(255,255,255,.22)";ctx.setLineDash([4,5]);ctx.lineWidth=1;
@@ -2944,6 +3112,8 @@ function drawCourse(){
   /* green + flag */
   var gx=X(hole.bend*38),gy=Y(hole.y);
   ctx.beginPath();ctx.ellipse(gx,gy,34,24,-.3,0,7);
+  /* course green: single solid colour, no light/dark mowing bands
+     (banded reading turf belongs to putting practice only) */
   ctx.fillStyle="#6fbf5a";ctx.fill();
   ctx.strokeStyle="rgba(255,255,255,.35)";ctx.stroke();
   ctx.beginPath();ctx.ellipse(gx,gy,22,15,-.3,0,7);
@@ -3006,6 +3176,13 @@ function drawGreen(){
   var g=ctx.createRadialGradient(w/2,h*.42,40,w/2,h/2,w*.75);
   g.addColorStop(0,"#5da24e");g.addColorStop(.7,"#3d7a38");g.addColorStop(1,"#2a5a2c");
   ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  /* horizontal mowing bands as the base light/dark pattern; the grain
+     direction strokes below stay as the reading indicator */
+  var mowH=Math.max(40,h/9);
+  for(var mb=0;mb*mowH<h;mb++){
+    ctx.fillStyle=mb%2===0?"rgba(255,255,255,.05)":"rgba(0,58,0,.05)";
+    ctx.fillRect(0,mb*mowH,w,mowH+1);
+  }
   /* grain texture */
   ctx.strokeStyle="rgba(255,255,255,.06)";ctx.lineWidth=1;
   var grainAng=p.grain==="with"?-Math.PI/2:p.grain==="against"?Math.PI/2:0;
@@ -3228,22 +3405,24 @@ function drawRangeScene(ctx,w,h,horizon,targetDist,opts){
   var fg=ctx.createLinearGradient(0,horizon,0,h);
   fg.addColorStop(0,"#7fb45c");fg.addColorStop(.45,"#5d9c4a");fg.addColorStop(1,"#3f7d36");
   fairwayPath();ctx.fillStyle=fg;ctx.fill();
+  /* Horizontal mowing bands: light/dark passes run across the field,
+     perpendicular to the target line, alternating every 25y downrange.
+     Perspective geometry makes near bands wide and far bands narrow,
+     and the contrast fades with distance like real turf haze. A weak
+     pass covers rough + fairway together (same mower passes), then a
+     stronger pass clipped to the fairway. No longitudinal stripes. */
+  function mowBands(lightA,darkA){
+    for(var d0=0;d0<350;d0+=25){
+      var fade=clamp(G.t(d0+12)*1.7,.22,1);
+      ctx.fillStyle=(d0/25)%2===0?
+        "rgba(255,255,255,"+(lightA*fade).toFixed(3)+")":
+        "rgba(0,58,0,"+(darkA*fade).toFixed(3)+")";
+      ctx.fillRect(0,G.y(d0+25),w,G.y(d0)-G.y(d0+25)+1);
+    }
+  }
+  mowBands(.028,.04);
   ctx.save();fairwayPath();ctx.clip();
-  /* longitudinal mowing stripes */
-  for(var i=-4;i<4;i++){
-    if(i%2===0)continue;
-    ctx.fillStyle="rgba(255,255,255,.065)";
-    ctx.beginPath();
-    ctx.moveTo(cx+(i/4)*w*.13,horizon+2);ctx.lineTo(cx+((i+1)/4)*w*.13,horizon+2);
-    ctx.lineTo(cx+((i+1)/4)*G.hw(0),h+4);ctx.lineTo(cx+(i/4)*G.hw(0),h+4);
-    ctx.closePath();ctx.fill();
-  }
-  /* cross mowing bands every 25y */
-  for(var d0=0;d0<300;d0+=25){
-    if((d0/25)%2===0)continue;
-    ctx.fillStyle="rgba(0,55,0,.05)";
-    ctx.fillRect(0,G.y(d0+25),w,G.y(d0)-G.y(d0+25));
-  }
+  mowBands(.05,.075);
   ctx.restore();
   /* fairway edge lines */
   ctx.strokeStyle="rgba(255,255,255,.32)";ctx.lineWidth=1.6;
@@ -3344,7 +3523,7 @@ function drawCleanAddress(ctx,w,h,now){
   var ballY=h*.56;
   var br=clamp(Math.min(w,h)*.062,26,38);
   /* static ground is cached; per frame only ball/club/ring are drawn */
-  var gkey="addr|"+Math.round(w/4)+"x"+Math.round(h/4)+"|"+dprKey()+"|"+ground+"|"+(sc?sc.id:"")+"|"+
+  var gkey="addr|"+Math.round(w/4)+"x"+Math.round(h/4)+"|"+dprKey()+"|"+S.mode+"|"+ground+"|"+(sc?sc.id:"")+"|"+
     Math.round(ballX/4)+"|"+Math.round(ballY/4)+"|"+Math.round(br);
   if(sceneCache.key!==gkey){
     var gcv=document.createElement("canvas");
@@ -3359,10 +3538,16 @@ function drawCleanAddress(ctx,w,h,now){
   else{g.addColorStop(0,"#529544");g.addColorStop(1,"#2c5f2a");}
   gctx.fillStyle=g;gctx.fillRect(0,0,w,h);
   if(ground!=="sand"){
-    /* subtle top-down mowing bands */
-    var band=Math.max(54,w/9);
-    for(var bx0=-band;bx0<w+band;bx0+=band*2){
-      gctx.fillStyle="rgba(255,255,255,.045)";gctx.fillRect(bx0,0,band,h);
+    /* Horizontal top-down mowing bands (target is up-screen, so the
+       light/dark passes run across, never along the target line),
+       kept low-key. Course-mode green stays a single colour; banded
+       turf is for putting practice reading only. */
+    if(!(ground==="green"&&S.mode==="course")){
+      var band=Math.max(54,h/9);
+      for(var by0=0,bi=0;by0<h;by0+=band,bi++){
+        gctx.fillStyle=bi%2===0?"rgba(255,255,255,.04)":"rgba(0,58,0,.04)";
+        gctx.fillRect(0,by0,w,band+1);
+      }
     }
     /* grass speckle */
     gctx.fillStyle="rgba(0,0,0,.10)";
@@ -3962,10 +4147,14 @@ document.addEventListener("pointerdown",function(){primeAudio();});
 $("settingsBtn").onclick=function(){openDrawer();};
 $("topSettingsBtn").onclick=function(){openDrawer();};
 $("contextPill").onclick=function(){openDrawer();};
-$("bagBtn").onclick=function(){
+function toggleClubPicker(){
   if($("clubPicker").classList.contains("hidden"))openClubPicker();else closeClubPicker();
-};
+}
+$("bagBtn").onclick=toggleClubPicker;
+$("clubBadge").onclick=toggleClubPicker;
 $("clubPickerClose").onclick=function(){closeClubPicker();};
+$("targetMinus").onclick=function(){setTarget(S.target-5);updateContextPill();};
+$("targetPlus").onclick=function(){setTarget(S.target+5);updateContextPill();};
 $("quickBall").onclick=function(){openDrawer("foldBall");};
 $("quickContext").onclick=function(){openDrawer();};
 $("drawerClose").onclick=closeDrawer;
@@ -4081,8 +4270,7 @@ $("ballPosRange").oninput=function(){
     (S.ballPosAdj>0?"靠前 +":"靠後 ")+S.ballPosAdj;
   S.calibrated=false;setAddr("idle");
 };
-$("targetRange").oninput=function(){S.target=parseInt(this.value,10);
-  $("targetOut").textContent=S.target+" y";updateContextPill();};
+$("targetRange").oninput=function(){setTarget(parseInt(this.value,10));updateContextPill();};
 $("windRange").oninput=function(){S.wind=parseInt(this.value,10);
   $("windOut").textContent=S.wind===0?"無風":(S.wind>0?"順風 ":"逆風 ")+Math.abs(S.wind)+" m/s";};
 function puttInput(){
@@ -4169,7 +4357,7 @@ function loop(now){
   updateDirUI();
   buildBalls();buildScenarios();buildPuttPresets();
   selectScenario(S.scenario); /* restore last scenario/club */
-  if(prefs.club&&prefs.club!=="Putter")selectClub(prefs.club,false);
+  if(prefs.club&&prefs.club!=="Putter")selectClub(prefs.club,false,true);
   syncPuttUI();renderHistory();updateStreakLine();
   setMode("swing");
   attachSensorListeners();
