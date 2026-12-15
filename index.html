@@ -547,6 +547,8 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
 .scorecard th,.scorecard td{padding:6px 1px;border-bottom:1px solid var(--line);overflow:hidden}
 .scorecard th{color:var(--mut);font-weight:700}
 .scorecard td.cur{background:rgba(201,241,111,.16);font-weight:900;border-radius:6px}
+.scorecard td.capCell{color:#e9b44c;font-weight:900}
+.scorecard td.gimmeCell{color:#9fe8b0;font-weight:900}
 .holeHead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
 .holeHead .hn{font-size:26px;font-weight:900}
 .holeHead .hp{color:var(--mut);font-size:13.5px;font-weight:700}
@@ -1156,8 +1158,9 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
             <button class="btn ghost hidden" id="exitPracticeBtn">回到 18 洞正式進度</button>
             <button class="btn ghost" id="courseRestartBtn">重新開始 18 洞</button>
           </div>
-          <p class="note">每一桿：全景選桿，放下回 Address 校正後揮桿，擊球後自動看飛行與落點；果嶺推桿舉起判讀，放下靜止才校正。方向、距離與桿面皆為遊戲推估，僅供娛樂參考，不是 launch monitor 數據。進度自動保存在此裝置，可中斷後繼續。</p>
+          <p class="note">每一洞都有標準桿 Par，上限 Double Bogey（Par+2）就結束該洞進下一洞。上果嶺後全景專注果嶺推桿判讀（坡度、瞄準、力道），不再顯示整洞球道；推桿停在洞口 0.9m Gimme 圈內未進，加一桿結束該洞。每一桿：全景選桿／判讀，放下回 Address 校正後揮桿或推桿。方向、距離與桿面皆為遊戲推估，僅供娛樂參考。進度自動保存在此裝置，可中斷後繼續。</p>
           <div class="scorecard" style="margin-top:10px"><table id="scoreTable" aria-label="18 洞記分卡"></table></div>
+          <p class="note" style="margin-top:6px">記分卡：<span style="color:#e9b44c;font-weight:900">黃色</span>＝Double Bogey 上限結束 · <span style="color:#9fe8b0;font-weight:900">綠色</span>＝Gimme 加一桿結束</p>
         </section>
       </div>
     </details>
@@ -1533,7 +1536,7 @@ var S={
     gyro:null,accel:null,orient:null,source:"",posture:"未知",nz:null,beta:null,gamma:null,alert:false,faceAngle:null,topAngle:null,postureLocked:false}
 };
 if(!S.course||!S.course.scores) S.course=freshCourse();
-function freshCourse(){return {hole:0,strokes:0,scores:[],bx:0,by:0,lie:"發球台",shots:[],done:false,started:false};}
+function freshCourse(){return {hole:0,strokes:0,scores:[],marks:[],bx:0,by:0,lie:"發球台",shots:[],done:false,started:false};}
 function persistPrefs(){save("prefs",{club:S.club,ball:S.ball,handed:S.handed,grip:S.grip,
   sound:S.sound,vibrate:S.vibrate,volume:S.volume,scenario:S.scenario,
   ambient:S.ambient,ambientVol:S.ambientVol,
@@ -1583,6 +1586,14 @@ function courseRemaining(){
   return Math.hypot(pin.x-S.course.bx,pin.y-S.course.by);
 }
 function courseOnGreen(){return S.mode==="course"&&!S.course.done&&S.course.strokes>0&&S.course.lie==="果嶺";}
+/* Course rules: every hole has a Par; the hole ends at Double Bogey
+   (Par+2) at the latest, and a putt stopping inside the gimme circle
+   (0.9m, about a putter length) without dropping is conceded: +1
+   stroke and the hole is over. On the green the panorama focuses on
+   the green putting read only — no whole-hole map. */
+var GIMME_M=.9;
+function holeCap(){return courseHole().par+2;}
+function courseGreenFocus(){return S.mode==="course"&&!S.course.done&&isPuttContext();}
 
 /* ================= build UI ================= */
 /* Detailed club rendering per club type, TPS-style design language
@@ -1772,6 +1783,8 @@ function selectClub(id,announce,keepTarget){
   S.club=id;S.clubByMode[S.mode]=id;persistPrefs();
   if(S.mode==="course"&&S.course.lie==="果嶺邊"&&id==="Putter"&&typeof setupCoursePutt==="function"){
     setupCoursePutt();if(typeof syncPuttUI==="function")syncPuttUI();}
+  /* fringe: putter = green-focus read, wedge = whole-hole map */
+  if(S.mode==="course"&&S.scene==="panorama"&&typeof setScene==="function")setScene("panorama");
   /* choosing a club brings its suggested target distance with it;
      keepTarget is for scenario/course/mode-restore auto-picks */
   if(!keepTarget&&club().target)setTarget(club().target,club().target);
@@ -1898,10 +1911,12 @@ function updateContextPill(){
   var txt;
   if(S.mode==="swing"){var sc=scenario();txt=S.club+" · "+sc.name+" · 目標 "+S.target+"y";}
   else if(S.mode==="putt"){txt="Putter · "+S.putt.dist.toFixed(1)+"m · Stimp "+S.putt.stimp;}
-  else{var h=courseHole();var shape=h.bend>0?"狗腿右":h.bend<0?"狗腿左":"直道";
-    txt=S.course.practice?
-      "單洞·第"+(S.course.hole+1)+"洞 Par"+h.par+"·"+S.course.lie+"·剩"+Math.round(courseRemaining())+"y":
-      "第"+(S.course.hole+1)+"洞 Par"+h.par+"·第"+(S.course.strokes+1)+"桿·"+S.course.lie+"·剩"+Math.round(courseRemaining())+"y";}
+  else{var h=courseHole();
+    var remTxt=courseGreenFocus()?"距洞"+(courseRemaining()*0.914).toFixed(1)+"m":
+      "剩"+Math.round(courseRemaining())+"y";
+    txt=(S.course.practice?"單洞·":"")+"第"+(S.course.hole+1)+"洞 Par"+h.par+
+      "·第"+(S.course.strokes+1)+"桿·"+S.course.lie+"·"+remTxt;
+    $("pageTitle").textContent=courseGreenFocus()?"球場 · 果嶺推桿判讀":"球場 · 18 洞球道全景";}
   $("contextPill").textContent=txt+" ▾";
   $("quickBall").textContent=ballDef().name+" ▾";
   var qt=$("quickTime");
@@ -1909,10 +1924,11 @@ function updateContextPill(){
     qt.classList.toggle("hidden",S.mode!=="swing");}
   $("quickContext").textContent=S.mode==="swing"?(scenario().g+" · "+S.target+"y ▾"):
     S.mode==="putt"?(S.putt.dist.toFixed(1)+"m · S"+S.putt.stimp+" ▾"):
-    ((S.course.practice?"單洞 · 第":"第")+(S.course.hole+1)+"洞 · "+Math.round(courseRemaining())+"y ▾");
+    ((S.course.practice?"單洞 · 第":"第")+(S.course.hole+1)+"洞 Par"+courseHole().par+" · "+
+     (courseGreenFocus()?(courseRemaining()*0.914).toFixed(1)+"m":Math.round(courseRemaining())+"y")+" ▾");
   var qh=$("quickHole"),qr=$("quickRestartHole"),qs=$("quickStrategy");
   if(qh)qh.classList.toggle("hidden",S.mode!=="course");
-  if(qs)qs.classList.toggle("hidden",S.mode!=="course");
+  if(qs)qs.classList.toggle("hidden",S.mode!=="course"||courseGreenFocus());
   if(qr)qr.classList.toggle("hidden",!(S.mode==="course"&&S.course.practice));
   updateBagDock();
 }
@@ -1948,9 +1964,9 @@ function setMode(m){
   S.calibrated=false;S.calibrating=false;setAddr("idle");
   S.panoSince=performance.now();S.postureSince=0;S.raiseSince=0;S.puttHoldShown=false;
   setScene("panorama");
-  setPhase(m==="putt"?"果嶺判讀全景":m==="course"?"球道全景":"Driving Range",
+  setPhase(m==="course"?panoTitle():m==="putt"?"果嶺判讀全景":"Driving Range",
+    m==="course"?panoHint():
     m==="putt"?"抬起手機判讀（不限時）· 調好瞄準與力道，放下立即進打擊位置，靜止校正":
-    m==="course"?"舉起手機看球道全景（不限時）· 選好桿，放下立即進打擊位置，靜止校正":
     "舉起手機看練習場全景（不限時）· 選好桿與情境，放下立即進打擊位置，靜止校正");
   updateContextPill();
 }
@@ -2015,6 +2031,7 @@ function updateDiag(){
     d.gyro?d.gyro.map(Math.round).join(","):"",
     d.orient?d.orient.map(Math.round).join(","):"",
     d.accel?d.accel.map(function(v){return v.toFixed(1);}).join(","):"",
+    d.rawGravity?d.rawGravity.map(function(v){return v.toFixed(1);}).join(","):"",
     d.lastClock,d.posture,stateTxt,Math.round(S.pos),Math.round(S.face),
     S.tiltSmooth==null?"":Math.round(S.tiltSmooth),S.postureCls||"",
     S.faceAngle==null?"":Math.round(S.faceAngle),
@@ -2042,8 +2059,9 @@ function updateDiag(){
   $("diagPosture").textContent=d.posture+(S.tiltSmooth!=null?
     "（畫面角 "+faceTxt+" · 機身上端角 "+topTxt+
     " · 俯仰 "+Math.round(S.tiltSmooth)+"° · "+(d.tiltSource||"—")+
+    " · 原始重力 x/y/z "+(d.rawGravity?d.rawGravity.map(function(v){return v.toFixed(1);}).join("/"):"—")+
     " · 雙重檢查：朝上=俯仰≥"+Math.round(pth.up)+"°+上端朝上+畫面朝向自己"+
-    "；朝下=俯仰≤"+Math.round(pth.down)+"°+畫面放平"+
+    "；朝下=上端朝下（打擊握持）或俯仰≤"+Math.round(pth.down)+"°+畫面放平"+
     "；校正門檻：只有朝下才切 Address 校正（目前"+
     (S.postureCls==="down"?"已達朝下，可校正":"未達朝下，不校正")+"）"+
     (pth.learned?" · 已學習 "+S.postureLearn.up+"°/"+S.postureLearn.down+"°":" · 預設門檻")+"）":"");
@@ -2079,6 +2097,8 @@ function updateDiag(){
       (S.calibrated?"已校正":"未校正")+" · 桿頭 "+Math.round(normDeg(S.pos))+"° · 速度 "+
       Math.round(Math.abs(S.vel||0))+"°/s · "+d.posture+
       " 畫面角"+(S.faceAngle==null?"—":Math.round(S.faceAngle))+"°"+
+      " 上端角"+(S.topAngle==null?"—":Math.round(S.topAngle))+"°"+
+      " 重力"+(d.rawGravity?d.rawGravity.map(function(v){return v.toFixed(1);}).join("/"):"—")+
       (S.diagNote?" · "+S.diagNote:"");
   }
   else if(S.inputMode==="wait")
@@ -2231,9 +2251,9 @@ function normDeg(d){if(!isFinite(d))return 0;d%=360;
        the panorama), 180 = top pointing down (lowered into the
        Address grip).
    朝上全景 (panorama) requires tilt high AND top clearly up AND the
-   glass facing the player; 朝下 Address requires tilt low AND the
-   glass flat (up toward the eyes, or literally facing down) AND the
-   top not raised. A swing rotates pitch through 60-80 deg, but the
+   glass facing the player; 朝下 Address is either tilt low with the
+   glass flat, or the real Address grip: phone top pointing clearly
+   down (screen facing down toward the ball) at near-vertical pitch. A swing rotates pitch through 60-80 deg, but the
    top/glass check plus the swing lock below keep that from ever
    reading as "raised". Gravity (devicemotion) is primary;
    orientation beta/gamma is the signed fallback. A learned pair of
@@ -2252,7 +2272,7 @@ function postureThresholds(){
   /* 14-degree hysteresis band: wide enough that a hand hovering at
      the boundary never flip-flops the scene, narrow enough that a
      natural raise/lower crosses it decisively */
-  return {up:55,down:41,learned:false};
+  return {up:50,down:38,learned:false};
 }
 /* Dual-confirm classification. faceCos/topCos are signed cosines of
    faceAngle/topAngle; null (no signed source yet) falls back to pitch
@@ -2261,9 +2281,24 @@ function postureClassify(tilt,faceCos,topCos){
   var th=postureThresholds();
   if(faceCos===undefined)faceCos=S.faceCos;
   if(topCos===undefined)topCos=S.topCos;
-  var glassToPlayer=faceCos==null||(faceCos>=-0.62&&faceCos<=0.66);
-  var topUp=topCos==null||topCos>=0.34;
+  /* widened for real grips: both poses sit near faceAngle 90deg
+     (Address 93deg / panorama 101deg on the old inverted scale), so
+     the z sign alone cannot separate them — the phone-top direction
+     (y sign) is decisive and its threshold is loose (0.20) so a
+     normal hold never sticks in "mid" */
+  var glassToPlayer=faceCos==null||(faceCos>=-0.78&&faceCos<=0.85);
+  var topUp=topCos==null||topCos>=0.20;
+  /* Address grip (real device): hands down like holding a club, screen
+     facing down toward the ball, phone top pointing down-forward.
+     Pitch there is near-vertical (flipped faceAngle ~87deg), so tilt
+     alone reads "raised" — the top direction is decisive: top clearly
+     down and glass not flat-up means Address, never panorama. */
+  if(topCos!=null&&topCos<=-0.20&&(faceCos==null||faceCos<0.85))return "down";
+  /* Held flat, glass facing up: flipped faceAngle ~0-4deg on device
+     (old inverted scale showed 176deg) — that is 朝上, panorama. */
+  if(faceCos!=null&&faceCos>=0.85)return "up";
   if(tilt>=th.up&&glassToPlayer&&topUp)return "up";
+  /* Flat glass facing down (faceAngle near 180deg) is 朝下 Address. */
   var glassFlat=faceCos==null||faceCos>=0.40||faceCos<=-0.40;
   var topNotRaised=topCos==null||topCos<=0.60;
   if(tilt<=th.down&&glassFlat&&topNotRaised)return "down";
@@ -2365,10 +2400,18 @@ function postureFromGravity(acc){
   var mag=Math.hypot(acc.x||0,acc.y||0,acc.z||0);
   if(mag<6||mag>14)return false; /* swing acceleration: keep last pose */
   lastGravityT=performance.now();
-  /* accelerationIncludingGravity at rest points along world up in
-     device coordinates: +z out of the glass, +y toward the top. */
-  var faceCos=clamp((acc.z||0)/mag,-1,1);
-  var topCos=clamp((acc.y||0)/mag,-1,1);
+  /* Real-device evidence (iPhone Safari): accelerationIncludingGravity
+     at rest points along gravity — DOWN — in device coordinates, not
+     along world up. Screen-down Address grip read faceAngle 93deg /
+     "朝上全景" and cancelled calibration; an earlier capture had
+     accel y=+8.8 z=-4.4 with orientation beta=-61, which only agrees
+     with the flipped signs below (faceCos=-z/mag is the cosine
+     between the screen normal +z out of the glass and world up;
+     topCos=-y/mag likewise for the phone top +y). This also matches
+     postureFromOrientation, whose signs were already correct. */
+  var faceCos=clamp(-(acc.z||0)/mag,-1,1);
+  var topCos=clamp(-(acc.y||0)/mag,-1,1);
+  S.diag.rawGravity=[acc.x||0,acc.y||0,acc.z||0];
   var tilt=Math.acos(clamp(Math.abs(faceCos),0,1))*180/Math.PI;
   setTilt(tilt,"重力",faceCos,topCos);
   return true;
@@ -2414,13 +2457,14 @@ function tickPostureLearn(now){
   if(!S.sensorOn||S.tiltSmooth==null)return;
   $("learnTilt").textContent=Math.round(S.tiltSmooth);
   var tilt=S.tiltSmooth,still=(S.rawGyroMag||0)<55;
-  var inRange=f.step===1?tilt>=55:(tilt<=50&&f.up-tilt>=18);
+  var inRange=f.step===1?(tilt>=50&&S.postureCls==="up"):
+    (S.postureCls==="down"&&((tilt<=50&&f.up-tilt>=18)||
+     (S.topCos!=null&&S.topCos<=-0.20)));
   if(!inRange){
     f.stableSince=0;$("learnBarFill").style.width="0%";
     syncLearnUI(f.step===1?
-      (tilt<55?"再舉直一點：手機直立、螢幕朝向自己，像平常看全景那樣。":"保持靜止…"):
-      (tilt>50?"再放平一點：整個螢幕往下放、螢幕朝上，頭往下看球位。":
-        "和舉起的角度太接近了，請再放平一點。"));
+      (tilt<50?"再舉直一點：手機直立、螢幕朝向自己，像平常看全景那樣。":"保持靜止…"):
+      "放下成打擊位置：雙手握手機像握球桿，畫面朝下看球位、機身上端朝下。");
     return;
   }
   if(!still||f.candidate==null||Math.abs(tilt-f.candidate)>6){
@@ -2435,16 +2479,20 @@ function tickPostureLearn(now){
   if(f.step===1){
     f.up=Math.round(tilt);f.step=2;f.stableSince=0;f.candidate=null;
     $("learnBarFill").style.width="0%";
-    syncLearnUI("很好，舉起是 "+f.up+"°。現在放下手機成打擊位置：螢幕放平朝上、頭往下看球位，保持靜止。");
+    syncLearnUI("很好，舉起是 "+f.up+"°。現在放下手機成打擊位置：雙手握手機像握球桿，畫面朝下看球位、機身上端朝下，保持靜止。");
     beep(740,.18);
     return;
   }
   var down=Math.round(tilt);
-  S.postureLearn={up:f.up,down:down};
-  S.postureLearnSkip=false;persistPrefs();
+  /* Address pitch can be near-vertical; only a sane pitch pair may
+     nudge thresholds — otherwise direction (top down) already rules */
+  if(postureLearnValid({up:f.up,down:down})){
+    S.postureLearn={up:f.up,down:down};S.postureLearnSkip=false;
+  }else{S.postureLearn=null;S.postureLearnSkip=true;}
+  persistPrefs();
   endPostureLearn();
   beep(880,.22);
-  toast("已記住你的角度：舉起 "+f.up+"° · 放下 "+down+"°，之後抬放即時切換");
+  toast("已記住你的姿勢：舉起看全景 · 放下畫面朝下進 Address，之後抬放即時切換");
   S.postureCls=postureClassify(S.tiltSmooth);
   if(S.postureCls==="down"&&S.scene==="panorama")enterAddress(true);
   else if(S.postureCls==="up"&&S.scene==="address")raiseToPanorama(true);
@@ -2615,7 +2663,9 @@ function nextLabel(){
 }
 function nextBtnText(){return nextLabel();}
 function panoTitle(){
-  return S.mode==="putt"?"果嶺判讀全景":S.mode==="course"?"球道全景":"Driving Range 全景";
+  if(S.mode==="putt")return "果嶺判讀全景";
+  if(S.mode==="course")return courseGreenFocus()?"果嶺推桿判讀":"球道全景";
+  return "Driving Range 全景";
 }
 function panoHint(){
   if(S.mode==="putt")return "抬起手機判讀（不限時）· 調好瞄準與力道，放下立即進打擊位置，靜止校正";
@@ -2693,11 +2743,12 @@ function setScene(scene){
   document.body.dataset.mode=S.mode;
   var pano=scene==="panorama";
   if(pano&&prev!=="panorama")S.panoSince=performance.now();
-  $("greenCanvas").classList.toggle("hidden",!(pano&&S.mode==="putt"));
-  $("courseCanvas").classList.toggle("hidden",!(pano&&S.mode==="course"));
+  var greenFocus=pano&&courseGreenFocus();
+  $("greenCanvas").classList.toggle("hidden",!(pano&&(S.mode==="putt"||greenFocus)));
+  $("courseCanvas").classList.toggle("hidden",!(pano&&S.mode==="course"&&!greenFocus));
   $("stage").classList.toggle("hidden",pano&&S.mode!=="swing");
-  if(pano&&S.mode==="putt")drawGreen();
-  if(pano&&S.mode==="course")drawCourse();
+  if(pano&&(S.mode==="putt"||greenFocus))drawGreen();
+  if(pano&&S.mode==="course"&&!greenFocus)drawCourse();
   syncPuttReadBar();
   updateActionUI();updateDiag();
 }
@@ -3722,6 +3773,8 @@ function finalizeFullSwing(m){
     m.hingePeak<hingeRange[0]?"弱點：hinge 不足，槓桿不完整":face>2.5?"弱點：桿面打開，球往右飛":
     face<-2.5?"弱點：桿面關閉，球往左拉":"弱點不明顯，維持節奏拚一致性";
   if(sit&&sit.carryWarn)tips=[sit.carryWarn.txt+"，這一桿 Carry "+Math.round(carry)+"y。"].concat(tips).slice(0,3);
+  var capHit=!!(sit&&S.course.strokes+1+outcome.penalty>=holeCap());
+  if(capHit)sub+=" · Double Bogey 上限，本洞結束";
   var courseGroup=sit?{title:"球場情況與落點（同一套地圖判定）",items:[
     [S.course.lie,"","擊球球位",sit.eff.note,sit.kind==="fairway"||sit.kind==="tee"?"ok":"warn"],
     [Math.round(sit.aim.dist)+"y","","瞄準"+sit.aim.label,"實打 "+Math.round(sit.plays)+"y · 建議 "+sit.suggested,"ok"],
@@ -3729,7 +3782,10 @@ function finalizeFullSwing(m){
     [(sit.elevDelta>=0?"+":"")+Math.round(sit.elevDelta)+"y","","到目標高低差",sit.elevDelta>2?"上坡多估距離":sit.elevDelta<-2?"下坡少估距離":"大致平坦","ok"],
     [outcome.lie,"","落點球位",outcome.penalty?"罰一桿後 drop":"",outcome.penalty?"bad":outcome.kind==="green"?"ok":"warn"],
     [outcome.kind==="green"?(outcome.remAfter*0.914).toFixed(1)+"m":Math.round(outcome.remAfter)+"y","",
-      outcome.kind==="green"?"上果嶺 · 距旗":"旗位剩餘",outcome.kind==="green"?"下一桿推桿判讀":"下一桿瞄準已依新球位更新","ok"]
+      outcome.kind==="green"?"上果嶺 · 距旗":"旗位剩餘",
+      capHit?"Double Bogey 上限（Par "+courseHole().par+" +2），本洞結束，記分卡已標示":
+      outcome.kind==="green"?"下一桿推桿判讀（果嶺專注畫面）":"下一桿瞄準已依新球位更新",
+      capHit?"warn":"ok"]
   ]}:null;
   showResult(score,verdict,sub,tips,(courseGroup?[courseGroup]:[]).concat([
     {title:"感測器量測（手機 IMU）",items:[
@@ -3907,7 +3963,7 @@ function finalizePutt(m){
   if(holed)tips.push("進洞！判讀與手腕執行都到位，記住這個後擺長度與節奏感。");
   if(out.lipOut)tips.push("球有壓到洞口但速度太快（入洞速度約 "+
     out.entrySpeed.toFixed(1)+" m/s）掠洞而過：力道收一點，讓球以能衝過洞口約 30cm 的速度進洞。");
-  if(!holed&&!out.lipOut&&out.remainCm<=40)tips.push("沒進洞："+stopTxt+
+  if(!holed&&!out.lipOut&&out.remainCm<=40&&S.mode!=="course")tips.push("沒進洞："+stopTxt+
     "。下一推把瞄準往反方向修 "+Math.abs(Math.round(latCm))+"cm、力道"+
     (along>=0?"收一點":"再多送一點")+"。");
   if(aimErr>14)tips.push("判讀：預測轉折約 "+Math.abs(Math.round(model.breakCm))+"cm，建議瞄準"+
@@ -3918,9 +3974,18 @@ function finalizePutt(m){
   if(Math.abs(along)>.5&&!holed)tips.push(along>0?"距離過長 "+along.toFixed(1)+"m：縮短後擺幅度，不要靠減速控制距離。":
     "距離過短 "+Math.abs(along).toFixed(1)+"m：後擺拉長一點並加速通過，進洞速度要能衝過洞口 30cm。");
   if(!tips.length)tips.push("手腕穩定、節奏良好，維持這個鐘擺感重複練習。");
-  var verdict=holed?"進洞！":score>=80?"判讀與執行都好":score>=65?"接近了":score>=50?"再調整判讀":"先練手腕穩定";
+  var courseEnd="";
+  if(S.mode==="course"&&!holed){
+    if(S.course.strokes+1>=holeCap())courseEnd="Double Bogey 上限 · 本洞結束";
+    else if(out.remainCm<=GIMME_M*100)courseEnd="Gimme 範圍內未進 · 加一桿結束本洞";
+  }
+  if(courseEnd)tips=[courseEnd+"（第 "+(S.course.hole+1)+" 洞 Par "+courseHole().par+
+    "，記分卡已標示）。"].concat(tips);
+  var verdict=holed?"進洞！":courseEnd.indexOf("Gimme")===0?"Gimme！加一桿結束":
+    courseEnd?"Double Bogey · 本洞結束":
+    score>=80?"判讀與執行都好":score>=65?"接近了":score>=50?"再調整判讀":"先練手腕穩定";
   var sub=p.dist.toFixed(1)+"m · 判讀 "+readScore+" 分 · 執行 "+execScore+" 分 · "+
-    (holed?"球進洞":stopTxt);
+    (holed?"球進洞":stopTxt)+(courseEnd?" · "+courseEnd:"");
   var conf2=confidenceLevel(m);
   var estP=estimateImpact({putt:true,lat:m.latAtImpact,hinge:m.hingeAtImpact,faceRot:m.faceAtImpact});
   showResult(score,verdict,sub,tips.slice(0,3),[
@@ -4904,7 +4969,7 @@ function setupCoursePutt(){
   var remM=courseRemaining()*0.914;
   var key=i+"|"+c.strokes+"|"+c.bx.toFixed(1)+"|"+c.by.toFixed(1);
   var fresh=S.coursePuttKey!==key;S.coursePuttKey=key;
-  S.putt.dist=clamp(Math.round(remM*2)/2,.5,16);
+  S.putt.dist=clamp(Math.round(remM*10)/10,.5,24);
   var downAng=(i*47+20)*Math.PI/180; /* downhill direction on this green */
   var dx=pin.x-c.bx,dy=pin.y-c.by,len=Math.max(Math.hypot(dx,dy),.1);
   var ux=dx/len,uy=dy/len;
@@ -4932,6 +4997,10 @@ function courseTotals(){
   return {strokes:strokes,diff:strokes-par};
 }
 function syncCourseUI(){
+  /* legacy saves may sit past the Double Bogey cap (e.g. Par4 at 11
+     strokes): settle that hole at Par+2 and move on */
+  if(!S.course.done&&S.course.strokes>=holeCap()){
+    finishHole(holeCap(),"Double Bogey 上限 · 本洞結束","cap");return;}
   var h=courseHole(),c=S.course,tot=courseTotals();
   $("holeName").textContent=c.practice?("單洞練習 · 第 "+(c.hole+1)+" 洞"):
     c.done?"18 洞完成":"第 "+(c.hole+1)+" 洞";
@@ -4958,10 +5027,13 @@ function syncCourseUI(){
       " · 高低差 "+(sitS.elevDelta>=0?"+":"")+Math.round(sitS.elevDelta)+"y"+
       " · 建議 "+sitS.suggested+(S.club!==sitS.suggested?"（目前 "+S.club+"）":"")+
       "。"+sitS.eff.note+"。"+(sitS.carryWarn?sitS.carryWarn.txt+"。":"")+
-      (sitS.aim.note?sitS.aim.note+"。":"")+"舉起看全景確認瞄準線，選好後放下靜止校正。"
+      (sitS.aim.note?sitS.aim.note+"。":"")+
+      "本洞 Par "+h.par+"，上限 "+holeCap()+" 桿（Double Bogey 結束）"+
+      (courseOnGreen()?"；推停在洞口 "+GIMME_M+"m Gimme 圈內未進，加一桿結束本洞":"")+
+      "。舉起看全景確認瞄準線，選好後放下靜止校正。"
       :"本洞完成。";
   }
-  buildScorecard();drawCourse();updateContextPill();
+  buildScorecard();if(courseGreenFocus())drawGreen();else drawCourse();updateContextPill();
 }
 function buildScorecard(){
   var t=$("scoreTable");var html="<tr><th>洞</th>";
@@ -4969,11 +5041,16 @@ function buildScorecard(){
   html+="<th>總</th></tr><tr><td>Par</td>";
   HOLES.forEach(function(h){html+="<td>"+h.par+"</td>";});
   html+="<td>72</td></tr><tr><td>桿</td>";
+  var marks=S.course.marks||[];
   for(var j=0;j<18;j++){
     var v=S.course.practice?(j===S.course.hole?(S.course.done?S.course.lastScore:
       S.course.strokes||undefined):undefined):S.course.scores[j];
-    var cur=j===S.course.hole&&!S.course.done?' class="cur"':"";
-    html+="<td"+cur+">"+(v===undefined?"·":v)+"</td>";
+    var mark=S.course.practice?(j===S.course.hole?S.course.lastMark:""):marks[j];
+    var cls=(j===S.course.hole&&!S.course.done?"cur ":"")+
+      (mark==="cap"?"capCell":mark==="gimme"?"gimmeCell":"");
+    var tip=mark==="cap"?' title="Double Bogey 上限結束"':
+      mark==="gimme"?' title="Gimme 加一桿結束"':"";
+    html+="<td"+(cls?' class="'+cls.trim()+'"':"")+tip+">"+(v===undefined?"·":v)+"</td>";
   }
   var tot=courseTotals();
   html+="<td><b>"+(S.course.practice?tot.strokes:tot.strokes+S.course.strokes)+"</b></td></tr>";
@@ -5040,7 +5117,7 @@ function courseApplyShot(m,score,rel,outcome){
   setPhase("落點："+outcome.lie,
     (outcome.kind==="green"?"上果嶺 · 按「下一桿」舉起判讀推桿":
      "旗位剩 "+Math.round(outcome.remAfter)+"y · 按「下一桿」看新球位全景"));
-  if(c.strokes>=12){finishHole(12,"拾球（上限 12 桿）");return;}
+  if(c.strokes>=holeCap()){finishHole(holeCap(),"Double Bogey 上限 · 本洞結束","cap");return;}
   suggestCourseClub();syncCourseUI();
 }
 function courseApplyPutt(rollM,latCm,holed){
@@ -5063,39 +5140,48 @@ function courseApplyPutt(rollM,latCm,holed){
      point on the same map instead of assuming the green */
   var stopInfo=lieAt(Math.min(c.hole,17),c.bx,c.by);
   c.lie=stopInfo.kind==="green"||stopInfo.kind==="fringe"?stopInfo.lie:"果嶺";
-  if(courseRemaining()*0.914<.25){
-    finishHole(c.strokes,"停在洞邊，輕推進洞");return;
-  }
   c.shots.push({x1:fx,y1:fy,x2:c.bx,y2:c.by,putt:true});
+  /* Double Bogey cap first: that putt was already Par+2 */
+  if(c.strokes>=holeCap()){
+    finishHole(holeCap(),"Double Bogey 上限 · 本洞結束","cap");return;}
+  /* Gimme: stopped inside the circle without dropping — conceded,
+     +1 stroke and the hole ends (never counts as holed) */
+  if(courseRemaining()*0.914<=GIMME_M){
+    c.shots.push({x1:c.bx,y1:c.by,x2:pin.x,y2:pin.y,putt:true,gimme:true});
+    c.bx=pin.x;c.by=pin.y;c.lie="果嶺";
+    finishHole(Math.min(c.strokes+1,holeCap()),
+      "Gimme 範圍內未進 · 加一桿結束本洞","gimme");return;
+  }
   saveCourse();
-  if(c.strokes>=12){finishHole(12,"拾球（上限 12 桿）");return;}
   if(c.lie==="果嶺")setupCoursePutt();else suggestCourseClub();
   saveCourse();syncCourseUI();
   toast("推桿後距洞 "+(courseRemaining()*0.914).toFixed(1)+"m");
   setPhase("果嶺上","按「下一桿」：舉起判讀，放下準備推桿");
 }
-function finishHole(strokes,msg){
+function finishHole(strokes,msg,kind){
   var c=S.course,h=courseHole();
+  var diff=strokes-h.par;
+  var name=diff<=-2?"老鷹 Eagle！":diff===-1?"小鳥 Birdie！":diff===0?"平標準桿 Par":
+    diff===1?"柏忌 Bogey":"雙柏忌 Double Bogey";
   if(c.practice){
-    c.done=true;c.lastScore=strokes;c.strokes=strokes;
-    var pd=strokes-h.par;
-    beep(pd<=0?880:587,.32);
-    toast("單洞練習 第 "+(c.hole+1)+" 洞 "+msg+" "+strokes+" 桿（Par "+h.par+"）");
+    c.done=true;c.lastScore=strokes;c.strokes=strokes;c.lastMark=kind||"";
+    beep(diff<=0?880:587,.32);
+    toast("單洞練習 第 "+(c.hole+1)+" 洞 Par "+h.par+" · "+msg+" "+strokes+" 桿 · "+name);
     saveCourse();syncCourseUI();
-    setPhase("單洞練習完成 · "+strokes+" 桿",
-      "按「下一桿」繼續，可重打本洞或選其他洞");
+    setPhase("單洞練習完成 · "+strokes+" 桿 · "+name,
+      "第 "+(c.hole+1)+" 洞 Par "+h.par+" · 按「下一桿」繼續，可重打本洞或選其他洞");
     return;
   }
   c.scores[c.hole]=strokes;
-  var diff=strokes-h.par;
-  var name=diff<=-2?"老鷹 Eagle！":diff===-1?"小鳥 Birdie！":diff===0?"平標準桿 Par":
-    diff===1?"柏忌 Bogey":diff===2?"雙柏忌":"+"+diff;
+  if(!c.marks)c.marks=[];
+  c.marks[c.hole]=kind||"";
   beep(diff<=0?880:587,.32);
-  toast("第 "+(c.hole+1)+" 洞 "+msg+" "+strokes+" 桿 · "+name);
+  toast("第 "+(c.hole+1)+" 洞 Par "+h.par+" · "+msg+" "+strokes+" 桿 · "+name);
   if(c.hole>=17){c.done=true;c.strokes=0;}
   else{c.hole++;c.strokes=0;c.bx=0;c.by=0;c.lie="發球台";c.shots=[];}
   saveCourse();suggestCourseClub();syncCourseUI();
-  setPhase(c.done?"18 洞完成":"第 "+(c.hole+1)+" 洞","按「下一桿」：舉起看全景，放下準備打擊");
+  setPhase(c.done?"18 洞完成":"第 "+(c.hole+1)+" 洞 Par "+courseHole().par,
+    "按「下一桿」：舉起看全景，放下準備打擊");
 }
 /* ---- course map drawing ----
    One original championship-grade renderer shared by the in-hole
@@ -5616,7 +5702,7 @@ function courseChip(ctx,w,x,y,txt,accent){
   ctx.fillText(txt,cx,cy+4);
 }
 function drawCourse(){
-  var cv=$("courseCanvas");if(!cv||S.mode!=="course")return;
+  var cv=$("courseCanvas");if(!cv||S.mode!=="course"||courseGreenFocus())return;
   var w=cv.clientWidth||340,h=cv.clientHeight||520;
   if(cv.width!==w*2||cv.height!==h*2){cv.width=w*2;cv.height=h*2;}
   var ctx=cv.getContext("2d");ctx.setTransform(2,0,0,2,0,0);
@@ -5716,7 +5802,7 @@ function drawCourse(){
      lie, wind effect on this aim line, elevation, hazard carry */
   if(aim){
     var sit=courseSituation(aim);
-    courseChip(ctx,w,w*.34,132,c.lie+" · "+WIND_NAMES[hz.windDir]+hz.windSpd+"m/s "+
+    courseChip(ctx,w,w*.34,132,"Par"+hole.par+" 第"+(c.strokes+1)+"桿 · "+c.lie+" · "+WIND_NAMES[hz.windDir]+hz.windSpd+"m/s "+
       sit.windTxt+" · 高低差"+(sit.elevDelta>=0?"+":"")+Math.round(sit.elevDelta)+"y",true);
     if(sit.carryWarn)courseChip(ctx,w,w*.34,158,"⚠ "+sit.carryWarn.txt,false);
     else if(aim.note)courseChip(ctx,w,w*.34,158,aim.note,false);
@@ -6087,6 +6173,7 @@ function enterCoursePanorama(phaseTxt,phaseSub){
   S.postureSince=0;S.raiseSince=0;S.panoSince=performance.now();
   suggestCourseClub();syncCourseUI();
   setScene("panorama");
+  if(courseGreenFocus()){phaseTxt="果嶺推桿判讀";phaseSub=panoHint();}
   setPhase(phaseTxt,phaseSub);
   updateActionUI._sig="";updateActionUI();
 }
@@ -6115,7 +6202,8 @@ function exitPractice(){
   closeHolePicker();closeDrawer();
   $("resultCard").classList.remove("show");
   S.awaitingNext=false;S.resultPending=false;
-  enterCoursePanorama(S.course.done?"18 洞完成":"第 "+(S.course.hole+1)+" 洞 · 球道全景",
+  enterCoursePanorama(S.course.done?"18 洞完成":
+    "第 "+(S.course.hole+1)+" 洞 Par "+courseHole().par+" · 球道全景",
     "回到正式進度 · 舉起看全景，選好桿放下靜止校正");
   toast("已回到 18 洞正式進度");
 }
@@ -6131,7 +6219,7 @@ function restartFullCourse(){
 }
 /* ---- green reading drawing ---- */
 function drawGreen(){
-  var cv=$("greenCanvas");if(!cv||S.mode!=="putt")return;
+  var cv=$("greenCanvas");if(!cv||(S.mode!=="putt"&&!courseGreenFocus()))return;
   var w=cv.clientWidth||340,h=cv.clientHeight||340;
   if(cv.width!==w*2||cv.height!==h*2){cv.width=w*2;cv.height=h*2;}
   var ctx=cv.getContext("2d");ctx.setTransform(2,0,0,2,0,0);
@@ -6165,6 +6253,22 @@ function drawGreen(){
   var ballX=w/2,ballY=h-122,holeX=w/2,holeY=Math.max(158,h*.29);
   var pxPerM=(ballY-holeY)/Math.max(p.dist,1);
   var pxPerCm=pxPerM/100;
+  if(S.mode==="course"){
+    /* green focus header: hole, Par, stroke, cap — no whole-hole map */
+    courseChip(ctx,w,w*.36,132,"第"+(S.course.hole+1)+"洞 Par"+courseHole().par+
+      " · 第"+(S.course.strokes+1)+"桿 · 果嶺推桿 · 上限"+holeCap()+"桿",true);
+    /* gimme circle around the cup */
+    var gr=Math.max(GIMME_M*pxPerM,13);
+    ctx.strokeStyle="rgba(159,232,176,.95)";ctx.lineWidth=2;ctx.setLineDash([6,4]);
+    ctx.beginPath();ctx.ellipse(holeX,holeY,gr,gr*.72,0,0,7);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle="rgba(6,12,7,.72)";
+    var glab="Gimme "+GIMME_M+"m 圈內未進 +1 結束";
+    ctx.font="800 11px sans-serif";
+    var gw=ctx.measureText(glab).width+14;
+    var gx2=clamp(holeX+gr+gw/2+6,gw/2+4,w-gw/2-4);
+    ctx.beginPath();ctx.roundRect(gx2-gw/2,holeY+16,gw,20,10);ctx.fill();
+    ctx.fillStyle="#c9f7d4";ctx.textAlign="center";ctx.fillText(glab,gx2,holeY+30);
+  }
   /* slope arrows */
   ctx.fillStyle="rgba(255,255,255,.8)";ctx.font="800 12px sans-serif";ctx.textAlign="center";
   var slopeTxt={up:"上坡 ↑",down:"下坡 ↓",ltr:"坡向 →（向右轉）",rtl:"← 坡向（向左轉）",double:"雙重轉折 ∿"}[p.dir];
@@ -6246,7 +6350,9 @@ function drawGreen(){
   ctx.fillText(p.dist.toFixed(1)+" m",ballX+34,ballY+4);
   $("puttReadLine").textContent="預測轉折 "+Math.round(model.breakCm)+"cm · 建議有效距離 "+
     model.required.toFixed(1)+"m · 進洞速度約 "+model.entrySpeed.toFixed(1)+" m/s（遊戲推估）"+
-    (p.reveal?" · 建議瞄準偏移 "+Math.round(-model.breakCm)+"cm":" · 先自己判讀，再按「顯示建議瞄準點」對答案");
+    (p.reveal?" · 建議瞄準偏移 "+Math.round(-model.breakCm)+"cm":" · 先自己判讀，再按「顯示建議瞄準點」對答案")+
+    (S.mode==="course"?" · 第"+(S.course.hole+1)+"洞 Par"+courseHole().par+
+      "，上限 "+holeCap()+" 桿（Double Bogey 結束），Gimme "+GIMME_M+"m 圈內未進加一桿結束":"");
 }
 function syncPuttUI(){
   var p=S.putt;
@@ -7823,7 +7929,7 @@ function nextBall(auto){
   if(isPuttContext()||S.mode==="putt"){S.putt.lastPath=null;S.putt.reveal=false;}
   if(S.mode==="course")syncCourseUI();
   goNextByPosture();
-  if(S.mode==="putt"&&S.scene==="panorama")drawGreen();
+  if((S.mode==="putt"||courseGreenFocus())&&S.scene==="panorama")drawGreen();
 }
 $("nextBallBtn").onclick=function(){nextBall(false);};
 /* False trigger? Roll the shot back completely — history, streak,
@@ -8124,10 +8230,9 @@ $("puttDist").addEventListener("change",function(){
    restarts the lowering stillness, the panorama never ends mid-read */
 function adjustPuttRead(dAim,dPower){
   S.putt.aim=clamp(S.putt.aim+dAim,-100,100);
-  S.putt.power=clamp(Math.round((S.putt.power+dPower)*10)/10,.5,16);
+  S.putt.power=clamp(Math.round((S.putt.power+dPower)*10)/10,.5,24);
   S.postureSince=0;
   syncPuttUI();
-  if(S.mode==="course")drawCourse();
 }
 $("aimMinus").onclick=function(){adjustPuttRead(-4,0);};
 $("aimPlus").onclick=function(){adjustPuttRead(4,0);};
@@ -8139,8 +8244,8 @@ $("revealBtn").onclick=function(){
   closeDrawer();setScene("panorama");drawGreen();
 };
 window.addEventListener("resize",function(){
-  if(S.scene==="panorama"&&S.mode==="putt")drawGreen();
-  if(S.scene==="panorama"&&S.mode==="course")drawCourse();
+  if(S.scene==="panorama"&&(S.mode==="putt"||courseGreenFocus()))drawGreen();
+  if(S.scene==="panorama"&&S.mode==="course"&&!courseGreenFocus())drawCourse();
   drawTrend();
   if(S.flight&&$("resultCard").classList.contains("show"))drawFlight(performance.now());
 });
@@ -8181,7 +8286,8 @@ function loop(now){
   if(document.body.dataset.result!==resState)document.body.dataset.result=resState;
   if(S.scene==="address"||S.mode==="swing")drawStage(now);
   if(S.impactOverlay)drawImpactOverlay(now);
-  if(S.mode==="course"&&S.scene==="panorama"&&now-(loop._courseDraw||0)>150){loop._courseDraw=now;drawCourse();}
+  if(S.mode==="course"&&S.scene==="panorama"&&now-(loop._courseDraw||0)>150){
+    loop._courseDraw=now;if(courseGreenFocus())drawGreen();else drawCourse();}
   /* flight canvas: redraw while animating, and again if the result
      layout settled to a different canvas size after the final frame
      (otherwise the bitmap stretches and the landing inset vanishes) */
