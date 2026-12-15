@@ -111,7 +111,7 @@ body[data-handed="L"] .clubPicker{right:auto;left:12px}
 .bagBtn svg{display:block;width:48px;height:60px;filter:drop-shadow(0 5px 7px rgba(0,0,0,.4))}
 .bagBtn span{font-size:10.5px;font-weight:900;color:var(--acc);letter-spacing:.22em;text-indent:.22em;line-height:1.25}
 /* club picker panel, opened from the bag — game-style club selector */
-.clubPicker{position:absolute;right:12px;bottom:12px;z-index:16;width:min(372px,calc(100% - 24px));
+.clubPicker{position:absolute;right:12px;bottom:12px;z-index:45;width:min(372px,calc(100% - 24px));
   max-height:calc(100% - 24px);display:flex;flex-direction:column;
   background:linear-gradient(165deg,rgba(24,38,26,.97),rgba(10,18,12,.97));
   backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);
@@ -153,8 +153,12 @@ body[data-handed="L"] .clubPicker{right:auto;left:12px}
   font-variant-numeric:tabular-nums}
 /* clean Address scene: edge indicators only — bag never covers ball/club */
 body[data-scene="address"] .hudBL,body[data-scene="address"] .hudTR,
-body[data-scene="address"] #contextPill,body[data-scene="address"] .quickBar,
-body[data-scene="address"] .bagDock,body[data-scene="address"] .clubPicker{display:none!important}
+body[data-scene="address"] #contextPill,body[data-scene="address"] .quickBar{display:none!important}
+/* Address keeps a small bag in the corner (never over ball/club) so the
+   club can be changed without leaving Address; picking re-calibrates. */
+body[data-scene="address"] .bagDock{transform:scale(.66);transform-origin:bottom right;opacity:.94}
+body[data-handed="L"][data-scene="address"] .bagDock{transform-origin:bottom left}
+body[data-scene="address"] .bagDock:active{transform:scale(.63)}
 body[data-scene="address"] .hudTL{top:10px;left:10px}
 body[data-scene="address"] #sensorPill{font-size:11.5px;padding:5px 10px;opacity:.92;backdrop-filter:none}
 body[data-scene="address"] .hudBR{display:block;left:10px;right:auto;bottom:10px;text-align:left;max-width:70%;
@@ -233,7 +237,27 @@ body[data-result="1"] .tabBar button small{display:none}
 body[data-result="1"] .tabBar button b{font-size:14.5px}
 .result .btnRow{margin-top:10px;flex:none}
 .result .btnRow .btn{min-height:52px;font-size:16px}
-#nextBallBtn{flex:1.6}
+#nextBallBtn{flex:1.55;min-width:0}
+.result .btnRow{flex-wrap:nowrap;align-items:stretch}
+.result .btnRow .btn{min-width:0;padding-left:8px;padding-right:8px;white-space:nowrap}
+#replayBtn{flex:.9}
+.cancelShot{display:block;margin:8px auto 0;padding:4px 14px;min-height:34px;
+  font-size:13px;font-weight:800;color:var(--mut);text-decoration:underline;text-underline-offset:3px}
+.result details{margin-top:4px}
+.resBag{flex:none;width:104px;display:flex;align-items:center;justify-content:center;gap:7px;
+  border-radius:14px;border:1px solid rgba(201,241,111,.45);
+  background:linear-gradient(155deg,rgba(38,58,40,.85),rgba(8,15,10,.85));
+  padding:4px 8px;min-height:52px}
+.resBag:active{transform:scale(.97)}
+.resBag .resClubCircle{width:40px;height:40px;border-radius:50%;flex:none;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:0;
+  background:radial-gradient(circle at 34% 28%,#2c4a30 0%,#12241a 62%,#0a1710 100%);
+  border:2.5px solid var(--acc);box-shadow:0 0 0 3px rgba(201,241,111,.13)}
+.resBag .resClubCircle b{font-size:14.5px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.resBag .resClubCircle span{font-size:8px;color:var(--acc);letter-spacing:.14em;font-weight:800}
+.resBag svg{display:block;width:26px;height:34px;flex:none}
+.resBag .resBagLab{font-size:13px;font-weight:900;color:var(--acc);letter-spacing:.1em;line-height:1.2;text-align:left}
+@media(max-width:400px){.resBag{width:92px;gap:5px}.resBag svg{display:none}}
 .result details{margin-top:10px;flex:none}
 .result summary{list-style:none;text-align:center;border:1px solid var(--line);
   background:rgba(255,255,255,.05);border-radius:13px;padding:10px;min-height:44px;font-size:14px}
@@ -538,19 +562,6 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
           <span>選桿</span>
         </button>
       </div>
-      <section class="clubPicker hidden" id="clubPicker" aria-label="球袋選桿面板">
-        <div class="clubPickerHead">
-          <b>選球桿</b><span id="clubPickerNow">目前 7I · 目標 150y</span>
-          <button id="clubPickerClose" aria-label="關閉選桿面板">✕</button>
-        </div>
-        <div class="pickGrid" id="pickGrid"></div>
-        <div class="targetStep">
-          <div class="targetStepLab"><b>目標距離</b><span id="targetStepHint">7I 建議 150y · 可微調 ±50y</span></div>
-          <button id="targetMinus" aria-label="目標距離減少 5 碼">−</button>
-          <output id="targetStepOut">150y</output>
-          <button id="targetPlus" aria-label="目標距離增加 5 碼">+</button>
-        </div>
-      </section>
       <div class="sensorAlert hidden" id="sensorAlert" role="alert">
         <b id="alertTitle">還沒收到感測器訊號</b>
         <p id="alertText">若你是在 App 內建瀏覽器裡開啟，可能不支援動作感測器。建議改用 Safari 開啟 HTTPS 網址，點擊「啟用感測器」並允許「動作與方向」權限，再輕輕晃動手機確認診斷面板有事件進來。</p>
@@ -577,9 +588,24 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
       </div>
       <p class="resShapeLine" style="font-size:15px;line-height:1.55;margin:10px 0 0"><b id="resShape"></b><span id="resWeak" style="color:var(--mut)"></span></p>
       <div class="btnRow">
+        <button class="resBag" id="resBagBtn" aria-label="開啟球袋換球桿" aria-expanded="false" aria-controls="clubPicker">
+          <span class="resClubCircle"><b id="resClubId">7I</b><span>使用中</span></span>
+          <svg viewBox="0 0 40 52" aria-hidden="true">
+            <g stroke="#b9c8b4" stroke-width="2" stroke-linecap="round">
+              <line x1="15" y1="16" x2="11" y2="5"/><line x1="21" y1="16" x2="21" y2="3"/><line x1="27" y1="16" x2="32" y2="6"/>
+            </g>
+            <circle cx="11" cy="5" r="3.4" fill="#f6f2df"/><rect x="18.6" y="1.5" width="4.8" height="5" rx="2" fill="#223128"/>
+            <path d="M8 15h24l-1.8 30q-.3 4-4.2 4H14q-3.9 0-4.2-4Z" fill="#1e4d2a" stroke="rgba(201,241,111,.5)"/>
+            <rect x="6.5" y="12.5" width="27" height="6.5" rx="3.2" fill="#0b1f11" stroke="rgba(201,241,111,.6)"/>
+            <rect x="14" y="26" width="12" height="15" rx="4" fill="#15331e" stroke="rgba(255,255,255,.25)"/>
+            <path d="M17.5 45.5 20 43.4l2.5 2.1" fill="none" stroke="#c9f16f" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <span class="resBagLab">換桿</span>
+        </button>
         <button class="btn" id="nextBallBtn">下一球 · 同時校正</button>
         <button class="btn ghost" id="replayBtn">重播上一桿</button>
       </div>
+      <button class="cancelShot" id="cancelShotBtn" aria-label="這一桿是誤觸，取消並重新校正">這桿誤觸 · 取消重來</button>
       <details id="resDetails">
         <summary>專業數據 · Impact 診斷（推估）▸</summary>
         <div class="resSheet" role="dialog" aria-label="專業數據">
@@ -594,6 +620,19 @@ canvas.mini{display:block;width:100%;border-radius:14px;border:1px solid var(--l
         </div>
       </details>
     </section>
+      <section class="clubPicker hidden" id="clubPicker" aria-label="球袋選桿面板">
+        <div class="clubPickerHead">
+          <b>選球桿</b><span id="clubPickerNow">目前 7I · 目標 150y</span>
+          <button id="clubPickerClose" aria-label="關閉選桿面板">✕</button>
+        </div>
+        <div class="pickGrid" id="pickGrid"></div>
+        <div class="targetStep">
+          <div class="targetStepLab"><b>目標距離</b><span id="targetStepHint">7I 建議 150y · 可微調 ±50y</span></div>
+          <button id="targetMinus" aria-label="目標距離減少 5 碼">−</button>
+          <output id="targetStepOut">150y</output>
+          <button id="targetPlus" aria-label="目標距離增加 5 碼">+</button>
+        </div>
+      </section>
   </main>
 
   <section class="actionBar" aria-label="主要操作">
@@ -1085,7 +1124,7 @@ function buildClubs(){
     var b=document.createElement("button");b.className="clubBtn"+(c.id===S.club?" on":"");
     b.innerHTML=clubIcon(c)+"<b>"+label+"</b><span>"+dist+"</span>";
     b.setAttribute("aria-label",c.id+" "+c.name+"，"+dist+(c.id===S.club?"，使用中":""));
-    b.onclick=function(){selectClub(c.id,true);closeDrawer();};
+    b.onclick=function(){pickClub(c.id);closeDrawer();};
     g.appendChild(b);
     if(pg){
       var p=document.createElement("button");p.className="pickBtn"+(c.id===S.club?" on":"");
@@ -1093,7 +1132,7 @@ function buildClubs(){
         '<span class="pickDist">'+(c.target?c.target+"y":"果嶺專用")+"</span>"+
         '<span class="pickLoft">Loft '+c.loft+"°</span>";
       p.setAttribute("aria-label","選用 "+c.id+" "+c.name+"，建議目標 "+(c.target?c.target+" 碼":"果嶺專用")+(c.id===S.club?"，使用中":""));
-      p.onclick=function(){selectClub(c.id,true);closeClubPicker();};
+      p.onclick=function(){pickClub(c.id);};
       pg.appendChild(p);
     }
   });
@@ -1125,22 +1164,50 @@ function updateBagDock(){
   $("clubBadgeId").textContent=putt?"推桿":(S.club==="Putter"?"推桿":S.club);
   badge.setAttribute("aria-label","目前使用的球桿："+(putt?"推桿（推桿模式自動使用）":club().name+"，點按開啟球袋選桿"));
   bag.classList.toggle("hidden",putt);
+  var rb=$("resBagBtn");
+  if(rb){
+    rb.classList.toggle("hidden",putt);
+    $("resClubId").textContent=S.club==="Putter"?"推桿":S.club;
+    rb.setAttribute("aria-label","目前球桿 "+club().name+"，開啟球袋換球桿");
+  }
   if(putt)closeClubPicker();
   var now=$("clubPickerNow");
   if(now)now.textContent="目前 "+(S.club==="Putter"?"推桿":S.club+" · 目標 "+S.target+"y");
   syncTargetUI();
+}
+/* Club change from any entry (panorama bag, result bag, Address bag,
+   drawer): suggested target + auto-tee follow the club immediately.
+   In the result the player stays on the result and the next-ball
+   button calibrates with the new club; in Address picking the club
+   re-runs calibration at once. Never mid-swing / mid-impact. */
+function pickClub(id){
+  if(swingActive()||S.resultPending)return;
+  selectClub(id,true);
+  closeClubPicker();
+  var teeTxt=teeHeight()>=1?" · 已自動架高 Tee":teeHeight()>0?" · 已自動架低 Tee":"";
+  var name=id==="Putter"?"推桿":id;
+  if($("resultCard").classList.contains("show")){
+    if(S.flight)drawFlight(performance.now());
+    toast("已換上 "+name+(club().target?" · 目標 "+S.target+"y":"")+teeTxt+
+      "，按「"+nextLabel()+"」以新球桿校正");
+  }else if(S.scene==="address"){
+    toast("已換上 "+name+(club().target?" · 目標 "+S.target+"y":"")+teeTxt+"，自動重新校正");
+    S.calibrating=false;startCalibration();
+  }
 }
 function openClubPicker(){
   if(isPuttContext())return;
   buildClubs();
   var p=$("clubPicker");p.classList.remove("hidden");
   $("bagBtn").setAttribute("aria-expanded","true");
+  var rb=$("resBagBtn");if(rb)rb.setAttribute("aria-expanded","true");
   var on=p.querySelector(".pickBtn.on");
   if(on)on.scrollIntoView({block:"nearest"});
 }
 function closeClubPicker(){
   var p=$("clubPicker");if(p)p.classList.add("hidden");
   var b=$("bagBtn");if(b)b.setAttribute("aria-expanded","false");
+  var rb=$("resBagBtn");if(rb)rb.setAttribute("aria-expanded","false");
 }
 function buildBalls(){
   var r=$("ballRow");r.innerHTML="";
@@ -1204,11 +1271,11 @@ function updateContextPill(){
 function setMode(m){
   var prev=S.mode;
   if(prev&&prev!==m)S.clubByMode[prev]=S.club;
-  S.mode=m;S.demoAnim=null;S.awaitingNext=false;S.resultPending=false;S.postureLatch=null;
+  S.mode=m;S.demoAnim=null;S.awaitingNext=false;S.resultPending=false;S.postureLatch=null;S.shotSnapshot=null;
   if(typeof hideImpactOverlay==="function")hideImpactOverlay();
   if(["replay","backswing","top","downswing","follow","finish"].indexOf(S.phase)>=0){
     S.phase="ready";S.swingStart=0;S.impacted=false;}
-  $("resultCard").classList.remove("show");
+  $("resultCard").classList.remove("show");hideSensorAlert();
   document.querySelectorAll(".modes button").forEach(function(b){b.classList.toggle("on",b.dataset.mode===m);});
   $("swingPanel").classList.toggle("hidden",m!=="swing");
   $("puttPanel").classList.toggle("hidden",m!=="putt");
@@ -1360,6 +1427,7 @@ function showSensorAlert(title,text){
   $("sensorAlert").classList.remove("hidden");S.diag.alert=true;
 }
 function hideSensorAlert(){$("sensorAlert").classList.add("hidden");S.diag.alert=false;}
+function dismissSensorAlert(){hideSensorAlert();S.alertSnooze=performance.now()+30000;}
 var NO_SIGNAL_TEXT="2 秒內沒有收到任何感測器事件，桿頭不會自己動。若你是在 App 內建瀏覽器裡開啟，它可能不支援動作感測器：請改用 Safari 開啟 HTTPS 網址，點擊「啟用感測器」並允許「動作與方向」權限，再輕輕晃動手機，看「感測器測試」的事件數與 Hz 是否跳動。若 Safari 不再跳出詢問，請到 Safari 網站設定把「動作與方向」改為允許。桌機通常沒有陀螺儀，請用手機開啟；也可以先改用拖曳桿頭備援（非感測器，會明確標示）。";
 var sensorAttached=false,lastMotionT=0,lastOrientT=0,lastMotionUsableT=0,sensorWatchdog=null;
 var prevAcc=null,prevAccT=0;
@@ -1651,6 +1719,7 @@ function hideImpactOverlay(){
 function raiseToPanorama(auto){
   /* Explicit button only; never interrupts swing/impact/flight/result. */
   if(swingActive()||S.resultPending||S.awaitingNext)return;
+  hideSensorAlert();
   if(!auto)S.postureLatch="panorama";
   S.postureSnooze=performance.now()+1600;
   if(S.calibrating){S.calibrating=false;S.calibrated=false;setAddr("idle");}
@@ -1779,7 +1848,7 @@ function tickCalibration(now){
   if(!S.calibrating)return;
   var elapsed=(now-S.calibStart)/1000;
   if(!S.sensorOn){
-    if(elapsed>1.4&&!S.diag.alert&&S.inputMode!=="wait"&&
+    if(elapsed>1.4&&!S.diag.alert&&performance.now()>(S.alertSnooze||0)&&S.inputMode!=="wait"&&
        S.inputMode!=="demo"&&!S.demoAnim)
       showSensorAlert("等待感測器訊號",NO_SIGNAL_TEXT);
     return;
@@ -1905,14 +1974,14 @@ function feedSample(posVel,hingeVel,latVel,dt,source,faceVel){
   var active=["backswing","top","downswing","follow","finish"].indexOf(S.phase)>=0;
   /* Clubhead always moves; scoring starts in Address, or on a large real
      backswing from panorama (which switches to the Address view). */
-  var canScore=!S.awaitingNext&&!resultShown&&
-    (S.scene==="address"||active||(!putt&&S.pos<-38));
+  var canScore=!S.awaitingNext&&!resultShown&&now>=(S.impactCooldownUntil||0)&&
+    (S.scene==="address"||active||(!putt&&S.pos<-38&&eff<-90));
   if((S.phase==="ready"||S.phase==="address")&&canScore&&
      S.pos<backThresh&&(eff<0||Math.abs(eff)>30)){
     if(!S.calibrated){S.calibrated=true;setAddr("done");}
     if(S.scene!=="address"){closeDrawer();setScene("address");}
     S.phase="backswing";S.swingStart=eff<0?now:now-600;
-    S.samples=[];S.pathTrail=[];S.impacted=false;S.ballAnim=null;
+    S.samples=[];S.pathTrail=[];S.impacted=false;S.ballAnim=null;S.downPeak=0;
     S.topPos=S.pos;S.topTime=eff<0?0:now-300;
     setPhase(putt?"後擺":"上桿中",putt?"手腕安靜，肩膀帶動":"手腕自然 hinge，保持寬度");
   }
@@ -1938,9 +2007,26 @@ function feedSample(posVel,hingeVel,latVel,dt,source,faceVel){
       S.phase="ready";S.samples=[];S.swingStart=0;setPhase("待命","重新回到 Address 再開始");
     }
   }
+  if(S.phase==="downswing")S.downPeak=Math.max(S.downPeak||0,eff);
   if(S.phase==="downswing"&&prevPos<0&&S.pos>=0&&!S.impacted){
-    S.impacted=true;S.impactTime=now;S.phase="follow";
-    onImpact();
+    /* Impact needs real through-speed at the ball, not just crossing
+       the position: a slow rehearsal swing, a checked/aborted swing,
+       walking the club back through address or waving in the finish
+       must never count as a shot. A normal swing (even a short wedge
+       or a gentle putt) crosses far above these floors; the peak
+       allowance covers one jittery sample at contact. */
+    var minSpeed=putt?16:(club().type==="wedge"?95:120);
+    var realHit=eff>=minSpeed||((S.downPeak||0)>=minSpeed*1.6&&eff>=minSpeed*.55);
+    if(realHit){
+      S.impacted=true;S.impactTime=now;S.phase="follow";
+      S.impactCooldownUntil=now+1600; /* finish waving cannot re-trigger */
+      onImpact();
+    }else{
+      /* rehearsal / aborted: not a shot, back to ready, no result */
+      S.phase="ready";S.samples=[];S.swingStart=0;S.downPeak=0;
+      setPhase("慢揮排練，未計桿",
+        putt?"回到 Address，正式推桿請加速通過球位":"回到 Address，正式揮桿請加速通過球位；慢揮只練動作不計桿");
+    }
   }
   if(S.phase==="follow"&&(S.pos>(putt?4:30)||
      now-(S.impactTime||now)>(putt?520:620))){
@@ -2114,6 +2200,12 @@ function computeMetrics(){
 }
 function finalizeSwing(){
   S.demoAnim=null; /* demo segment ends at the result, never runs behind it */
+  /* snapshot for 誤觸取消: everything finalize may mutate */
+  S.shotSnapshot={
+    sessionCount:S.sessionCount,history:S.history.slice(),streak:S.streak,
+    lastScore:S.lastScore,course:JSON.parse(JSON.stringify(S.course)),
+    putt:Object.assign({},S.putt),club:S.club,target:S.target,targetBase:S.targetBase
+  };
   var m=computeMetrics();
   if(m&&S.samples.length>8)
     S.lastReplay={samples:S.samples.slice(),putt:isPuttContext(),mode:S.mode};
@@ -2247,7 +2339,7 @@ function finalizeFullSwing(m){
        ["Face to Path",fmtDeg(est.dispFtp)]]});
   recordHistory(S.mode==="course"?"course":"swing",score,
     S.club+" · 節奏 "+m.tempo.toFixed(1)+":1 · hinge "+Math.round(m.hingePeak)+"°",m.tempo);
-  if(S.mode==="course")courseApplyShot(m,score,rel);
+  if(S.mode==="course")courseApplyShot(m,score,rel,{total:total,dev:dev});
   else setPhase("完成","回到 Address 校正，準備下一桿");
 }
 /* ---- putting model ---- */
@@ -2431,6 +2523,7 @@ function showResult(score,verdict,sub,tips,groups,flight){
     box.appendChild(g);
   });
   $("resDetails").open=false;
+  updateBagDock();
   S.flight=flight;S.flightDone=false;
   if(flight.impact)S.lastImpact=flight.impact;
   /* Every mode, every input: First Impact diagram for ~0.6s, then the
@@ -2822,7 +2915,7 @@ function drawRangeFlight(ctx,w,h,f,ease){
   var G=drawRangeScene(ctx,w,h,h*.3,S.target,{small:true});
   var cx=G.cx,startX=cx,startY=h-14-(f.teeH?f.teeH*12:0);
   function landPoint(dist,dev){
-    var pxPerYard=G.hw(dist)/38;
+    var pxPerYard=G.ppy(dist);
     return {x:clamp(cx+dev*pxPerYard,18,w-18),y:G.y(dist)};
   }
   var carryPt=landPoint(f.carry,f.dev),totalPt=landPoint(f.total,f.dev*1.04);
@@ -2863,7 +2956,7 @@ function drawRangeFlight(ctx,w,h,f,ease){
   }
   /* landing marker rings at the carry point */
   if(ease>.82){
-    var rx=clamp(G.hw(f.carry)*.16,12,44);
+    var rx=clamp(10*G.ppy(f.carry),9,42);
     [1,.58].forEach(function(s){
       ctx.strokeStyle="rgba(201,241,111,.95)";ctx.lineWidth=2.2;
       ctx.beginPath();ctx.ellipse(carryPt.x,carryPt.y,rx*s,rx*.3*s,0,0,7);ctx.stroke();
@@ -2890,6 +2983,7 @@ function drawRangeFlight(ctx,w,h,f,ease){
     ctx.font="900 14px sans-serif";
     var tw=ctx.measureText(label).width+24;
     var lx=clamp(totalPt.x+14,8,w-tw-8),ly=clamp(totalPt.y-34,8,h-34);
+    if(ly<72&&lx<228)ly=clamp(totalPt.y+16,8,h-34); /* clear of summary box */
     ctx.fillStyle="rgba(8,16,9,.78)";
     ctx.beginPath();ctx.roundRect(lx,ly,tw,24,12);ctx.fill();
     ctx.strokeStyle="rgba(201,241,111,.6)";ctx.lineWidth=1.2;ctx.stroke();
@@ -3174,14 +3268,14 @@ function buildScorecard(){
   t.innerHTML=html;
 }
 function saveCourse(){save("course",S.course);}
-function courseApplyShot(m,score,rel){
+function courseApplyShot(m,score,rel,shown){
   var c=S.course,h=courseHole(),hz=holeHazards(c.hole);
   c.started=true;c.strokes++;
-  var lieLoss=c.lie.indexOf("沙坑")>=0?.18:c.lie.indexOf("長草")>=0?.14:c.lie.indexOf("樹")>=0?.1:0;
-  var speedFactor=clamp(m.maxVel/800,.38,1.12);
-  var carry=club().base*speedFactor*(.8+.28*(score/100))*(1-lieLoss);
-  carry*=1+S.wind*.012;
-  var devDeg=clamp(m.latAtImpact*.22+(rel.k==="early"?-4.5:rel.k==="late"?3.5:0),-13,13)*
+  /* advance by exactly the total distance / lateral deviation the
+     result screen and flight tracer just showed — one result, everywhere */
+  var carry=shown?shown.total:club().base*clamp(m.maxVel/800,.38,1.12)*(.8+.28*(score/100));
+  var devDeg=shown?Math.atan2(shown.dev,Math.max(shown.total,1))*180/Math.PI:
+    clamp(m.latAtImpact*.22+(rel.k==="early"?-4.5:rel.k==="late"?3.5:0),-13,13)*
     (S.handed==="R"?1:-1);
   var gx=h.bend*38,gy=h.y;
   var ang=Math.atan2(gx-c.bx,gy-c.by)+devDeg*Math.PI/180;
@@ -3715,24 +3809,44 @@ function drawRangeAmbience(ctx,w,h,now){
    those belong to putt / course modes only. */
 function rangeHash(n){var x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);}
 /* Perspective geometry shared by the panorama and the flight tracer.
-   d = yards downrange; t shrinks with distance. */
+   One pinhole model for everything on the ground plane:
+   - horizon is the eye-level line; sky / mountains / distant treeline
+     live on or above it, turf lives strictly below it.
+   - vanishing point VP = (cx, horizon): every downrange edge line
+     (fairway, rough, tree rows, lamp rows) converges to VP.
+   - d = yards downrange from the tee, lat = yards left/right of the
+     target line. Scale s(d) = D0/(D0+d); screen y and lateral offset
+     are both proportional to s, which is exactly what makes the edge
+     lines pass through VP and the yardage spacing near-sparse /
+     far-dense. Nothing on the ground can ever rise above the horizon
+     or stick out past the distant scenery. */
+var RANGE_FAR=315;          /* mown landing area ends here, in front of the treeline */
+var RANGE_FAIR_HALF=36;     /* fairway half-width, yards */
+var RANGE_ROUGH_HALF=58;    /* rough half-width, yards */
 function rangeGeom(w,h,horizon){
-  var cx=w/2;
-  function t(d){return 1/(1+Math.max(d,0)/80);}
+  var cx=w/2,D0=58;
+  function s(d){return D0/(D0+Math.max(d,0));}
+  function y(d){return horizon+(h-horizon)*s(d);}
+  function hw(d){return Math.min(w*.52,h*.64)*s(d);} /* fairway half-width, px */
+  function ppy(d){return hw(d)/RANGE_FAIR_HALF;}  /* px per lateral yard */
   return {
-    cx:cx,horizon:horizon,t:t,
-    y:function(d){return horizon+(h-horizon)*t(d);},
-    hw:function(d){return w*(0.13+0.52*t(d));}
+    cx:cx,horizon:horizon,t:s,s:s,y:y,hw:hw,ppy:ppy,
+    /* ground point at distance d, lateral lat yards (+ = right) */
+    pt:function(d,lat){return {x:cx+lat*ppy(d),y:y(d)};},
+    roughHw:function(d){return RANGE_ROUGH_HALF*ppy(d);}
   };
 }
 function drawRangeScene(ctx,w,h,horizon,targetDist,opts){
   opts=opts||{};
   var G=rangeGeom(w,h,horizon),cx=G.cx;
   var pal=DAYTIME[S.dayTime]||DAYTIME.morning;
-  /* sky, sun/moon, stars, layered clouds — all from the time palette */
-  var sky=ctx.createLinearGradient(0,0,0,horizon+24);
+  /* ===== behind the horizon: sky, sun/moon, stars, clouds =====
+     Everything in this block is clipped to y <= horizon, so the
+     distant scenery can never be painted over by the field. */
+  ctx.save();ctx.beginPath();ctx.rect(0,0,w,horizon);ctx.clip();
+  var sky=ctx.createLinearGradient(0,0,0,horizon);
   sky.addColorStop(0,pal.sky[0]);sky.addColorStop(.55,pal.sky[1]);sky.addColorStop(1,pal.sky[2]);
-  ctx.fillStyle=sky;ctx.fillRect(0,0,w,horizon+24);
+  ctx.fillStyle=sky;ctx.fillRect(0,0,w,horizon);
   if(pal.stars){
     for(var sti=0;sti<90;sti++){
       var stx=rangeHash(sti*3.1)*w,sty=rangeHash(sti*7.7)*horizon*.72;
@@ -3743,7 +3857,7 @@ function drawRangeScene(ctx,w,h,horizon,targetDist,opts){
   var sunX=w*pal.sunX,sunY=pal.sunY>.5?horizon-(1-pal.sunY)*h*.34:h*pal.sunY;
   var sun=ctx.createRadialGradient(sunX,sunY,4,sunX,sunY,w*.42);
   sun.addColorStop(0,pal.sunGlow);sun.addColorStop(1,"rgba(255,248,205,0)");
-  ctx.fillStyle=sun;ctx.fillRect(0,0,w,horizon+24);
+  ctx.fillStyle=sun;ctx.fillRect(0,0,w,horizon);
   ctx.fillStyle=pal.sunCore;ctx.beginPath();ctx.arc(sunX,sunY,pal.sunR,0,7);ctx.fill();
   if(pal.moon){
     ctx.fillStyle="rgba(200,215,235,.5)";
@@ -3762,124 +3876,165 @@ function drawRangeScene(ctx,w,h,horizon,targetDist,opts){
     });
   });
   ctx.globalAlpha=1;
-  /* Layered mountains with aerial perspective: far ridge pale blue-grey,
-     mid blue-green, near hills deep green; mist between layers and an
-     irregular treeline where the hills meet the range. Ridge lines are
-     value-noise, so peaks/valleys never repeat as cartoon semicircles. */
-  drawRidge(ctx,w,horizon,horizon+3,horizon*.88,3.1,.0032,pal.ridgeFar,pal);
-  mistBand(ctx,w,horizon-horizon*.34,horizon+4,pal,.22);
-  drawRidge(ctx,w,horizon,horizon+5,horizon*.62,17.9,.0046,pal.ridgeMid,pal);
-  mistBand(ctx,w,horizon-horizon*.2,horizon+6,pal,.17);
-  drawRidge(ctx,w,horizon,horizon+8,horizon*.38,41.3,.0068,pal.ridgeNear,pal);
-  /* rough base starts above the horizon line so no straight seam
-     ever forms; the far turf then melts into mist + treeline below */
-  var rg=ctx.createLinearGradient(0,horizon-16,0,h);
-  rg.addColorStop(0,pal.rough[0]);rg.addColorStop(.25,pal.rough[0]);
-  rg.addColorStop(1,pal.rough[1]);
-  ctx.fillStyle=rg;ctx.fillRect(0,horizon-16,w,h-horizon+16);
-  /* fairway trapezoid, far end narrowed and pushed into the haze */
-  function fairwayPath(){
+  /* Layered mountains with aerial perspective, bases exactly on the
+     horizon: far ridge pale, mid blue-green, near hills deep green,
+     mist between layers. Value-noise ridge lines, never semicircles. */
+  drawRidge(ctx,w,horizon,horizon,horizon*.88,3.1,.0032,pal.ridgeFar,pal);
+  mistBand(ctx,w,horizon-horizon*.34,horizon,pal,.22);
+  drawRidge(ctx,w,horizon,horizon,horizon*.62,17.9,.0046,pal.ridgeMid,pal);
+  mistBand(ctx,w,horizon-horizon*.2,horizon,pal,.17);
+  drawRidge(ctx,w,horizon,horizon,horizon*.38,41.3,.0068,pal.ridgeNear,pal);
+  ctx.restore();
+  /* ===== ground plane: strictly below the horizon =====
+     Base = dark treed ground beyond the range; then the rough field
+     trapezoid; then the fairway trapezoid inside it. Both trapezoids
+     are built from ground points, so their side edges are straight
+     lines through the vanishing point and their far edges sit at
+     RANGE_FAR, well below / in front of the distant treeline. */
+  var bg=ctx.createLinearGradient(0,horizon,0,h);
+  bg.addColorStop(0,pal.treeline);bg.addColorStop(.35,pal.rough[1]);bg.addColorStop(1,pal.rough[1]);
+  ctx.fillStyle=bg;ctx.fillRect(0,horizon,w,h-horizon);
+  function fieldPath(halfYards,farD){
+    farD=farD||RANGE_FAR;
+    var farL=G.pt(farD,-halfYards),farR=G.pt(farD,halfYards);
+    var nearL=G.pt(0,-halfYards),nearR=G.pt(0,halfYards);
+    /* extend the near corners a little past the bottom edge along the
+       same VP lines so no gap opens at the frame corners */
+    var ext=10/(h-horizon);
     ctx.beginPath();
-    ctx.moveTo(cx-w*.1,horizon-14);ctx.lineTo(cx+w*.1,horizon-14);
-    ctx.lineTo(cx+G.hw(0),h+4);ctx.lineTo(cx-G.hw(0),h+4);
+    ctx.moveTo(farL.x,farL.y);ctx.lineTo(farR.x,farR.y);
+    ctx.lineTo(cx+(nearR.x-cx)*(1+ext),h+10);
+    ctx.lineTo(cx+(nearL.x-cx)*(1+ext),h+10);
     ctx.closePath();
   }
-  var fg=ctx.createLinearGradient(0,horizon-14,0,h);
-  fg.addColorStop(0,pal.fairway[0]);fg.addColorStop(.45,pal.fairway[1]);fg.addColorStop(1,pal.fairway[2]);
-  fairwayPath();ctx.fillStyle=fg;ctx.fill();
-  /* Horizontal mowing bands: light/dark passes run across the field,
-     perpendicular to the target line, alternating every 25y downrange.
-     Perspective geometry makes near bands wide and far bands narrow,
-     and the contrast fades with distance like real turf haze. A weak
-     pass covers rough + fairway together (same mower passes), then a
-     stronger pass clipped to the fairway. No longitudinal stripes. */
+  /* Alpha-faded far ends: the mown fairway and the rough apron dissolve
+     into the dark treed ground before the treeline, so there is no
+     trapezoid tip and no horizontal cut anywhere. */
+  function hexA(hex,a){
+    var n=parseInt(hex.slice(1),16);
+    return "rgba("+((n>>16)&255)+","+((n>>8)&255)+","+(n&255)+","+a+")";
+  }
+  var APRON_FAR=900;
+  var rg=ctx.createLinearGradient(0,G.y(APRON_FAR),0,h);
+  rg.addColorStop(0,hexA(pal.rough[0],0));
+  rg.addColorStop(.1,hexA(pal.rough[0],.5));
+  rg.addColorStop(.26,hexA(pal.rough[0],.96));
+  rg.addColorStop(1,pal.rough[1]);
+  fieldPath(RANGE_ROUGH_HALF,APRON_FAR);ctx.fillStyle=rg;ctx.fill();
+  var FAIR_FAR=360;
+  var fg=ctx.createLinearGradient(0,G.y(FAIR_FAR),0,h);
+  fg.addColorStop(0,hexA(pal.fairway[0],0));
+  fg.addColorStop(.06,hexA(pal.fairway[0],.5));
+  fg.addColorStop(.17,hexA(pal.fairway[0],.94));
+  fg.addColorStop(.45,pal.fairway[1]);fg.addColorStop(1,pal.fairway[2]);
+  fieldPath(RANGE_FAIR_HALF,FAIR_FAR);ctx.fillStyle=fg;ctx.fill();
+  /* Horizontal mowing bands across the field, alternating every 25y
+     downrange, clipped inside the rough / fairway trapezoids so the
+     stripes converge with the field and never spill past its edges.
+     Contrast fades with distance like real turf haze. */
   function mowBands(lightA,darkA){
-    for(var d0=0;d0<350;d0+=25){
-      var fade=clamp(G.t(d0+12)*1.7,.22,1);
+    for(var d0=0;d0<470;d0+=25){
+      var fade=clamp(G.s(d0+12)*1.9,.07,1);
       ctx.fillStyle=(d0/25)%2===0?
         "rgba(255,255,255,"+(lightA*fade).toFixed(3)+")":
         "rgba(0,58,0,"+(darkA*fade).toFixed(3)+")";
       ctx.fillRect(0,G.y(d0+25),w,G.y(d0)-G.y(d0+25)+1);
     }
   }
-  mowBands(.028,.04);
-  ctx.save();fairwayPath();ctx.clip();
-  mowBands(.05,.075);
+  ctx.save();fieldPath(RANGE_ROUGH_HALF,APRON_FAR);ctx.clip();mowBands(.026,.038);ctx.restore();
+  ctx.save();fieldPath(RANGE_FAIR_HALF,FAIR_FAR);ctx.clip();mowBands(.05,.075);ctx.restore();
+  /* field edge lines along the VP lines, fading into the distance */
+  function edgeLines(halfYards,alpha,farD){
+    farD=farD||RANGE_FAR;
+    var eg=ctx.createLinearGradient(0,G.y(farD),0,h);
+    eg.addColorStop(0,"rgba(255,255,255,0)");
+    eg.addColorStop(.6,"rgba(255,255,255,"+(alpha*.55).toFixed(3)+")");
+    eg.addColorStop(1,"rgba(255,255,255,"+alpha.toFixed(3)+")");
+    ctx.strokeStyle=eg;ctx.lineWidth=1.6;
+    [-1,1].forEach(function(sgn){
+      var a=G.pt(farD,sgn*halfYards),b=G.pt(0,sgn*halfYards);
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y+6);ctx.stroke();
+    });
+  }
+  edgeLines(RANGE_ROUGH_HALF,.13,APRON_FAR);
+  edgeLines(RANGE_FAIR_HALF,.34,FAIR_FAR);
+  /* far end softening: the mown area dissolves into haze + rough
+     apron before the treeline — a gradient, never a hard cut */
+  ctx.save();fieldPath(RANGE_ROUGH_HALF,APRON_FAR);ctx.clip();
+  var farDark=ctx.createLinearGradient(0,G.y(APRON_FAR),0,G.y(150));
+  farDark.addColorStop(0,"rgba(15,33,19,.92)");
+  farDark.addColorStop(.28,"rgba(15,33,19,.72)");
+  farDark.addColorStop(.55,"rgba(15,33,19,.38)");
+  farDark.addColorStop(.82,"rgba(15,33,19,.10)");
+  farDark.addColorStop(1,"rgba(15,33,19,0)");
+  ctx.fillStyle=farDark;ctx.fillRect(0,G.y(APRON_FAR),w,G.y(150)-G.y(APRON_FAR));
+  var farFade=ctx.createLinearGradient(0,G.y(APRON_FAR),0,G.y(170));
+  farFade.addColorStop(0,pal.haze+".16)");
+  farFade.addColorStop(.5,pal.haze+".07)");
+  farFade.addColorStop(1,pal.haze+"0)");
+  ctx.fillStyle=farFade;ctx.fillRect(0,G.y(APRON_FAR),w,G.y(170)-G.y(APRON_FAR));
   ctx.restore();
-  /* fairway edge lines, fading out into the distance haze */
-  var edgeG=ctx.createLinearGradient(0,horizon,0,h);
-  edgeG.addColorStop(0,"rgba(255,255,255,0)");
-  edgeG.addColorStop(.55,"rgba(255,255,255,.16)");
-  edgeG.addColorStop(1,"rgba(255,255,255,.34)");
-  ctx.strokeStyle=edgeG;ctx.lineWidth=1.6;
-  [-1,1].forEach(function(s){
-    ctx.beginPath();ctx.moveTo(cx+s*w*.1,horizon-10);ctx.lineTo(cx+s*G.hw(0),h+4);ctx.stroke();
-  });
-  /* ---- far-end blend: distant turf dissolves into mist and an
-     irregular tree canopy, so range / treeline / hills share one
-     soft boundary in every time of day (no hard cut anywhere) ---- */
-  var blendH=Math.max(56,(h-horizon)*.34);
-  /* long, soft haze ramp: starts transparent well above the horizon
-     so there is never a straight fog edge across the scene */
-  var bl=ctx.createLinearGradient(0,horizon-blendH*.9,0,horizon+blendH);
-  bl.addColorStop(0,pal.haze+"0)");
-  bl.addColorStop(.42,pal.haze+".34)");
-  bl.addColorStop(.55,pal.haze+".5)");
-  bl.addColorStop(.78,pal.haze+".18)");
-  bl.addColorStop(1,pal.haze+"0)");
-  ctx.fillStyle=bl;ctx.fillRect(0,horizon-blendH*.9,w,blendH*1.9);
-  /* irregular treeline silhouette where hills meet turf: noise-shaped
-     top edge, semi-transparent so haze shows through the gaps */
-  ridgePath(ctx,w,horizon+15,15,77.7,.045);
-  ctx.fillStyle=pal.treeline;ctx.globalAlpha=.5;ctx.fill();
-  ridgePath(ctx,w,horizon+19,10,99.1,.06);
-  ctx.globalAlpha=.42;ctx.fill();ctx.globalAlpha=1;
-  /* canopy bumps merged into that silhouette, denser at the sides */
-  for(var ci2=0;ci2<72;ci2++){
-    var cxx=(ci2/71)*w+(rangeHash(ci2*3.7)-.5)*18;
+  /* ===== distant treeline on the horizon, behind the field =====
+     Canopy sits on/above the horizon, bases at the horizon; the field
+     far edge is a full apron of rough in front of it. Irregular
+     noise silhouette + canopy bumps, denser toward the sides. */
+  ridgePath(ctx,w,horizon+4,18,77.7,.045);
+  ctx.fillStyle=pal.treeline;ctx.globalAlpha=.96;ctx.fill();
+  ridgePath(ctx,w,horizon+6,11,99.1,.06);
+  ctx.fillStyle=pal.trees[0];ctx.globalAlpha=.92;ctx.fill();ctx.globalAlpha=1;
+  for(var ci2=0;ci2<80;ci2++){
+    var cxx=(ci2/79)*w+(rangeHash(ci2*3.7)-.5)*16;
     var sideK=clamp(Math.abs(cxx-cx)/(w*.5),0,1);
-    if(rangeHash(ci2*9.1)>0.3+sideK*.7)continue;
-    var cr2=4+rangeHash(ci2*5.3)*9*(0.55+sideK*.65);
-    var cyy=horizon+7+(rangeHash(ci2*7.9)-.5)*7-cr2*.3;
-    ctx.globalAlpha=.4+rangeHash(ci2*4.1)*.42;
-    ctx.fillStyle=pal.treeline;
+    if(rangeHash(ci2*9.1)>0.35+sideK*.65)continue;
+    var cr2=5+rangeHash(ci2*5.3)*9*(0.6+sideK*.55);
+    var cyy=horizon+2-cr2*.45+(rangeHash(ci2*7.9)-.5)*5;
+    ctx.globalAlpha=.85+rangeHash(ci2*4.1)*.15;
+    ctx.fillStyle=pal.trees[0];
     ctx.beginPath();ctx.arc(cxx,cyy,cr2,0,7);ctx.fill();
-    ctx.beginPath();ctx.arc(cxx+cr2*.62,cyy+cr2*.32,cr2*.64,0,7);ctx.fill();
+    ctx.beginPath();ctx.arc(cxx+cr2*.62,cyy+cr2*.3,cr2*.64,0,7);ctx.fill();
   }
   ctx.globalAlpha=1;
-  /* mist veil over the canopy bases, fading both ways */
-  mistBand(ctx,w,horizon-blendH*.35,horizon+blendH*.8,pal,.26);
-  /* gentle light falloff toward the far end, same sun direction */
-  var farShade=ctx.createLinearGradient(0,horizon-10,0,horizon+blendH*1.25);
-  farShade.addColorStop(0,"rgba(10,24,16,.14)");
-  farShade.addColorStop(1,"rgba(10,24,16,0)");
-  ctx.fillStyle=farShade;ctx.fillRect(0,horizon-10,w,blendH*1.25+10);
-  /* side trees along the rough, shrinking with distance */
+  /* haze veil where ground meets treeline: strongest at the horizon,
+     fading down the apron, so there is no straight seam anywhere */
+  var hz=ctx.createLinearGradient(0,horizon+1,0,G.y(190));
+  hz.addColorStop(0,pal.haze+".15)");
+  hz.addColorStop(.35,pal.haze+".06)");
+  hz.addColorStop(1,pal.haze+"0)");
+  ctx.fillStyle=hz;ctx.fillRect(0,horizon+1,w,G.y(190)-horizon-1);
+  /* ===== side trees along the rough edge, far to near =====
+     Planted at a fixed lateral yardage, so the rows converge to the
+     vanishing point and shrink with distance like the field itself. */
+  var treeRows=[];
   [-1,1].forEach(function(side){
-    for(var k=0;k<26;k++){
-      var d=14+k*11+rangeHash(k*3+side)*7,tt=G.t(d);
-      var tx=cx+side*(G.hw(d)+w*(.035+rangeHash(k*7+side*2)*.09));
-      if(tx<-30||tx>w+30)continue;
-      var ty=G.y(d),r=(5+21*tt)*(.75+rangeHash(k*11+side)*.55);
-      ctx.fillStyle=pal.treeShadow;
-      ctx.beginPath();ctx.ellipse(tx,ty+r*.55,r*.95,r*.3,0,0,7);ctx.fill();
-      ctx.strokeStyle="rgba(52,40,28,.85)";ctx.lineWidth=Math.max(1.4,r*.14);ctx.lineCap="round";
-      ctx.beginPath();ctx.moveTo(tx,ty+r*.6);ctx.lineTo(tx,ty-r*.2);ctx.stroke();
-      var shades=pal.trees;
-      for(var b=0;b<3;b++){
-        ctx.fillStyle=shades[b];
-        ctx.beginPath();
-        ctx.arc(tx+(rangeHash(k*13+b+side)-.5)*r*.9,ty-r*.35-b*r*.34,r*(.72-b*.15),0,7);
-        ctx.fill();
-      }
+    for(var k=0;k<46;k++){
+      var d=18+k*10+rangeHash(k*3+side)*6;
+      if(d>455)continue;
+      treeRows.push({side:side,d:d,k:k,lat:64+rangeHash(k*7+side*2)*20});
     }
   });
-  /* range lamp posts down both sides; lit at dusk/night with glow,
-     light cone and a pool on the turf */
-  [-1,1].forEach(function(side){
-    [35,105,175,245].forEach(function(d){
-      var tt2=G.t(d),lx=cx+side*(G.hw(d)+w*.05),ly=G.y(d);
-      var poleH=clamp(118*tt2,15,88);
+  treeRows.sort(function(a,b){return b.d-a.d;});
+  treeRows.forEach(function(tr){
+    var p=G.pt(tr.d,tr.side*tr.lat),tt=G.s(tr.d);
+    if(p.x<-40||p.x>w+40)return;
+    var r=(4+27*tt)*(.75+rangeHash(tr.k*11+tr.side)*.55);
+    ctx.fillStyle=pal.treeShadow;
+    ctx.beginPath();ctx.ellipse(p.x,p.y+r*.5,r*.95,r*.28,0,0,7);ctx.fill();
+    ctx.strokeStyle="rgba(52,40,28,.85)";ctx.lineWidth=Math.max(1.2,r*.13);ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(p.x,p.y+r*.5);ctx.lineTo(p.x,p.y-r*.2);ctx.stroke();
+    var shades=pal.trees;
+    for(var b=0;b<3;b++){
+      ctx.fillStyle=shades[b];
+      ctx.beginPath();
+      ctx.arc(p.x+(rangeHash(tr.k*13+b+tr.side)-.5)*r*.9,p.y-r*.35-b*r*.34,r*(.72-b*.15),0,7);
+      ctx.fill();
+    }
+  });
+  /* range lamp posts just outside the fairway edge, far to near;
+     lit at dusk/night with glow, light cone and a pool on the turf */
+  [245,175,105,35].forEach(function(d){
+    [-1,1].forEach(function(side){
+      var p=G.pt(d,side*46),tt2=G.s(d),lx=p.x,ly=p.y;
+      var poleH=clamp(150*tt2,14,80);
       if(pal.lamps){
         var pool=ctx.createRadialGradient(lx,ly,2,lx,ly,poleH*1.05);
         pool.addColorStop(0,"rgba(255,226,160,.34)");pool.addColorStop(1,"rgba(255,226,160,0)");
@@ -3893,7 +4048,7 @@ function drawRangeScene(ctx,w,h,horizon,targetDist,opts){
         ctx.closePath();ctx.fill();
       }
       ctx.strokeStyle=pal.lamps?"rgba(210,222,232,.9)":"rgba(70,84,78,.9)";
-      ctx.lineWidth=Math.max(1.2,3.4*tt2);ctx.lineCap="round";
+      ctx.lineWidth=Math.max(1.1,3.4*tt2);ctx.lineCap="round";
       ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(lx,ly-poleH);ctx.stroke();
       ctx.beginPath();ctx.moveTo(lx-poleH*.17,ly-poleH);ctx.lineTo(lx+poleH*.17,ly-poleH);ctx.stroke();
       [-1,0,1].forEach(function(li){
@@ -3904,14 +4059,16 @@ function drawRangeScene(ctx,w,h,horizon,targetDist,opts){
           ctx.fillStyle=gl;ctx.beginPath();ctx.arc(hx,hy,poleH*.27,0,7);ctx.fill();
         }
         ctx.fillStyle=pal.lamps?"#fff3cf":"rgba(225,232,228,.9)";
-        ctx.beginPath();ctx.arc(hx,hy,Math.max(1.3,3*tt2),0,7);ctx.fill();
+        ctx.beginPath();ctx.arc(hx,hy,Math.max(1.2,3*tt2),0,7);ctx.fill();
       });
     });
   });
-  /* low-key distance signs at the fairway edge (panorama only) */
+  /* low-key distance signs at the fairway edge (panorama only),
+     sized by the same perspective scale */
   if(!opts.small){
-    [50,100,150,200,250].forEach(function(d){
-      var tt3=G.t(d),sx2=cx+G.hw(d)*.99,sy2=G.y(d),sh=clamp(30*tt3,9,26);
+    [100,50].forEach(function(d){
+      var p=G.pt(d,RANGE_FAIR_HALF+5),tt3=G.s(d),sx2=p.x,sy2=p.y;
+      var sh=clamp(44*tt3,9,25);
       ctx.strokeStyle="rgba(60,72,64,.9)";ctx.lineWidth=Math.max(1,2.4*tt3);
       ctx.beginPath();ctx.moveTo(sx2,sy2);ctx.lineTo(sx2,sy2-sh);ctx.stroke();
       var sw=sh*1.5;
@@ -3922,42 +4079,45 @@ function drawRangeScene(ctx,w,h,horizon,targetDist,opts){
       ctx.textAlign="center";ctx.fillText(d,sx2,sy2-sh-sw*.52+sw*.38);
     });
   }
-  /* distance lines + yardages painted on the ground */
+  /* distance lines + yardages painted on the ground, inside the
+     fairway, spacing near-sparse / far-dense by construction */
   ctx.textAlign="center";
   [50,100,150,200,250].forEach(function(d){
-    var yy=G.y(d),tt=G.t(d),hw=G.hw(d);
+    var yy=G.y(d),tt=G.s(d),hw=G.hw(d);
     ctx.strokeStyle="rgba(255,255,255,"+(.1+.26*tt).toFixed(3)+")";
     ctx.lineWidth=Math.max(1,2.2*tt);
     ctx.beginPath();
     ctx.moveTo(cx-hw*.94,yy);
     ctx.quadraticCurveTo(cx,yy+9*tt,cx+hw*.94,yy);
     ctx.stroke();
-    var fs=(opts.small?8:10)+(opts.small?16:26)*tt;
+    var fs=(opts.small?7:9)+(opts.small?15:24)*tt;
+    var np=G.pt(d,24);
     ctx.save();
-    ctx.translate(cx+hw*.7,yy+fs*.34);
+    ctx.translate(np.x,yy+fs*.34);
     ctx.scale(1,.46);
     ctx.font="900 "+fs+"px sans-serif";
     ctx.fillStyle="rgba(10,30,12,.35)";ctx.fillText(d,1.5,2);
     ctx.fillStyle="rgba(255,255,255,.88)";ctx.fillText(d,0,0);
     ctx.restore();
   });
-  /* target landing zones: mown circles with concentric rings, no flag */
+  /* target landing zone: mown circle with concentric rings + flag.
+     Radius is a fixed yardage, so it shrinks with distance. */
   function zone(d,off,accent,label){
-    var zx=cx+off*G.hw(d),zy=G.y(d),rx=G.hw(d)*(accent?.34:.24),ry=rx*.3;
+    var p=G.pt(d,off),zx=p.x,zy=p.y;
+    var rx=11*G.ppy(d),ry=rx*.3;
     ctx.fillStyle=accent?"rgba(201,241,111,.20)":"rgba(150,205,115,.34)";
     ctx.beginPath();ctx.ellipse(zx,zy,rx,ry,0,0,7);ctx.fill();
     [1,.66,.34].forEach(function(s,idx){
       ctx.strokeStyle=accent?(idx===0?"rgba(201,241,111,.95)":"rgba(255,255,255,.75)")
                             :"rgba(255,255,255,.55)";
-      ctx.lineWidth=accent&&idx===0?2.4:1.5;
+      ctx.lineWidth=accent&&idx===0?2.2:1.4;
       ctx.beginPath();ctx.ellipse(zx,zy,rx*s,ry*s,0,0,7);ctx.stroke();
     });
     ctx.fillStyle=accent?"#c9f16f":"rgba(255,255,255,.9)";
-    ctx.beginPath();ctx.ellipse(zx,zy,Math.max(2.4,rx*.045),Math.max(1.4,ry*.09),0,0,7);ctx.fill();
+    ctx.beginPath();ctx.ellipse(zx,zy,Math.max(2.2,rx*.06),Math.max(1.3,ry*.1),0,0,7);ctx.fill();
     if(accent){
-      /* target flag at the circle centre */
-      var fh=clamp(ry*2.6,20,46);
-      ctx.strokeStyle="rgba(245,248,244,.95)";ctx.lineWidth=2;ctx.lineCap="round";
+      var fh=clamp(ry*3.2,17,42);
+      ctx.strokeStyle="rgba(245,248,244,.95)";ctx.lineWidth=1.8;ctx.lineCap="round";
       ctx.beginPath();ctx.moveTo(zx,zy);ctx.lineTo(zx,zy-fh);ctx.stroke();
       ctx.fillStyle="#e5484d";ctx.beginPath();
       ctx.moveTo(zx,zy-fh);ctx.lineTo(zx+fh*.52,zy-fh*.84);ctx.lineTo(zx,zy-fh*.68);
@@ -3966,7 +4126,7 @@ function drawRangeScene(ctx,w,h,horizon,targetDist,opts){
     if(label){
       ctx.font="800 12px sans-serif";
       var tw=ctx.measureText(label).width+22;
-      var lx=clamp(zx-tw/2,8,w-tw-8),ly=zy-ry-30;
+      var lx=clamp(zx-rx-tw-10,8,w-tw-8),ly=zy-ry-26;
       ctx.fillStyle="rgba(8,16,9,.72)";
       ctx.beginPath();ctx.roundRect(lx,ly,tw,22,11);ctx.fill();
       ctx.fillStyle="#eaffd0";ctx.fillText(label,lx+tw/2,ly+15);
@@ -4614,7 +4774,7 @@ stage.addEventListener("pointercancel",endDrag);
    returns to Address and starts calibration at the same moment.
    Posture/stillness never auto-advances or recalibrates from here. */
 function nextBall(auto){
-  hideImpactOverlay();
+  hideImpactOverlay();closeClubPicker();S.shotSnapshot=null;
   S.awaitingNext=false;S.resultPending=false;S.demoAnim=null;
   S.postureLatch="address";
   $("resultCard").classList.remove("show");
@@ -4624,6 +4784,27 @@ function nextBall(auto){
   updateActionUI();
 }
 $("nextBallBtn").onclick=function(){nextBall(false);};
+/* False trigger? Roll the shot back completely — history, streak,
+   course position/strokes/lie, putt state, club — then recalibrate. */
+$("cancelShotBtn").onclick=function(){
+  var snap=S.shotSnapshot;S.shotSnapshot=null;
+  hideImpactOverlay();closeClubPicker();
+  if(snap){
+    S.sessionCount=snap.sessionCount;S.history=snap.history;S.streak=snap.streak;
+    S.lastScore=snap.lastScore;S.course=snap.course;S.putt=snap.putt;
+    save("history",S.history);save("streak",S.streak);saveCourse();
+    renderHistory();updateCountChip();
+    $("hudScore").textContent=snap.lastScore==null?"—":snap.lastScore;
+    if(S.mode==="course"){syncCourseUI();}
+    if(snap.club&&snap.club!==S.club)selectClub(snap.club,false,true);
+    setTarget(snap.target,snap.targetBase);updateContextPill();
+  }
+  S.awaitingNext=false;S.resultPending=false;S.flight=null;S.flightAnim=null;
+  $("resultCard").classList.remove("show");
+  S.postureLatch="address";S.postureSnooze=performance.now()+1600;
+  setScene("address");startCalibration();updateActionUI();
+  toast("已取消這一桿，重新校正後再揮");
+};
 $("resSheetClose").onclick=function(){$("resDetails").open=false;};
 $("quickTime").onclick=function(){
   var order=["morning","afternoon","dusk","night"];
@@ -4682,7 +4863,7 @@ $("sensorBtn").onclick=function(){
 $("diagEnableBtn").onclick=enableSensor;
 $("alertRetry").onclick=enableSensor;
 $("alertDrag").onclick=enableDragFallback;
-$("alertClose").onclick=hideSensorAlert;
+$("alertClose").onclick=dismissSensorAlert;
 $("calibBtn").onclick=function(){
   if(S.resultPending||swingActive())return; /* impact/flight in progress */
   if($("resultCard").classList.contains("show")){nextBall(false);return;}
@@ -4712,6 +4893,7 @@ function toggleClubPicker(){
 }
 $("bagBtn").onclick=toggleClubPicker;
 $("clubBadge").onclick=toggleClubPicker;
+$("resBagBtn").onclick=toggleClubPicker;
 $("clubPickerClose").onclick=function(){closeClubPicker();};
 $("targetMinus").onclick=function(){setTarget(S.target-5);updateContextPill();};
 $("targetPlus").onclick=function(){setTarget(S.target+5);updateContextPill();};
@@ -4719,7 +4901,7 @@ $("quickBall").onclick=function(){openDrawer("foldBall");};
 $("quickContext").onclick=function(){openDrawer();};
 $("drawerClose").onclick=closeDrawer;
 $("scrim").onclick=closeDrawer;
-document.addEventListener("keydown",function(e){if(e.key==="Escape")closeDrawer();});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){closeDrawer();closeClubPicker();}});
 $("replayBtn").onclick=startReplay;
 $("flightCanvas").onclick=function(){
   if(!S.flight||!S.flightAnim)return;
