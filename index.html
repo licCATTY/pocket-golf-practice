@@ -890,12 +890,19 @@ body[data-replay="1"] .bagDock,body[data-replay="1"] .hudTL,
 body[data-replay="1"] .hudTR,body[data-replay="1"] .hudBL,
 body[data-replay="1"] .timeBtn,body[data-replay="1"] .quickBar{display:none!important}
 /* result: canvas takes every leftover pixel; text rows are one
-   line each; cancel + details share the last row */
+   line each; cancel + details share the last row.
+   REGRESSION GUARD （下一球消失）: the canvas row must be able to
+   shrink to zero — a min-height floor here plus the fixed rows
+   below overflowed short viewports and overflow:hidden clipped
+   the 下一球／下一推／下一桿 row off the bottom. The action row
+   is never the thing that gives; the canvas and text rows are. */
 .result{padding:8px 10px;grid-template-columns:1fr 1fr;column-gap:8px;
-  grid-template-rows:minmax(200px,1fr) auto auto auto auto auto auto}
+  grid-template-rows:minmax(0,1fr) auto auto auto auto auto auto}
 .result.show{display:grid}
-.result>*{grid-column:1/-1;min-width:0}
-#flightCanvas{height:100%;min-height:200px;border-radius:18px}
+.result>*{grid-column:1/-1;min-width:0;min-height:0}
+#flightCanvas{height:100%;min-height:0;border-radius:18px}
+#nextBallBtn{display:block;visibility:visible;opacity:1;
+  pointer-events:auto;position:relative;z-index:2}
 .scoreRow{margin-top:6px}
 .carryNum{font-size:32px}
 .scoreNum{font-size:27px}
@@ -916,11 +923,29 @@ body[data-replay="1"] .timeBtn,body[data-replay="1"] .quickBar{display:none!impo
 .result summary{padding:8px 4px;min-height:38px;font-size:13px;white-space:nowrap}
 @media(min-width:700px){.result .btnRow{height:88px}}
 @media(max-height:720px){
-  .result{padding:7px 9px;grid-template-rows:minmax(160px,1fr) auto auto auto auto auto auto}
-  #flightCanvas{min-height:160px}
+  .result{padding:7px 9px;grid-template-rows:minmax(0,1fr) auto auto auto auto auto auto}
+  #flightCanvas{min-height:0}
   .result .btnRow{height:70px;margin-top:6px}
   .carryNum{font-size:29px}.scoreNum{font-size:24px}
   .result .cancelShot,.result summary{min-height:36px}
+}
+/* short screens (Safari chrome, SE/mini, landscape): secondary text
+   rows give way first; score, core four and the action row stay */
+@media(max-height:600px){
+  .resReason{display:none}
+  .result .btnRow{height:64px}
+  .result .btnRow:has(.resBag.hidden){height:52px;grid-template-rows:52px}
+  .coreCell{padding:4px 3px 5px}
+  .coreCell .v{font-size:16px}
+}
+@media(max-height:480px){
+  .resShapeLine{display:none}
+  .scoreRow{margin-top:4px}
+  .carryNum{font-size:25px}.scoreNum{font-size:21px}
+  .scoreRow .sub{display:none}
+  .result .btnRow{height:58px;margin-top:5px}
+  .result .cancelShot,.result summary{min-height:32px;margin-top:4px}
+  .result details{margin-top:4px}
 }
 </style>
 </head>
@@ -3099,6 +3124,7 @@ function resetFlowState(){
   S.armAt=0;S.transitUntil=0;S.calibrating=false;S.calibrated=false;
   S.swingPostureLock=false;
   S.flightAnim=null;S.flightDone=false;
+  document.body.dataset.result="0";
   $("resultCard").classList.remove("show");
   setAddr("idle");
   updateActionUI._sig="";updateActionUI();
@@ -4643,6 +4669,9 @@ function showResult(score,verdict,sub,tips,groups,flight){
      flight / roll and result follow automatically. No raise gate, no
      "看飛行" button. Reduced motion skips straight to the result. */
   S.resultPending=true;S.resultPendingSince=performance.now();
+  /* collapse top/action chrome synchronously, not on the next rAF:
+     a paused frame must never squeeze the stage and clip 下一球 */
+  document.body.dataset.result="1";
   S.impactSeen=true;
   var reduced=window.matchMedia&&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -4674,6 +4703,12 @@ function revealResult(){
   if(navigator.vibrate&&S.vibrate)try{navigator.vibrate(S.lastScore>=75?[30,40,30]:45);}catch(e){}
   hideImpactOverlay();
   if(S.scene!=="panorama")setScene("panorama");
+  document.body.dataset.result="1";
+  /* 下一球／下一推／下一桿 is the only way forward: always present,
+     labelled for the mode, enabled and tappable on the result */
+  var nb=$("nextBallBtn");
+  nb.textContent=nextBtnText();nb.disabled=false;
+  nb.classList.remove("hidden");nb.style.display="";
   $("resultCard").classList.add("show");
   var reduced=window.matchMedia&&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -8890,6 +8925,7 @@ function nextBall(auto){
   hideImpactOverlay();closeClubPicker();closeHolePicker();closeHolePreview();
   S.shotSnapshot=null;
   S.awaitingNext=false;S.resultPending=false;S.demoAnim=null;
+  document.body.dataset.result="0";
   $("resultCard").classList.remove("show");
   if(isPuttContext()||S.mode==="putt"){S.putt.lastPath=null;S.putt.reveal=false;}
   if(S.mode==="course")syncCourseUI();
@@ -9517,6 +9553,11 @@ function logicTick(now){
     if(S.awaitingNext)revealResult();
     else resetFlowState();
   }
+  /* dead-end safety net: a finished shot awaiting its next ball must
+     always have the result (and its 下一球 button) on screen — if any
+     path hid it outside replay, bring it straight back */
+  if(S.awaitingNext&&!S.resultPending&&S.phase!=="replay"&&
+     !$("resultCard").classList.contains("show"))revealResult();
   /* Address dead-end safety net: lowered in Address, sensor live and
      fresh, but neither calibrated nor calibrating (sensor dropout
      stopped calibration, a setting voided it, alert dismissed) —
