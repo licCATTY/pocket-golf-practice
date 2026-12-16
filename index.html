@@ -1578,7 +1578,7 @@ body[data-replay="1"] .timeBtn,body[data-replay="1"] .quickBar{display:none!impo
     </details>
 
     <details class="fold" id="foldClub">
-      <summary>球桿號數 <small>1W – LW · Putter</small></summary>
+      <summary>球桿號數 <small id="foldClubRange">1W – LW</small></summary>
       <div class="foldBody">
         <section class="card">
           <p class="sub" id="clubInfo">7I · Loft 約 31° · 建議球位：置中 · 遊戲距離基準 160y</p>
@@ -1926,7 +1926,7 @@ function load(k,d){try{var v=localStorage.getItem("pocketRange."+k);return v?JSO
 function save(k,v){try{localStorage.setItem("pocketRange."+k,JSON.stringify(v));}catch(e){}}
 var prefs=load("prefs",{});
 var S={
-  mode:"swing", club:prefs.club||"7I", ball:prefs.ball||"white",
+  mode:"swing", club:(prefs.club&&prefs.club!=="Putter")?prefs.club:"7I", ball:prefs.ball||"white",
   handed:prefs.handed||"R", grip:prefs.grip||"vertical", sound:prefs.sound!==false,
   vibrate:prefs.vibrate!==false,
   volume:typeof prefs.volume==="number"?clamp(prefs.volume,0,1):.8,
@@ -1974,7 +1974,7 @@ var S={
   tilt:null,tiltSmooth:null,learnFlow:null,
   faceCos:null,topCos:null,faceAngle:null,topAngle:null,
   swingPostureLock:false,dirFlipAt:0,
-  clubByMode:{swing:prefs.club||null,putt:"Putter",course:null},
+  clubByMode:{swing:(prefs.club&&prefs.club!=="Putter")?prefs.club:null,putt:"Putter",course:null},
   sessionCount:0,challenge:{shots:[],lastTotal:null,best:load("bullseyeBest",0)},lastReplay:null,pathTrail:[],replayAnim:null,formalStash:null,
   diag:{permMotion:"未請求",permOrient:"未請求",events:0,times:[],lastT:0,lastType:"",lastClock:"",
     gyro:null,accel:null,orient:null,source:"",posture:"未知",nz:null,beta:null,gamma:null,alert:false,faceAngle:null,topAngle:null,postureLocked:false}
@@ -2256,6 +2256,8 @@ function syncTargetUI(){
   var hint=$("targetStepHint");
   if(hint)hint.textContent=S.club==="Putter"?"推桿 · 果嶺專用":
     "建議 "+(club().target||S.targetBase||S.target)+"y · 可調 ±50y";
+  var ts=document.querySelector(".targetStep");
+  if(ts)ts.classList.toggle("hidden",S.club==="Putter");
   var mn=$("targetMinus"),pl=$("targetPlus");
   if(mn)mn.disabled=S.target<=bd[0];
   if(pl)pl.disabled=S.target>=bd[1];
@@ -2268,10 +2270,24 @@ function setTarget(v,base){
   S.target=clamp(Math.round(v),bd[0],bd[1]);
   syncTargetUI();
 }
+/* Putter belongs to putting practice and the course green/fringe
+   only — never the driving range, and never a course tee/fairway/
+   rough/sand lie. Every club list (bag picker + drawer grid) and
+   selectClub itself go through this one rule. */
+function putterAllowed(){
+  return S.mode==="putt"||(S.mode==="course"&&
+    (courseOnGreen()||S.course.lie==="果嶺邊"));
+}
+function selectableClubs(){
+  return CLUBS.filter(function(c){return c.id!=="Putter"||putterAllowed();});
+}
 function buildClubs(){
   var g=$("clubGrid");g.innerHTML="";
   var pg=$("pickGrid");if(pg)pg.innerHTML="";
-  CLUBS.forEach(function(c){
+  var fr=$("foldClubRange");
+  if(fr)fr.textContent=(putterAllowed()&&!courseOnGreen())?
+    "1W – LW · Putter（果嶺邊）":"1W – LW";
+  selectableClubs().forEach(function(c){
     var label=c.id==="Putter"?"推桿":c.id;
     var dist=c.target?"建議 "+c.target+"y":"果嶺專用";
     var b=document.createElement("button");b.className="clubBtn"+(c.id===S.club?" on":"");
@@ -2298,6 +2314,9 @@ function buildClubs(){
 }
 function selectClub(id,announce,keepTarget){
   if(S.mode==="course"&&courseOnGreen())id="Putter"; /* on the green it is always the putter */
+  if(S.mode==="putt")id="Putter"; /* putting practice: no club choice */
+  if(id==="Putter"&&!putterAllowed())
+    id=(S.club&&S.club!=="Putter")?S.club:scenario().club; /* range / off-green: no putter */
   S.club=id;S.clubByMode[S.mode]=id;persistPrefs();
   if(S.mode==="course"&&S.course.lie==="果嶺邊"&&id==="Putter"&&typeof setupCoursePutt==="function"){
     setupCoursePutt();if(typeof syncPuttUI==="function")syncPuttUI();}
@@ -2333,6 +2352,7 @@ function updateBagDock(){
   if(hi&&hi.dataset.club!==headClub.id){
     hi.dataset.club=headClub.id;hi.innerHTML=clubHeadIcon(headClub);}
   bag.classList.toggle("hidden",putt);
+  var fc=$("foldClub");if(fc)fc.classList.toggle("hidden",putt);
   var rb=$("resBagBtn");
   if(rb){
     rb.classList.toggle("hidden",putt);
