@@ -39,7 +39,11 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;min
   padding:8px 12px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 .topbar{display:flex;align-items:center;gap:10px;padding:2px 2px 8px;flex:none}
 .brandLogo{height:36px;width:auto;flex:none;display:block}
-body[data-scene="address"] .brandLogo{visibility:hidden}
+/* brand lockup: the 動 logo graphic + 了嗎？系列 text (no written 動) */
+.seriesTag{font-size:13px;font-weight:900;color:#f6a21c;letter-spacing:.06em;
+  white-space:nowrap;flex:none;margin-left:-4px}
+body[data-scene="address"] .brandLogo,
+body[data-scene="address"] .seriesTag{visibility:hidden}
 .brand{font-size:15px;font-weight:900;letter-spacing:.05em;white-space:nowrap}
 .brand small{display:block;font-size:10px;color:var(--mut);font-weight:600;letter-spacing:.16em}
 .pageTitle{font-size:13px;font-weight:800;color:var(--acc);border:1px solid rgba(201,241,111,.35);
@@ -826,6 +830,8 @@ body.drawer-open .toast{top:auto;bottom:calc(24px + max(env(safe-area-inset-bott
      in the drawer) */
   .brand{display:none}
   .brandLogo{height:30px}
+  .seriesTag{font-size:11.5px;letter-spacing:.03em;margin-left:-2px}
+  .pageTitle{min-width:0;overflow:hidden;text-overflow:ellipsis}
   .diagLine{display:none}
   .tabBar button small{display:block;font-size:10px;margin-top:0}
   .tabBar button{min-height:46px;padding:5px 4px}
@@ -975,6 +981,7 @@ body[data-replay="1"] .timeBtn,body[data-replay="1"] .quickBar{display:none!impo
   </div>
   <div class="topbar">
     <svg class="brandLogo" id="brandLogoSvg" viewBox="0 0 474 466" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="動"><defs><linearGradient id="dongGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#fcad2a"/><stop offset="1" stop-color="#fe8e22"/></linearGradient></defs><path fill="url(#dongGrad)" fill-rule="evenodd" d="M324 3L336 4L340 6L348 10L352 14L356 20L360 31L360 43L358 50L356 56L346 66L341 68L332 70L321 70L313 68L307 64L298 56L294 48L293 42L293 30L294 25L299 17L309 8L314 6ZM236 16L240 17L248 36L248 38L218 44L180 51L179 52L176 78L252 78L248 101L173 101L170 116L170 120L172 122L232 122L217 232L155 232L154 234L152 249L152 251L216 251L214 273L152 273L148 274L146 292L146 296L194 290L176 316L112 326L56 332L41 334L38 312L39 307L68 305L116 300L116 298L120 278L119 274L58 274L56 273L56 272L59 251L122 251L123 250L125 237L124 232L64 232L64 227L78 122L80 121L140 121L144 102L142 101L70 101L70 98L73 78L146 78L150 56L148 54L136 56L88 61L82 38L166 29L205 23ZM254 98L328 98L309 152L292 196L269 246L269 247L338 274L372 289L385 296L356 332L264 442L262 440L256 425L256 422L295 366L332 312L335 308L335 306L224 268L244 226L263 184L286 126L286 125L278 124L246 124ZM464 102L468 102L471 107L470 112L464 120L444 140L422 158L407 170L382 186L370 189L363 189L355 186L342 178L324 160L324 158L334 132L360 158L370 165L372 165L392 154L410 142L439 120L458 104ZM214 284L242 293L244 294L182 380L58 436L4 462L3 462L10 440L12 437L72 405L160 360ZM102 142L136 142L137 147L134 165L133 166L99 166L98 164L100 150ZM168 142L203 142L204 144L200 166L165 166L164 161L167 144ZM96 186L131 187L128 210L92 210ZM162 186L197 187L194 210L158 210L158 204Z"/></svg>
+    <span class="seriesTag">了嗎？系列</span>
     <div class="brand">口袋體感高爾夫遊戲<small>POCKET MOTION GOLF</small></div>
     <span class="pageTitle" id="pageTitle">揮桿練習 · Driving Range</span>
     <div class="topSpacer"></div>
@@ -10018,7 +10025,11 @@ function drawShareCard(){
   ctx.strokeStyle="rgba(201,241,111,.5)";ctx.lineWidth=4;
   ctx.beginPath();ctx.roundRect(36,36,1008,1278,42);ctx.stroke();
   if(shareLogoImg)ctx.drawImage(shareLogoImg,64,58,110,108);
-  ctx.textAlign="center";ctx.fillStyle="#c9f16f";
+  /* brand lockup under the logo: graphic 動 + 了嗎？系列 */
+  ctx.textAlign="center";ctx.fillStyle="#f6a21c";
+  ctx.font="900 30px sans-serif";
+  ctx.fillText("了嗎？系列",119,204);
+  ctx.fillStyle="#c9f16f";
   ctx.font="900 44px sans-serif";
   ctx.fillText("口袋體感高爾夫遊戲",540,130);
   ctx.fillStyle="rgba(230,242,222,.75)";ctx.font="700 30px sans-serif";
