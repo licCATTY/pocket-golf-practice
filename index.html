@@ -1942,6 +1942,13 @@ var S={
   dirFlip:prefs.dirFlip===-1?-1:1, dirVerifiedKey:prefs.dirVerifiedKey||"",
   dirCheckPending:false,
   scenario:prefs.scenario||"fw-clean",
+  /* mode-state separation (mode-bleed fix): the range scenario/target
+     and the putting-practice read are stashed per mode so course
+     auto-picks / green reads can never overwrite them */
+  rangeScenario:prefs.scenario||"fw-clean",
+  rangeTarget:(prefs.rangeTarget&&typeof prefs.rangeTarget.target==="number"&&
+    typeof prefs.rangeTarget.targetBase==="number")?prefs.rangeTarget:null,
+  puttPractice:null,
   dayTime:["morning","afternoon","dusk","night"].indexOf(prefs.dayTime)>=0?prefs.dayTime:"morning", focus:"tempo", target:150, targetBase:150, wind:0, ballPosAdj:0,
   putt:{dist:3,slope:1.5,dir:"ltr",grain:"cross",stimp:10,aim:0,power:3,reveal:false,lastPath:null},
   course:load("course",null),
@@ -1980,9 +1987,18 @@ var S={
     gyro:null,accel:null,orient:null,source:"",posture:"未知",nz:null,beta:null,gamma:null,alert:false,faceAngle:null,topAngle:null,postureLocked:false}
 };
 if(!S.course||!S.course.scores) S.course=freshCourse();
+S.puttPractice=Object.assign({},S.putt);
 function freshCourse(){return {hole:0,strokes:0,scores:[],marks:[],bx:0,by:0,lie:"發球台",shots:[],done:false,started:false};}
-function persistPrefs(){save("prefs",{club:S.club,ball:S.ball,handed:S.handed,grip:S.grip,
-  sound:S.sound,vibrate:S.vibrate,volume:S.volume,scenario:S.scenario,
+function persistPrefs(){
+  /* whitelist: only range-owned club/scenario/target are persisted.
+     Course auto-picks (suggestCourseClub) and putter selection write
+     clubByMode.course/putt, never clubByMode.swing, so a reload can
+     no longer resurrect the range as 1W + tee from a course tee shot */
+  var rangeClub=S.clubByMode.swing||
+    (S.mode==="swing"&&S.club!=="Putter"?S.club:null);
+  save("prefs",{club:rangeClub,ball:S.ball,handed:S.handed,grip:S.grip,
+  sound:S.sound,vibrate:S.vibrate,volume:S.volume,
+  scenario:S.rangeScenario||S.scenario,rangeTarget:S.rangeTarget,
   ambient:S.ambient,ambientVol:S.ambientVol,
   dirFlip:S.dirFlip,dirVerifiedKey:S.dirVerifiedKey,dayTime:S.dayTime,addrNz:S.addrNz,
     postureLearn:S.postureLearn,postureLearnSkip:S.postureLearnSkip,
@@ -2268,7 +2284,18 @@ function setTarget(v,base){
   /* exact suggested distance (3W 198y, sand-egg 18y): rounding to 5
      made the badge/pill disagree with the picker and scenario text */
   S.target=clamp(Math.round(v),bd[0],bd[1]);
+  /* manual fine-tune is range-owned state: remember it (with its
+     base) only when set on the range; course setTarget calls from
+     suggestCourseClub must not clobber it */
+  if(S.mode==="swing"){
+    S.rangeTarget={target:S.target,targetBase:S.targetBase,club:S.club};
+    persistPrefs();
+  }
   syncTargetUI();
+}
+function stashRangeTarget(){
+  S.rangeTarget={target:S.target,targetBase:S.targetBase,club:S.club};
+  persistPrefs();
 }
 /* Putter belongs to putting practice and the course green/fringe
    only — never the driving range, and never a course tee/fairway/
@@ -2357,7 +2384,9 @@ function updateBagDock(){
   if(rb){
     rb.classList.toggle("hidden",putt);
     $("resClubId").textContent=S.club==="Putter"?"推桿":S.club;
-    var rt=$("resClubTarget");if(rt)rt.textContent=S.target+"y";
+    var rt=$("resClubTarget");
+    /* fringe putter: no residual yardage from the previous full swing */
+    if(rt)rt.textContent=putt?"果嶺":S.club==="Putter"?"果嶺邊":S.target+"y";
     rb.setAttribute("aria-label","目前球桿 "+club().name+"，開啟球袋換球桿");
     var rh=$("resClubHead");
     if(rh&&rh.dataset.club!==club().id){
@@ -2433,9 +2462,11 @@ function buildScenarios(){
   });
 }
 function selectScenario(id){
-  S.scenario=id;var sc=scenario();
+  S.scenario=id;S.rangeScenario=id;var sc=scenario();
   setTarget(sc.target,sc.target);
-  selectClub(sc.club,false,true);buildScenarios();
+  selectClub(sc.club,false,true);
+  if(S.mode==="swing")stashRangeTarget(); /* stamp scenario club on the range target */
+  buildScenarios();
   $("scenarioDesc").textContent=sc.focus+"（建議 "+sc.club+" · 目標 "+sc.target+"y"+
     (sc.loss?" · 距離折損推估 "+sc.loss+"%":"")+"）";
   updateContextPill();persistPrefs();
@@ -2490,7 +2521,11 @@ function setMode(m){
   if(S.inputMode==="demo"){S.demo=false;S.sensorSuppressed=false;setInputMode("none");}
   /* mode tabs always work, even from a stuck swing/result state */
   var prev=S.mode;
-  if(prev&&prev!==m)S.clubByMode[prev]=S.club;
+  if(prev&&prev!==m){
+    S.clubByMode[prev]=S.club;
+    if(prev==="swing")stashRangeTarget();
+    if(prev==="putt")S.puttPractice=Object.assign({},S.putt);
+  }
   resetFlowState();
   S.mode=m;S.postureLatch=null;S.shotSnapshot=null;
   hideSensorAlert();
@@ -2512,9 +2547,22 @@ function setMode(m){
   if(m==="swing"&&(!want||want==="Putter"))want=scenario().club;
   var beforeClub=S.club;
   if(want&&want!==S.club)selectClub(want,false,true);
+  if(m==="swing"){
+    /* restore the range's own target (incl. manual fine-tune), not
+       whatever distance the course last suggested */
+    if(S.rangeTarget&&(!S.rangeTarget.club||S.rangeTarget.club===S.club))
+      setTarget(S.rangeTarget.target,S.rangeTarget.targetBase);
+    else if(club().target)setTarget(club().target,club().target);
+  }
   if(m==="course"){suggestCourseClub();syncCourseUI();queueHolePreview();}
   if(S.club!==beforeClub){S.calibrated=false;S.calibPct=0;setAddr("idle");}
-  if(m==="putt"){S.putt.lastPath=null;S.putt.reveal=false;}
+  if(m==="putt"){
+    /* putting practice owns its read; the course green read that
+       setupCoursePutt derived must not leak back into practice */
+    if(S.puttPractice)S.putt=Object.assign({},S.puttPractice);
+    S.putt.lastPath=null;S.putt.reveal=false;
+    if(typeof syncPuttUI==="function")syncPuttUI();
+  }
   S.calibrated=false;S.calibrating=false;setAddr("idle");
   S.panoSince=performance.now();S.postureSince=0;S.raiseSince=0;S.puttHoldShown=false;
   setScene("panorama");
@@ -4476,8 +4524,11 @@ function finalizeFullSwing(m){
   var planeScore=clamp(100-m.planeStd*3.4,20,100);
   var finishScore=clamp(scoreBand(m.finishPos,62-34*appr.t,105-15*appr.t,26)*.7+(100-clamp(m.finishStd*6,0,70))*.3,15,100);
   var w={tempo:.22,hinge:.2,rel:.22,vel:.14,plane:.12,finish:.1};
-  if(S.focus==="tempo"){w.tempo=.4;w.hinge=.14;w.rel=.16;w.vel=.1;w.plane=.1;w.finish=.1;}
-  if(S.focus==="hinge"){w.tempo=.14;w.hinge=.32;w.rel=.32;w.vel=.08;w.plane=.08;w.finish=.06;}
+  /* 練習重點/挑戰 is range-only: course shots always use the balanced
+     weights, never the practice focus left switched on */
+  var focus=S.mode==="swing"?S.focus:"balanced";
+  if(focus==="tempo"){w.tempo=.4;w.hinge=.14;w.rel=.16;w.vel=.1;w.plane=.1;w.finish=.1;}
+  if(focus==="hinge"){w.tempo=.14;w.hinge=.32;w.rel=.32;w.vel=.08;w.plane=.08;w.finish=.06;}
   var stability=swingStability(m,S.swingHist.filter(function(h){
     return h.mode===S.mode;}),planeScore,tempoScore,hingeScore,relScore);
   var score=Math.round((tempoScore*w.tempo+hingeScore*w.hinge+relScore*w.rel+
@@ -4486,7 +4537,7 @@ function finalizeFullSwing(m){
   /* 一致性：與最近同模式分數的接近程度 */
   var prev=S.history.filter(function(h){return h.mode==="swing";}).slice(0,4);
   var consistency=prev.length?Math.round(clamp(100-std(prev.map(function(h){return h.score;}).concat([score]))*2.4,20,100)):null;
-  if(S.focus==="consistency"&&consistency!==null)score=Math.round(score*.7+consistency*.3);
+  if(focus==="consistency"&&consistency!==null)score=Math.round(score*.7+consistency*.3);
   var tips=[];
   if(rel.k==="early")tips.push("手腕 release 太早：下桿先用下半身帶動，保持 hinge 到雙手回到腰部高度再釋放，避免 casting 把速度丟在擊球前。");
   if(rel.k==="late")tips.push("手腕 release 偏晚／未完全釋放：通過擊球區時讓前臂自然旋轉、手腕鬆開送出，不要握太緊把桿頭「 hold 住」。");
@@ -5821,8 +5872,9 @@ function recordHistory(mode,score,label,tempo,extra){
   if(extra)rec.x=extra;
   S.history.unshift(rec);
   S.history=S.history.slice(0,60);save("history",S.history);
-  if(score>=75)S.streak++;else S.streak=0;
-  save("streak",S.streak);
+  /* consistency-challenge streak is range state: course/putt shots
+     neither build nor break it */
+  if(mode==="swing"){if(score>=75)S.streak++;else S.streak=0;save("streak",S.streak);}
   renderHistory();
 }
 function renderHistory(){
@@ -5934,6 +5986,7 @@ function suggestCourseClub(){
    the same green reads differently from the other side. Aim/power the
    player already dialled in are kept until the ball moves. */
 function setupCoursePutt(){
+  if(S.mode!=="course")return; /* course green read never writes practice state directly */
   var c=S.course,i=Math.min(c.hole,17),pin=pinPos(i);
   var remM=courseRemaining()*0.914;
   var key=i+"|"+c.strokes+"|"+c.bx.toFixed(1)+"|"+c.by.toFixed(1);
@@ -8335,7 +8388,9 @@ function drawCleanAddress(ctx,w,h,now){
   var sc=S.mode==="swing"?scenario():null;
   var dirSign=S.handed==="R"?1:-1,tgt=-dirSign;
   /* ---- ball position: forward ball position shifts toward target ---- */
-  var ballPosOff=(club().ballPos+S.ballPosAdj)*12;
+  /* 球位微調 is a full-swing range adjustment with no entry point in
+     putting; it must not shift the putt Address ball position */
+  var ballPosOff=(club().ballPos+(putt?0:S.ballPosAdj))*12;
   var ballX=cx+tgt*w*.06+tgt*ballPosOff*.4;
   var ballY=h*.5;
   /* ball sized against the clubhead, never giant: putter face length
@@ -10472,6 +10527,10 @@ function loop(now){
   buildBalls();buildScenarios();buildPuttPresets();
   selectScenario(S.scenario); /* restore last scenario/club */
   if(prefs.club&&prefs.club!=="Putter")selectClub(prefs.club,false);
+  /* restore the range manual target fine-tune saved before reload */
+  if(prefs.rangeTarget&&typeof prefs.rangeTarget.target==="number"&&
+     (!prefs.rangeTarget.club||prefs.rangeTarget.club===S.club))
+    setTarget(prefs.rangeTarget.target,prefs.rangeTarget.targetBase);
   syncPuttUI();renderHistory();updateStreakLine();
   setMode("swing");
   attachSensorListeners();
